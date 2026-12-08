@@ -51,4 +51,16 @@ internal static class CentenarySeparator
     {
         return birthYear is { } year && referenceYear - year >= CentenaryAge ? Plus : Hyphen;
     }
+
+    /// <summary>
+    ///     The separator of a number with this birth year, written on <paramref name="writtenOn" />, which is resolved
+    ///     only when there is a birth year: without one the separator is always <see cref="Hyphen" /> (#26).
+    /// </summary>
+    /// <param name="birthYear">The year of birth, as for <see cref="For" />; null when the number has none.</param>
+    /// <param name="writtenOn">The date it is written on.</param>
+    /// <returns>As <see cref="For" />, for the year of <paramref name="writtenOn" />.</returns>
+    public static char Inferred(int? birthYear, ReferenceDate writtenOn)
+    {
+        return birthYear is null ? Hyphen : For(birthYear, writtenOn.Resolve().Year);
+    }
 }

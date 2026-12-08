@@ -80,7 +80,8 @@ public class CentenarySeparatorFormattingTests
         };
     }
 
-    private static DatedForms FormsOf(Bearer bearer)
+    /// <summary>The overloads of a number of <paramref name="bearer" />, born on the centenary birth date.</summary>
+    internal static DatedForms FormsOf(Bearer bearer)
     {
         return bearer switch
         {
