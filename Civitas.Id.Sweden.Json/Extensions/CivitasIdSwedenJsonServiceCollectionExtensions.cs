@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Json.Options;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Configuration;
@@ -33,15 +32,7 @@ public static class CivitasIdSwedenJsonServiceCollectionExtensions
             ArgumentNullException.ThrowIfNull(services);
             ArgumentNullException.ThrowIfNull(configure);
 
-            services.TryAddEnumerable(ServiceDescriptor.Singleton<
-                IValidateOptions<CivitasIdSwedenJsonOptions>,
-                ValidateCivitasIdSwedenJsonOptions>());
-
-            services.AddOptions<CivitasIdSwedenJsonOptions>()
-                .Configure(configure)
-                .Validate(static o => o.PersonnummerFormat is PnrFormat.LongFormat or PnrFormat.ShortFormat,
-                    "PersonnummerFormat must be LongFormat or ShortFormat.")
-                .ValidateOnStart();
+            AddValidatedOptions(services).Configure(configure);
 
             return services;
         }
@@ -63,17 +54,25 @@ public static class CivitasIdSwedenJsonServiceCollectionExtensions
             ArgumentNullException.ThrowIfNull(services);
             ArgumentNullException.ThrowIfNull(section);
 
-            services.TryAddEnumerable(ServiceDescriptor.Singleton<
-                IValidateOptions<CivitasIdSwedenJsonOptions>,
-                ValidateCivitasIdSwedenJsonOptions>());
-
-            services.AddOptions<CivitasIdSwedenJsonOptions>()
-                .Bind(section)
-                .Validate(static o => o.PersonnummerFormat is PnrFormat.LongFormat or PnrFormat.ShortFormat,
-                    "PersonnummerFormat must be LongFormat or ShortFormat.")
-                .ValidateOnStart();
+            AddValidatedOptions(services).Bind(section);
 
             return services;
         }
+    }
+
+    // The options and every rule on them, registered once whichever overload populates them, so the overloads
+    // cannot validate differently.
+    private static OptionsBuilder<CivitasIdSwedenJsonOptions> AddValidatedOptions(IServiceCollection services)
+    {
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<
+            IValidateOptions<CivitasIdSwedenJsonOptions>,
+            ValidateCivitasIdSwedenJsonOptions>());
+
+        var options = services.AddOptions<CivitasIdSwedenJsonOptions>();
+        options
+            .Validate(static o => o.PersonnummerFormat.HasJsonConverter,
+                "PersonnummerFormat must be LongFormat or ShortFormat.")
+            .ValidateOnStart();
+        return options;
     }
 }

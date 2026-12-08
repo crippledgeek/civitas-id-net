@@ -31,6 +31,11 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   `MemberName`, which gave "value" and now gives its display name, by default the type name. Error keys in
   ProblemDetails responses are unchanged. (#57)
 
+### Added
+- **Civitas.Id.Sweden.Json**: `PnrFormat.HasJsonConverter`, an extension property telling whether the package has a
+  converter that writes a format: true for `LongFormat` and `ShortFormat`. The options validation of this package
+  and of `Civitas.Id.Sweden.AspNetCore` now uses it, so both name the same formats. (#89)
+
 ### Fixed
 - **Civitas.Id.Sweden**: the inferred separator of `PnrFormat.LongFormatWithSeparator` and
   `PnrFormat.ShortFormatWithSeparator` (`"LI"`, `"SI"`) is now `+` from 1 January of the year the person turns 100,
