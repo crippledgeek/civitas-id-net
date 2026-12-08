@@ -27,16 +27,6 @@ public class CivitasIdSwedenJsonServiceCollectionExtensionsTests
     public class ActionOverload
     {
         [Test]
-        public async Task AppliesConfiguration()
-        {
-            var sp = new ServiceCollection()
-                .AddCivitasIdSwedenJson(o => o.PersonnummerFormat = PnrFormat.ShortFormat)
-                .BuildServiceProvider();
-            var opts = sp.GetRequiredService<IOptions<CivitasIdSwedenJsonOptions>>().Value;
-            await Assert.That(opts.PersonnummerFormat).IsEqualTo(PnrFormat.ShortFormat);
-        }
-
-        [Test]
         public async Task NullServices_Throws()
         {
             await Assert.That(() =>
@@ -56,12 +46,11 @@ public class CivitasIdSwedenJsonServiceCollectionExtensionsTests
     public class ConfigurationOverload
     {
         [Test]
-        public async Task BindsFromInMemory()
+        public async Task BindsOrganisationIdLongFormat()
         {
             var cfg = new ConfigurationBuilder()
                 .AddInMemoryCollection(new Dictionary<string, string?>
                 {
-                    ["PersonnummerFormat"] = "ShortFormat",
                     ["OrganisationIdLongFormat"] = "false"
                 })
                 .Build();
@@ -69,7 +58,6 @@ public class CivitasIdSwedenJsonServiceCollectionExtensionsTests
                 .AddCivitasIdSwedenJson(cfg)
                 .BuildServiceProvider();
             var opts = sp.GetRequiredService<IOptions<CivitasIdSwedenJsonOptions>>().Value;
-            await Assert.That(opts.PersonnummerFormat).IsEqualTo(PnrFormat.ShortFormat);
             await Assert.That(opts.OrganisationIdLongFormat).IsFalse();
         }
     }
@@ -93,7 +81,7 @@ public class CivitasIdSwedenJsonServiceCollectionExtensionsTests
             var exception = await Assert
                 .That(() => Resolve(overload, PnrFormat.ShortFormatWithSeparator))
                 .Throws<OptionsValidationException>();
-            await Assert.That(exception!.Message).Contains("PersonnummerFormat");
+            await Assert.That(exception!.Message).Contains("PersonnummerFormat must be LongFormat or ShortFormat.");
         }
 
         // Resolves the options registered through one overload; resolving runs every validation rule.

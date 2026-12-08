@@ -164,18 +164,29 @@ public class InvalidIdNumberExceptionHandlerTests
         [Test]
         public async Task HandWrittenFallback_UsesActivityTraceId_WhenActivityIsCurrent()
         {
-            using var activity = new Activity("test");
-            activity.Start();
-            var handler = Make();
-            var ctx = MakeContext();
-            ctx.TraceIdentifier = "test-trace-1234";
-            var ex = new InvalidIdNumberException(OfficialNumbers.Modern.Long, InvalidIdNumberReason.InvalidChecksum);
+            // Started with no parent, so its trace id is its own rather than the one inherited from TUnit's Activity.
+            var ambient = Activity.Current;
+            Activity.Current = null;
+            try
+            {
+                using var activity = new Activity("test");
+                activity.Start();
+                var handler = Make();
+                var ctx = MakeContext();
+                ctx.TraceIdentifier = "test-trace-1234";
+                var ex = new InvalidIdNumberException(OfficialNumbers.Modern.Long, InvalidIdNumberReason.InvalidChecksum);
 
-            await handler.TryHandleAsync(ctx, ex, CancellationToken.None);
+                await handler.TryHandleAsync(ctx, ex, CancellationToken.None);
 
-            ctx.Response.Body.Position = 0;
-            var body = await JsonSerializer.DeserializeAsync<JsonObject>(ctx.Response.Body);
-            await Assert.That(body!["traceId"]?.ToString()).IsEqualTo(activity.TraceId.ToString());
+                ctx.Response.Body.Position = 0;
+                var body = await JsonSerializer.DeserializeAsync<JsonObject>(ctx.Response.Body);
+                await Assert.That(body!["traceId"]?.ToString()).IsEqualTo(activity.TraceId.ToString());
+                await Assert.That(activity.TraceId).IsNotEqualTo(ambient?.TraceId ?? default);
+            }
+            finally
+            {
+                Activity.Current = ambient;
+            }
         }
 
         [Test]

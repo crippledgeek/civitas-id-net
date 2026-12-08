@@ -57,6 +57,11 @@
     <Compile Include="..\tests\NoTimeZoneProbe\ProbeContract.cs" Link="Helpers\ProbeContract.cs" />
   </ItemGroup>
 
+  <!-- Shared with the companion test projects through OfficialTestData.props; the core package registers no options. -->
+  <ItemGroup>
+    <Compile Remove="Helpers\RegistrationOverload.cs" />
+  </ItemGroup>
+
   <!-- The directory of the probe's build output as the reference resolved it, so any output layout works. -->
   <Target Name="NameNoTimeZoneProbeDirectory" BeforeTargets="GetAssemblyAttributes" DependsOnTargets="ResolveProjectReferences">
     <Error Condition="'@(NoTimeZoneProbeOutput)' == ''" Text="The NoTimeZoneProbe reference resolved no output." />
