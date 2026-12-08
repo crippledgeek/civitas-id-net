@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Civitas.Id.Sweden.AspNetCore.ExceptionHandlers;
 using Civitas.Id.Sweden.AspNetCore.Extensions;
 using Civitas.Id.Sweden.AspNetCore.Options;
@@ -130,6 +131,84 @@ public class CivitasIdSwedenAspNetCoreServiceCollectionExtensionsTests
                             && s.ImplementationType == typeof(ValidateCivitasIdSwedenAspNetCoreOptions))
                 .ToList();
             await Assert.That(validators.Count).IsEqualTo(1);
+        }
+    }
+
+    public class OptionsValidation
+    {
+        private const string DefaultBaseUri = "https://civitas-id.dev/errors/";
+
+        [Test]
+        [MatrixDataSource]
+        public async Task Accepts_JsonFormatsJsonCanWrite(
+            [Matrix] RegistrationOverload overload,
+            [Matrix(PnrFormat.LongFormat, PnrFormat.ShortFormat)] PnrFormat format)
+        {
+            var opts = Resolve(overload, format, DefaultBaseUri);
+            await Assert.That(opts.JsonFormat).IsEqualTo(format);
+        }
+
+        [Test]
+        [MatrixDataSource]
+        public async Task Rejects_ShortFormatWithSeparator([Matrix] RegistrationOverload overload)
+        {
+            var exception = await Assert
+                .That(() => Resolve(overload, PnrFormat.ShortFormatWithSeparator, DefaultBaseUri))
+                .Throws<OptionsValidationException>();
+            await Assert.That(exception!.Message).Contains("JsonFormat");
+        }
+
+        [Test]
+        [MatrixDataSource]
+        public async Task Accepts_HttpAndHttpsProblemDetailsTypeBaseUri(
+            [Matrix] RegistrationOverload overload,
+            [Matrix("https://example.com/errors/", "http://example.com/errors/")] string configured)
+        {
+            var opts = Resolve(overload, PnrFormat.LongFormat, configured);
+            await Assert.That(opts.ProblemDetailsTypeBaseUri).IsEqualTo(configured);
+        }
+
+        [Test]
+        [MatrixDataSource]
+        public async Task Rejects_ProblemDetailsTypeBaseUri(
+            [Matrix] RegistrationOverload overload,
+            [Matrix(
+                "errors/",
+                "https://example.com/errors",
+                "ftp://example.com/errors/",
+                "https://user@example.com/errors/")] string configured)
+        {
+            var exception = await Assert
+                .That(() => Resolve(overload, PnrFormat.LongFormat, configured))
+                .Throws<OptionsValidationException>();
+            await Assert.That(exception!.Message).Contains("ProblemDetailsTypeBaseUri");
+        }
+
+        // Resolves the options registered through one overload; resolving runs every validation rule. The
+        // base URI goes in as the raw configured string, since the rejected values include strings no Uri holds.
+        private static CivitasIdSwedenAspNetCoreOptions Resolve(
+            RegistrationOverload overload, PnrFormat format, string configured)
+        {
+            var services = new ServiceCollection();
+            _ = overload switch
+            {
+                RegistrationOverload.Action => services.AddCivitasIdSwedenAspNetCore(o =>
+                {
+                    o.JsonFormat = format;
+                    o.ProblemDetailsTypeBaseUri = configured;
+                }),
+                RegistrationOverload.Configuration => services.AddCivitasIdSwedenAspNetCore(
+                    new ConfigurationBuilder()
+                        .AddInMemoryCollection(new Dictionary<string, string?>
+                        {
+                            ["JsonFormat"] = format.ToString(),
+                            ["ProblemDetailsTypeBaseUri"] = configured
+                        })
+                        .Build()),
+                _ => throw new UnreachableException($"Unknown overload {overload}.")
+            };
+            return services.BuildServiceProvider()
+                .GetRequiredService<IOptions<CivitasIdSwedenAspNetCoreOptions>>().Value;
         }
     }
 
