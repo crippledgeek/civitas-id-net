@@ -49,9 +49,10 @@ jobs:
         with:
           global-json-file: global.json   # SDK floor and roll-forward policy come from global.json
 
-      # NuGet restore cache. CPM here uses floating 10.0.* ranges, so packages.lock.json
-      # (and setup-dotnet's built-in cache, which requires it) is not usable; this manual
-      # cache keys on the version inputs and falls back via restore-keys on a partial change.
+      # NuGet restore cache. There is no packages.lock.json yet (which setup-dotnet's
+      # built-in cache requires; possible now that every version is exact). Until there is,
+      # this manual cache keys on the version inputs and falls back via restore-keys on a
+      # partial change.
       - uses: actions/cache@2c8a9bd7457de244a408f35966fab2fb45fda9c8  # v6.0.0
         with:
           path: ${{ github.workspace }}/.nuget/packages

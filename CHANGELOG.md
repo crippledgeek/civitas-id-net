@@ -92,6 +92,13 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   time-zone resolution was refactored to an injectable probe seam to make the fallback
   branches testable. The resolved zone (`Europe/Stockholm`), the probe order, and the
   `InvalidOperationException` message are byte-for-byte unchanged. (#7)
+- **Civitas.Id.Sweden.Json**, **Civitas.Id.Sweden.EntityFrameworkCore**,
+  **Civitas.Id.Sweden.Dapper**: the minimum versions of their dependencies are raised and now
+  fixed in the build. The Microsoft.Extensions packages (Json) and Microsoft.EntityFrameworkCore
+  go from 10.0.9 in 1.0.0 to 10.0.15, and Dapper from 2.1.79 to 2.1.100.
+  `Civitas.Id.Sweden.AspNetCore` gets the Json minimums through Json. A project that pins one of
+  these dependencies below the new minimum gets NU1605 on upgrade. Before, the build floated on
+  `10.0.*` and `2.1.*`, so each minimum was the newest patch on the day of the build. (#29)
 
 ### Security
 - **Civitas.Id.Sweden.AspNetCore**: the minimum `Microsoft.AspNetCore.OpenApi` is now 10.0.11,

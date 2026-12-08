@@ -1,0 +1,57 @@
+# Package versions in Directory.Packages.props are exact (see its Conventions). Dependabot
+# proposes each update as a pull request into develop, where CI and review gate it, so no
+# version reaches a build without a commit.
+version: 2
+updates:
+  - package-ecosystem: "nuget"
+    directory: "/"
+    # develop is also the default branch. The Dependabot options reference says that when
+    # target-branch is defined, "Options defined for this package-ecosystem no longer apply to
+    # security updates because security updates always use the default branch", so the ignore
+    # rules and groups below are meant to stay off security updates. Whatever Dependabot does,
+    # the daily audit (.github/workflows/audit.yml) fails on an advisory against any resolved
+    # package, the held Microsoft.AspNetCore.OpenApi included.
+    target-branch: "develop"
+    schedule:
+      interval: "weekly"
+    # Wait until a release has been listed for a few days, so a version is not normally
+    # proposed while its family is still being published (the 2026-12-08 restore failure,
+    # #29). The cooldown counts each package's own age; a partial family still fails its own
+    # pull request's CI, not develop.
+    cooldown:
+      default-days: 3
+    groups:
+      # The Microsoft 10.0 packages ship together each servicing release; move them as one.
+      microsoft-servicing:
+        patterns:
+          - "Microsoft.*"
+        update-types:
+          - "patch"
+      # TUnit and TUnit.FsCheck are released in lockstep and must stay on the same version.
+      tunit:
+        patterns:
+          - "TUnit"
+          - "TUnit.*"
+      # TngTech.ArchUnitNET and its TUnit adapter are released together.
+      archunitnet:
+        patterns:
+          - "TngTech.ArchUnitNET"
+          - "TngTech.ArchUnitNET.*"
+    ignore:
+      # Held at 10.0.11 until SwedishIdSchemaTransformer uses OpenApiSchema.Examples
+      # (see Directory.Packages.props).
+      - dependency-name: "Microsoft.AspNetCore.OpenApi"
+      - dependency-name: "Microsoft.*"
+        # The libraries target net10.0 and stay on the 10.x packages: moving a published
+        # minimum to the next .NET's packages is a deliberate change, not an update. Listed
+        # by version, not as a major-version ignore, so TimeProvider.Testing (9.10.0) can
+        # still reach 10.x. Add each new .NET major here when it ships (each November).
+        versions: ["11.*", "12.*"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "develop"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 3
