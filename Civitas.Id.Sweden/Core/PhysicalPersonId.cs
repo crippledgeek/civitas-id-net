@@ -221,10 +221,9 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     ///     overload can be added non-breakingly if a caller needs reason-on-failure
     ///     semantics.
     /// </remarks>
-    [Pure]
     [ContractAnnotation("=> true, result: notnull; => false, result: null")]
     private protected static bool TryParseCore<TSelf>(
-        string? s, int currentYear,
+        string? s, ReferenceDate reference,
         [MaybeNullWhen(false)] out TSelf result)
         where TSelf : PhysicalPersonId, ISwedishPersonIdHooks<TSelf>
     {
@@ -241,7 +240,7 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
             TwoDigitYear = match.Year,
             PlusSeparator = match.Delimiter == '+'
         };
-        var fullYear = SwedishIdParsing.ResolveBirthYear(digits, currentYear);
+        var fullYear = SwedishIdParsing.ResolveBirthYear(digits, reference);
         var realDay = TSelf.CalendarDay(match.Day);
 
         if (!SwedishIdParsing.TryValidatePersonShapedBody(in match, fullYear, realDay))
@@ -631,14 +630,13 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     /// </summary>
     /// <typeparam name="TSelf">The concrete person ID type.</typeparam>
     /// <param name="utf8Source">The candidate UTF-8 byte span.</param>
-    /// <param name="currentYear">Reference year for century inference.</param>
+    /// <param name="reference">The date for century inference, resolved only when the input has no century.</param>
     /// <param name="result">The parsed value on success.</param>
     /// <returns><see langword="true"/> on success.</returns>
-    [Pure]
     [ContractAnnotation("=> true, result: notnull; => false, result: null")]
     private protected static bool TryParseUtf8Core<TSelf>(
         ReadOnlySpan<byte> utf8Source,
-        int currentYear,
+        ReferenceDate reference,
         [MaybeNullWhen(false)] out TSelf result)
         where TSelf : PhysicalPersonId, ISwedishPersonIdHooks<TSelf>
     {
@@ -655,6 +653,6 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
         // Delegate to the char-span parser via string allocation (parser entry
         // requires a string for fast-path identity reuse).
         var s = new string(charBuffer);
-        return TryParseCore(s, currentYear, out result);
+        return TryParseCore(s, reference, out result);
     }
 }

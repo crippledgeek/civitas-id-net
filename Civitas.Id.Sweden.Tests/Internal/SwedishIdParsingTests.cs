@@ -1,4 +1,5 @@
 using Civitas.Id.Sweden.Internal;
+using Civitas.Id.Sweden.Tests.Helpers;
 
 namespace Civitas.Id.Sweden.Tests.Internal;
 
@@ -16,6 +17,17 @@ public class SwedishIdParsingTests
             };
         }
 
+        private static BirthYearDigits Explicit(int century, int twoDigitYear)
+        {
+            return new BirthYearDigits { ExplicitCentury = century, TwoDigitYear = twoDigitYear, PlusSeparator = true };
+        }
+
+        /// <summary>A reference date in <paramref name="year" />; only its year matters.</summary>
+        private static ReferenceDate On(int year)
+        {
+            return ReferenceDate.At(MidYear.DateIn(year));
+        }
+
         [Test]
         [Arguments(2026, 8, 2008)]
         [Arguments(2026, 26, 2026)]
@@ -30,7 +42,7 @@ public class SwedishIdParsingTests
         public async Task WithoutPlus_IsTheLatestYearNotAfterTheReference(
             int referenceYear, int twoDigitYear, int expected)
         {
-            var year = SwedishIdParsing.ResolveBirthYear(Inferred(twoDigitYear, false), referenceYear);
+            var year = SwedishIdParsing.ResolveBirthYear(Inferred(twoDigitYear, false), On(referenceYear));
 
             await Assert.That(year).IsEqualTo(expected);
         }
@@ -43,7 +55,7 @@ public class SwedishIdParsingTests
         [Arguments(1, 99, -101)]
         public async Task WithPlus_IsACenturyEarlier(int referenceYear, int twoDigitYear, int expected)
         {
-            var year = SwedishIdParsing.ResolveBirthYear(Inferred(twoDigitYear, true), referenceYear);
+            var year = SwedishIdParsing.ResolveBirthYear(Inferred(twoDigitYear, true), On(referenceYear));
 
             await Assert.That(year).IsEqualTo(expected);
         }
@@ -54,14 +66,22 @@ public class SwedishIdParsingTests
         [Arguments(99, 99, 9999)]
         public async Task ExplicitCentury_IsUsedAsItIs(int century, int twoDigitYear, int expected)
         {
-            var digits = new BirthYearDigits
-            {
-                ExplicitCentury = century,
-                TwoDigitYear = twoDigitYear,
-                PlusSeparator = true
-            };
+            var clock = new CountingClock();
 
-            await Assert.That(SwedishIdParsing.ResolveBirthYear(digits, 2026)).IsEqualTo(expected);
+            var year = SwedishIdParsing.ResolveBirthYear(Explicit(century, twoDigitYear), ReferenceDate.From(clock));
+
+            await Assert.That(year).IsEqualTo(expected);
+            await Assert.That(clock.Reads).IsEqualTo(0);
+        }
+
+        [Test]
+        public async Task WithoutACentury_ResolvesTheReferenceOnce()
+        {
+            var clock = new CountingClock();
+
+            _ = SwedishIdParsing.ResolveBirthYear(Inferred(0, false), ReferenceDate.From(clock));
+
+            await Assert.That(clock.Reads).IsEqualTo(1);
         }
     }
 }

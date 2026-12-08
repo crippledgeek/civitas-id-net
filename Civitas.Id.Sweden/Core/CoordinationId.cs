@@ -151,7 +151,7 @@ public sealed record CoordinationId : PhysicalPersonId,
         string? s,
         [MaybeNullWhen(false)] out CoordinationId result)
     {
-        return TryParseCore(s, SwedenClock.Today().Year, out result);
+        return TryParseCore(s, ReferenceDate.At(SwedenClock.Today()), out result);
     }
 
     /// <summary>
@@ -177,8 +177,7 @@ public sealed record CoordinationId : PhysicalPersonId,
     public static CoordinationId Parse(string s, TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(s);
-        var currentYear = SwedenClock.Today(timeProvider).Year;
-        return TryParseCore<CoordinationId>(s, currentYear, out var result)
+        return TryParseCore<CoordinationId>(s, ReferenceDate.At(SwedenClock.Today(timeProvider)), out var result)
             ? result
             : throw new InvalidIdNumberException(s, InvalidIdNumberReason.InvalidFormat);
     }
@@ -207,8 +206,7 @@ public sealed record CoordinationId : PhysicalPersonId,
         TimeProvider timeProvider,
         [MaybeNullWhen(false)] out CoordinationId result)
     {
-        var currentYear = SwedenClock.Today(timeProvider).Year;
-        return TryParseCore(s, currentYear, out result);
+        return TryParseCore(s, ReferenceDate.At(SwedenClock.Today(timeProvider)), out result);
     }
 
     /// <summary>
@@ -234,7 +232,7 @@ public sealed record CoordinationId : PhysicalPersonId,
     public static CoordinationId Parse(string s, DateOnly today)
     {
         ArgumentNullException.ThrowIfNull(s);
-        return TryParseCore<CoordinationId>(s, today.Year, out var result)
+        return TryParseCore<CoordinationId>(s, ReferenceDate.At(today), out var result)
             ? result
             : throw new InvalidIdNumberException(s, InvalidIdNumberReason.InvalidFormat);
     }
@@ -255,7 +253,7 @@ public sealed record CoordinationId : PhysicalPersonId,
         DateOnly today,
         [MaybeNullWhen(false)] out CoordinationId result)
     {
-        return TryParseCore(s, today.Year, out result);
+        return TryParseCore(s, ReferenceDate.At(today), out result);
     }
 
     /// <summary>Span variant of <see cref="Parse(string, DateOnly)"/>.</summary>
@@ -269,7 +267,7 @@ public sealed record CoordinationId : PhysicalPersonId,
     public static CoordinationId Parse(ReadOnlySpan<char> s, DateOnly today)
     {
         var input = s.ToString();
-        return TryParseCore<CoordinationId>(input, today.Year, out var result)
+        return TryParseCore<CoordinationId>(input, ReferenceDate.At(today), out var result)
             ? result
             : throw new InvalidIdNumberException(input, InvalidIdNumberReason.InvalidFormat);
     }
@@ -285,7 +283,7 @@ public sealed record CoordinationId : PhysicalPersonId,
         ReadOnlySpan<char> s,
         DateOnly today,
         [MaybeNullWhen(false)] out CoordinationId result)
-        => TryParseCore(s.ToString(), today.Year, out result);
+        => TryParseCore(s.ToString(), ReferenceDate.At(today), out result);
 
     /// <summary>Returns true when <paramref name="s" /> is a valid samordningsnummer.</summary>
     /// <param name="s">The input string to validate, or null.</param>
@@ -327,6 +325,6 @@ public sealed record CoordinationId : PhysicalPersonId,
         IFormatProvider? provider,
         [MaybeNullWhen(false)] out CoordinationId result)
     {
-        return TryParseUtf8Core(s, SwedenClock.Today().Year, out result);
+        return TryParseUtf8Core(s, ReferenceDate.At(SwedenClock.Today()), out result);
     }
 }

@@ -37,25 +37,23 @@ internal static class SwedishIdParsing
     }
 
     /// <summary>
-    ///     Resolves the birth year of a person's number. An explicit century is used as it is. Otherwise the year is
-    ///     the latest one not after <paramref name="referenceYear" />, and a century earlier with a plus: the inverse
-    ///     of <see cref="CentenarySeparator.For" />, exact because <see cref="CentenarySeparator.CentenaryAge" />
-    ///     equals <see cref="YearsPerCentury" />.
+    ///     Resolves the birth year of a person's number. An explicit century is used as it is, and the reference date
+    ///     is not resolved, so a twelve-digit number reads no clock (#26). Otherwise the year is the latest one not
+    ///     after the reference date's, and a century earlier with a plus: the inverse of
+    ///     <see cref="CentenarySeparator.For" />, exact because <see cref="CentenarySeparator.CentenaryAge" /> equals
+    ///     <see cref="YearsPerCentury" />.
     /// </summary>
     /// <param name="digits">What the input says about the year.</param>
-    /// <param name="referenceYear">
-    ///     The year that inference starts from, normally the current one in Sweden. An <see cref="int" />, as in
-    ///     <see cref="DateOnly.Year" />.
-    /// </param>
+    /// <param name="reference">The date that inference starts from, normally the current one in Sweden.</param>
     /// <returns>
     ///     The year, unchecked. It can be zero, or negative with a reference year below 200, and a calendar type
     ///     throws on those, so it must be compared with <see cref="MinimumBirthYear" /> first.
     /// </returns>
-    [Pure]
-    public static int ResolveBirthYear(BirthYearDigits digits, int referenceYear)
+    public static int ResolveBirthYear(BirthYearDigits digits, ReferenceDate reference)
     {
         if (digits.ExplicitCentury is { } century) return ComposeYear(century, digits.TwoDigitYear);
 
+        var referenceYear = reference.Resolve().Year;
         var year = referenceYear - referenceYear % YearsPerCentury + digits.TwoDigitYear;
         if (year > referenceYear) year -= YearsPerCentury;
         return digits.PlusSeparator ? year - YearsPerCentury : year;
