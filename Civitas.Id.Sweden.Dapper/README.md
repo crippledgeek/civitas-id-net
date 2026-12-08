@@ -192,7 +192,7 @@ Vanilla Dapper 2.x uses runtime IL generation and reflection that are incompatib
 ## Framework support
 
 - **.NET 10** (only target framework; matches the rest of the Civitas.Id.Sweden family).
-- **Dapper 2.1.x** (floating patch).
+- **Dapper 2.1** (the minimum is the version in the package's dependency list).
 
 ## Feedback
 

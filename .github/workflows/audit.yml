@@ -1,0 +1,36 @@
+name: Audit
+
+# Exact versions do not change between pushes, so a vulnerability advisory published against one
+# of them shows up in no build until something else changes. This restores the solution every day
+# on develop: NuGet audit checks the resolved packages against the advisory database, and under
+# TreatWarningsAsErrors a known vulnerability (NU1901-NU1904) fails the run.
+#
+# GitHub disables a public repository's scheduled workflows after 60 days without repository
+# activity, which is the quiet period this audit exists for. Any commit, such as a merged
+# Dependabot pull request, resets the clock. A disabled workflow shows as disabled in the Actions
+# tab, where it can be enabled again.
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  restore-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # A scheduled run checks out the default branch, develop.
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0  # v7.0.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@9a946fdbd5fb07b82b2f5a4466058b876ab72bb2  # v5.3.0
+        with:
+          global-json-file: global.json
+
+      # A cold restore on a fresh runner, independent of CI's package cache; NuGet fetches the
+      # advisory data from nuget.org at restore either way.
+      - run: dotnet restore CivitasId.slnx
