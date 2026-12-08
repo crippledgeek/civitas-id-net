@@ -14,27 +14,44 @@
 set -euo pipefail
 
 readonly manifest="${1:-.config/dotnet-tools.json}"
+# The SemVer 2.0.0 registration hive, the only one that lists every version. It addresses packages by
+# lowercase ID and version, and serves gzip-encoded JSON, hence --compressed.
 readonly registration='https://api.nuget.org/v3/registration5-gz-semver2'
+# Where a registration leaf's catalogEntry must point; anything else is not followed.
+readonly catalog='https://api.nuget.org/v3/catalog0/'
 # GHSA-5crp-9r3c-p9vr (high), fixed in 13.0.1.
 readonly control='Newtonsoft.Json@12.0.3'
+# The API's maximum page size, so a failure message names every advisory found.
+readonly page_size=100
+
+# Workflow commands are read from the job's stdout; fd 3 keeps it reachable from inside $(...).
+exec 3>&1
+error() { echo "::error file=$manifest::$*" >&3; }
 
 # Prints the IDs of the non-withdrawn advisories affecting "<id>@<version>", one per line.
 advisories() {
-  gh api -X GET advisories -f ecosystem=nuget -f affects="$1" -f per_page=100 \
+  gh api -X GET advisories -f ecosystem=nuget -f affects="$1" -f per_page="$page_size" \
     --jq '.[] | select(.withdrawn_at == null) | .ghsa_id'
 }
 
-# Prints nuget.org's casing of a package ID, given the ID in any casing and a version of it;
-# fails when nuget.org has no such version.
+lowercase() { tr '[:upper:]' '[:lower:]' <<<"$1"; }
+
+# Prints nuget.org's casing of a package ID, given the ID in any casing and a version of it.
 canonical_id() {
-  local lower leaf entry
-  lower=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')
-  if ! leaf=$(curl -fsS --compressed "$registration/$lower/$2.json" 2>/dev/null); then
-    echo "::error file=$manifest::$1 $2 is not on nuget.org." >&2
+  local leaf entry
+  if ! leaf=$(curl -fsS --proto '=https' --compressed "$registration/$(lowercase "$1")/$(lowercase "$2").json"); then
+    error "Could not read $1 $2 from nuget.org (curl's error is above)."
     return 1
   fi
   entry=$(jq -r .catalogEntry <<<"$leaf")
-  curl -fsS "$entry" | jq -r .id
+  if [[ "$entry" != "$catalog"* ]]; then
+    error "nuget.org gave $1 $2 a catalog entry outside $catalog: $entry"
+    return 1
+  fi
+  if ! curl -fsS --proto '=https' "$entry" | jq -er .id; then
+    error "Could not read the catalog entry of $1 $2 (the error is above)."
+    return 1
+  fi
 }
 
 if [[ -z "$(advisories "$control")" ]]; then
@@ -51,13 +68,13 @@ while IFS=$'\t' read -r id version; do
     continue
   fi
   if [[ "$canonical" != "$id" ]]; then
-    echo "::error file=$manifest::Write $id as $canonical, nuget.org's casing; the advisory lookup is case-sensitive."
+    error "Write $id as $canonical, nuget.org's casing; the advisory lookup is case-sensitive."
     status=1
     continue
   fi
   found=$(advisories "$id@$version")
   if [[ -n "$found" ]]; then
-    echo "::error file=$manifest::$id $version is affected by: $(paste -sd ' ' <<<"$found")"
+    error "$id $version is affected by: $(paste -sd ' ' <<<"$found")"
     status=1
   else
     echo "$id $version: no advisories"
