@@ -43,10 +43,15 @@ updates:
       - dependency-name: "Microsoft.AspNetCore.OpenApi"
       - dependency-name: "Microsoft.*"
         # The libraries target net10.0 and stay on the 10.x packages: moving a published
-        # minimum to the next .NET's packages is a deliberate change, not an update. Listed
-        # by version, not as a major-version ignore, so TimeProvider.Testing (9.10.0) can
-        # still reach 10.x. Add each new .NET major here when it ships (each November).
-        versions: ["11.*", "12.*"]
+        # minimum to the next .NET's packages is a deliberate change, not an update. Held by
+        # an open-ended range, not a major-version ignore, so TimeProvider.Testing (9.10.0)
+        # can still reach 10.x. Use an operator: Dependabot's NuGet updater reads a bare
+        # "11.*" as exactly 11.0 (dependabot-core, NuGetUpdater.Core/Analyze/Requirement.cs),
+        # which let 11.0.1 through (#75).
+        versions: [">= 11.0.0"]
+      # Declared at the version TngTech.ArchUnitNET depends on, so it moves by hand with an
+      # ArchUnitNET update (see Directory.Packages.props), never on its own.
+      - dependency-name: "JetBrains.Annotations"
 
   - package-ecosystem: "github-actions"
     directory: "/"
