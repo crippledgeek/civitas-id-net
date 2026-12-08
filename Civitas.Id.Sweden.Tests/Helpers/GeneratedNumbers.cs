@@ -16,6 +16,12 @@ internal static class GeneratedNumbers
     /// <summary>A date whose short form resolves to the 1900s. No pinned set has a personnummer of 1926-1999.</summary>
     public static readonly DateOnly TwentiethCentury = new(1981, 12, 18);
 
+    /// <summary>
+    ///     A birth date whose hundredth year is 2026. Late in December, so most of that year lies before the
+    ///     hundredth birthday.
+    /// </summary>
+    public static readonly DateOnly Centenary = new(1926, 12, 24);
+
     /// <summary>A valid personnummer as text.</summary>
     public static string ValidPersonnummer => PersonalIdFaker.WithSeed(Seed).Generate(IdValidity.Valid).Text;
 
@@ -39,5 +45,11 @@ internal static class GeneratedNumbers
     public static CoordinationId CoordinationPerson(DateOnly birthDate)
     {
         return CoordinationIdFaker.WithSeed(Seed).Generate(birthDate);
+    }
+
+    /// <summary>A legal person's organisation number, which has no birth date.</summary>
+    public static OrganisationId LegalPerson()
+    {
+        return OrganisationIdFaker.WithSeed(Seed).GenerateLegalPerson();
     }
 }

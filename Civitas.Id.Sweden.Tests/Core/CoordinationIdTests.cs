@@ -102,7 +102,7 @@ public class CoordinationIdTests
     public class ParsingWithExplicitToday
     {
         // Deterministic-by-seed valid samordningsnummer for someone born 1925-06-01,
-        // used to exercise the centenarian "+" boundary on a known birthday.
+        // used to exercise the "+" boundary on 1 January of the year they turn 100.
         private static readonly string Born19250601Sn =
             new CoordinationIdFaker(seed: 19250601).GenerateMale(new DateOnly(1925, 6, 1)).LongFormat();
 
@@ -155,29 +155,29 @@ public class CoordinationIdTests
         }
 
         [Test]
-        public async Task Format_LongFormatWithSeparator_DayBeforeCentenarianBirthday_UsesMinus()
+        public async Task Format_LongFormatWithSeparator_LastDayBeforeCentenaryYear_UsesMinus()
         {
             var id = CoordinationId.Parse(Born19250601Sn);
-            var dayBefore = id.Format(PnrFormat.LongFormatWithSeparator, new DateOnly(2025, 5, 31));
-            await UnprintedAssert.HasSeparator(dayBefore, '-').ConfigureAwait(false);
+            var lastDayBefore = id.Format(PnrFormat.LongFormatWithSeparator, new DateOnly(2024, 12, 31));
+            await UnprintedAssert.HasSeparator(lastDayBefore, '-').ConfigureAwait(false);
         }
 
         [Test]
-        public async Task Format_LongFormatWithSeparator_OnCentenarianBirthday_UsesPlus()
+        public async Task Format_LongFormatWithSeparator_FromFirstDayOfCentenaryYear_UsesPlus()
         {
             var id = CoordinationId.Parse(Born19250601Sn);
-            var birthday = id.Format(PnrFormat.LongFormatWithSeparator, new DateOnly(2025, 6, 1));
-            await UnprintedAssert.HasSeparator(birthday, '+').ConfigureAwait(false);
+            var firstDay = id.Format(PnrFormat.LongFormatWithSeparator, new DateOnly(2025, 1, 1));
+            await UnprintedAssert.HasSeparator(firstDay, '+').ConfigureAwait(false);
         }
 
         [Test]
         public async Task Format_ShortFormatWithSeparator_DateOnly_HonoursToday()
         {
             var id = CoordinationId.Parse(Born19250601Sn);
-            var dayBefore = id.Format(PnrFormat.ShortFormatWithSeparator, new DateOnly(2025, 5, 31));
-            var birthday = id.Format(PnrFormat.ShortFormatWithSeparator, new DateOnly(2025, 6, 1));
-            await UnprintedAssert.HasSeparator(dayBefore, '-').ConfigureAwait(false);
-            await UnprintedAssert.HasSeparator(birthday, '+').ConfigureAwait(false);
+            var lastDayBefore = id.Format(PnrFormat.ShortFormatWithSeparator, new DateOnly(2024, 12, 31));
+            var firstDay = id.Format(PnrFormat.ShortFormatWithSeparator, new DateOnly(2025, 1, 1));
+            await UnprintedAssert.HasSeparator(lastDayBefore, '-').ConfigureAwait(false);
+            await UnprintedAssert.HasSeparator(firstDay, '+').ConfigureAwait(false);
         }
 
         [Test]
@@ -434,7 +434,7 @@ public class CoordinationIdTests
 
     public class TimeProviderFormatting
     {
-        // Born 1914-06-05 (encoded day 65). Centenarian on 2014-06-05.
+        // Born 1914-06-05 (encoded day 65). Written with a plus from 2014-01-01.
         private static readonly string HundredIn2014 = OfficialNumbers.CentenarianFemaleSamordningsnummer.Long;
         private static readonly string EighteenIn2018 = OfficialNumbers.ModernSamordningsnummer.Long;
 
@@ -444,10 +444,10 @@ public class CoordinationIdTests
         }
 
         [Test]
-        public async Task Format_LongFormatWithSeparator_BeforeCentenarianBirthday_UsesHyphen()
+        public async Task Format_LongFormatWithSeparator_BeforeCentenaryYearInStockholm_UsesHyphen()
         {
-            // 2014-06-04 12:00 CEST (UTC 10:00) — age 99, separator "-"
-            var fake = StockholmFake(new DateTimeOffset(2014, 6, 4, 10, 0, 0, TimeSpan.Zero));
+            // 2013-12-31 23:59:59 CET (UTC 22:59:59) — still the year before they turn 100, separator "-"
+            var fake = StockholmFake(new DateTimeOffset(2013, 12, 31, 22, 59, 59, TimeSpan.Zero));
             var id = CoordinationId.Parse(HundredIn2014);
 
             var formatted = id.Format(PnrFormat.LongFormatWithSeparator, fake);
@@ -456,10 +456,10 @@ public class CoordinationIdTests
         }
 
         [Test]
-        public async Task Format_LongFormatWithSeparator_OnCentenarianBirthdayStockholm_UsesPlus()
+        public async Task Format_LongFormatWithSeparator_FromCentenaryYearInStockholm_UsesPlus()
         {
-            // 2014-06-05 00:30 CEST = 2014-06-04 22:30 UTC.
-            var fake = StockholmFake(new DateTimeOffset(2014, 6, 4, 22, 30, 0, TimeSpan.Zero));
+            // 2014-01-01 00:00 CET = 2013-12-31 23:00 UTC.
+            var fake = StockholmFake(new DateTimeOffset(2013, 12, 31, 23, 0, 0, TimeSpan.Zero));
             var id = CoordinationId.Parse(HundredIn2014);
 
             var formatted = id.Format(PnrFormat.LongFormatWithSeparator, fake);
@@ -515,8 +515,8 @@ public class CoordinationIdTests
         public async Task ZeroArgFormat_LongFormatWithSeparator_DelegatesThroughSwedenClock()
         {
             var today = SwedenClock.Today();
-            // Construct a person reliably aged >= 100.
-            var birthDate = today.AddYears(-100).AddDays(-1);
+            // Born a hundred years and a day ago, so the person turns 100 this year or turned 100 earlier.
+            var birthDate = today.AddYears(-CentenarySeparator.CentenaryAge).AddDays(-1);
             var id = CoordinationId.Parse(GeneratedNumbers.CoordinationPerson(birthDate).LongFormat());
             var formatted = id.Format(PnrFormat.LongFormatWithSeparator);
 

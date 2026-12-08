@@ -57,6 +57,8 @@
     <!-- Test + benchmark tooling. TUnit and TUnit.FsCheck are released in lockstep
          and MUST stay at the same version (a drift caused a zero-tests-ran CI run). -->
     <PackageVersion Include="TUnit" Version="1.56.18" />
+    <!-- The tests also call FsCheck's own API (Gen, ArbMap, Prop), which arrives only through
+         TUnit.FsCheck and has no pin of its own: a TUnit.FsCheck bump can change FsCheck's major version. -->
     <PackageVersion Include="TUnit.FsCheck" Version="1.56.18" />
     <PackageVersion Include="Verify.TUnit" Version="31.20.0" />
     <PackageVersion Include="TngTech.ArchUnitNET" Version="0.13.3" />

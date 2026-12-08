@@ -13,6 +13,9 @@ namespace Civitas.Id.Sweden.Tests.Snapshots;
 /// </summary>
 public sealed class FormatSnapshotTests
 {
+    /// <summary>Where YYYYMMDD ends and the separator stands in the long form.</summary>
+    private const int LongSeparatorIndex = 8;
+
     private static readonly DateOnly[] PersonalDates =
     [
         new(2000, 1, 1),
@@ -97,9 +100,10 @@ public sealed class FormatSnapshotTests
     }
 
     /// <summary>
-    ///     d) Centenarian-separator inference: born 1895-05-08, viewed at "today" dates spanning the
-    ///     100-year boundary. The "+" appears when the bearer's age is 100+ at the inference date. The short form
-    ///     is asserted and not stored: without a plus it reads as a person born in 1995.
+    ///     d) Centenarian-separator inference: born 1895-05-08, viewed at "today" dates around 1 January 1995, the
+    ///     first day of the year the bearer turns 100, from which the "+" is written. The snapshot holds each date and the
+    ///     separator the long form was written with; the forms themselves are asserted and not stored, as the short form
+    ///     without a plus reads as a person born in 1995.
     /// </summary>
     [Test]
     public async Task PersonalId_CentenarianSeparator()
@@ -107,27 +111,30 @@ public sealed class FormatSnapshotTests
         var birthDate = new DateOnly(1895, 5, 8);
         var number = OfficialNumbers.Personnummer(birthDate);
         var id = PersonalId.Parse(number.Long);
-        var anchors = new[]
-        {
-            new DateOnly(1994, 5, 7), // age 98
-            new DateOnly(1995, 5, 7), // age 99 (one day before 100th)
-            new DateOnly(1995, 5, 8), // age 100 (exactly 100th)
-            new DateOnly(1995, 5, 9), // age 100
-            new DateOnly(2000, 1, 1) // age 104
-        };
+        (DateOnly Today, char Separator)[] anchors =
+        [
+            (new DateOnly(1994, 5, 8), '-'), // 99th birthday
+            (new DateOnly(1994, 12, 31), '-'), // last day before the year of the 100th birthday
+            (new DateOnly(1995, 1, 1), '+'), // first day of that year
+            (new DateOnly(1995, 5, 7), '+'), // day before the 100th birthday
+            (new DateOnly(1995, 5, 8), '+'), // 100th birthday
+            (new DateOnly(2000, 1, 1), '+')
+        ];
 
         var sb = new StringBuilder();
-        sb.AppendLine(CultureInfo.InvariantCulture, $"BirthDate={birthDate:yyyy-MM-dd}, canonical={id.LongFormat()}");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"BirthDate={birthDate:yyyy-MM-dd}");
         sb.AppendLine();
-        foreach (var anchor in anchors)
+        foreach (var (anchor, separator) in anchors)
         {
             var tp = new FakeTimeProvider(new DateTimeOffset(anchor.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero));
+            var plus = separator == '+';
             var longSep = id.Format(PnrFormat.LongFormatWithSeparator, tp);
-            var shortSep = id.Format(PnrFormat.ShortFormatWithSeparator, tp);
-            sb.AppendLine(CultureInfo.InvariantCulture, $"today={anchor:yyyy-MM-dd}");
-            sb.AppendLine(CultureInfo.InvariantCulture, $"  LongFormatWithSeparator   = {longSep}");
-            await UnprintedAssert.AreEqual(shortSep, anchor < birthDate.AddYears(100) ? number.ShortWithHyphen : number.ShortWithPlus)
+            sb.AppendLine(CultureInfo.InvariantCulture,
+                $"today={anchor:yyyy-MM-dd} separator={longSep[LongSeparatorIndex]}");
+            await UnprintedAssert.AreEqual(longSep, plus ? number.LongWithPlus : number.LongWithHyphen)
                 .ConfigureAwait(false);
+            await UnprintedAssert.AreEqual(id.Format(PnrFormat.ShortFormatWithSeparator, tp),
+                plus ? number.ShortWithPlus : number.ShortWithHyphen).ConfigureAwait(false);
         }
 
         await Verify(sb.ToString());

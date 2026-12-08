@@ -32,6 +32,13 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   ProblemDetails responses are unchanged. (#57)
 
 ### Fixed
+- **Civitas.Id.Sweden**: the inferred separator of `PnrFormat.LongFormatWithSeparator` and
+  `PnrFormat.ShortFormatWithSeparator` (`"LI"`, `"SI"`) is now `+` from 1 January of the year the person turns 100,
+  for personnummer, samordningsnummer and a sole trader's organisation number: as folkbokföringslag (1991:481) 18 §
+  says for personnummer ("det år en person fyller 100 år"), and as Skatteverket applies to samordningsnummer
+  (Teknisk beskrivning CRS, edition 1.1, 8.2.1). It switched on the 100th birthday, so from 1 January until the day
+  before, the short form read back as a person born 100 years later. (#25)
+
 - **Civitas.Id.Sweden**: a number with the year 0000, and a ten-digit number read on a date in one of the first
   centuries, made `TryParse`, `IsValid` and `Parse` throw `ArgumentOutOfRangeException`. They are now rejected
   as any invalid number. (#50)

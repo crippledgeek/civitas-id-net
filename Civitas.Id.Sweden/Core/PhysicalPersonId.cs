@@ -283,8 +283,8 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     public override string Format(PnrFormat format) => FormatCore(format, SwedenClock.Today());
 
     /// <summary>
-    ///     Formats using <paramref name="timeProvider"/> for centenarian "+"
-    ///     separator inference.
+    ///     Formats using <paramref name="timeProvider"/> for inferring the separator,
+    ///     "+" from the calendar year the person turns 100.
     /// </summary>
     /// <param name="format">The desired output format.</param>
     /// <param name="timeProvider">Time provider for "as of" determination.</param>
@@ -298,7 +298,7 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
 
     /// <summary>
     ///     Formats using <paramref name="today"/> as the reference date for
-    ///     centenarian "+" inference. Fully deterministic — no clock read.
+    ///     inferring the separator, "+" from the calendar year the person turns 100. Fully deterministic — no clock read.
     /// </summary>
     /// <param name="format">The desired output format.</param>
     /// <param name="today">Reference date for separator inference.</param>
@@ -339,7 +339,7 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     ///     The format string. Recognised values: <c>null</c> / <c>""</c> / <c>"L"</c>
     ///     = LongFormat; <c>"S"</c> = ShortFormat; <c>"LD"</c>/<c>"SD"</c>
     ///     = long/short with '-' separator; <c>"LI"</c>/<c>"SI"</c> = long/short
-    ///     with inferred '+' (centenarian) or '-' separator.
+    ///     with the separator inferred: '+' from the calendar year the person turns 100, otherwise '-'.
     /// </param>
     /// <param name="formatProvider">Accepted and ignored — Swedish IDs are culture-invariant.</param>
     /// <returns>The formatted ID string.</returns>
@@ -378,12 +378,12 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
 
     /// <summary>
     ///     Writes the formatted ID into <paramref name="destination"/> using
-    ///     <paramref name="today"/> as the reference date for centenarian-separator
-    ///     inference. Deterministic — does not read any clock.
+    ///     <paramref name="today"/> as the reference date for inferring the separator, '+' from
+    ///     the calendar year the person turns 100. Deterministic — does not read any clock.
     /// </summary>
     /// <param name="destination">The destination buffer to write to.</param>
     /// <param name="format">The desired output format.</param>
-    /// <param name="today">The reference date used for the centenarian '+' separator.</param>
+    /// <param name="today">The reference date whose year decides the '+' separator.</param>
     /// <param name="charsWritten">The number of characters written on success.</param>
     /// <returns>
     ///     <see langword="true"/> if the formatted value fit in
@@ -491,12 +491,12 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
                 break;
             case PnrFormat.LongFormatWithSeparator:
                 src[..8].CopyTo(destination);
-                destination[8] = GetAge(today) >= 100 ? '+' : '-';
+                destination[8] = InferredSeparator(today);
                 src[8..12].CopyTo(destination[9..]);
                 break;
             case PnrFormat.ShortFormatWithSeparator:
                 src[2..8].CopyTo(destination);
-                destination[6] = GetAge(today) >= 100 ? '+' : '-';
+                destination[6] = InferredSeparator(today);
                 src[8..12].CopyTo(destination[7..]);
                 break;
             default:
@@ -533,12 +533,12 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
 
     /// <summary>
     ///     Writes the formatted ID into <paramref name="utf8Destination"/> as UTF-8
-    ///     bytes using <paramref name="today"/> as the reference date for centenarian-
-    ///     separator inference. Deterministic — does not read any clock.
+    ///     bytes using <paramref name="today"/> as the reference date for inferring the separator,
+    ///     '+' from the calendar year the person turns 100. Deterministic — does not read any clock.
     /// </summary>
     /// <param name="utf8Destination">The destination byte buffer.</param>
     /// <param name="format">The desired output format.</param>
-    /// <param name="today">The reference date used for the centenarian '+' separator.</param>
+    /// <param name="today">The reference date whose year decides the '+' separator.</param>
     /// <param name="bytesWritten">The number of bytes written on success.</param>
     /// <returns>
     ///     <see langword="true"/> if the formatted value fit; otherwise
@@ -587,12 +587,12 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
                 break;
             case PnrFormat.LongFormatWithSeparator:
                 AsciiCharsToBytes(src[..8], utf8Destination);
-                utf8Destination[8] = (byte)(GetAge(today) >= 100 ? '+' : '-');
+                utf8Destination[8] = (byte)InferredSeparator(today);
                 AsciiCharsToBytes(src[8..12], utf8Destination[9..]);
                 break;
             case PnrFormat.ShortFormatWithSeparator:
                 AsciiCharsToBytes(src[2..8], utf8Destination);
-                utf8Destination[6] = (byte)(GetAge(today) >= 100 ? '+' : '-');
+                utf8Destination[6] = (byte)InferredSeparator(today);
                 AsciiCharsToBytes(src[8..12], utf8Destination[7..]);
                 break;
             default:
@@ -601,6 +601,12 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
 
         bytesWritten = required;
         return true;
+    }
+
+    /// <summary>The separator of the forms that infer one, written on <paramref name="today" />.</summary>
+    private char InferredSeparator(DateOnly today)
+    {
+        return CentenarySeparator.For(BirthDate.Year, today.Year);
     }
 
     /// <summary>

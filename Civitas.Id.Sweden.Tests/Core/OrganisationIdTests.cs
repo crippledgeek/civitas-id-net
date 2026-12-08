@@ -321,7 +321,7 @@ public class OrganisationIdTests
         [Test]
         public async Task PlusSeparator_Accepted()
         {
-            // Bearer is 100+ years old — '+' is the Swedish convention.
+            // '+' is written from the calendar year the bearer turns 100.
             var id = OrganisationId.Parse(OfficialNumbers.Centenarian.LongWithPlus);
             await Assert.That(id).IsNotNull();
             await Assert.That(id.NumberType).IsEqualTo(OrganisationNumberType.PhysicalPerson);
@@ -421,7 +421,7 @@ public class OrganisationIdTests
     public class TimeProviderFormatting
     {
         // Enskild firma born 1895-06-01 — bears a real personnummer century;
-        // hits the centenarian "+" separator on/after 1995-06-01 (Stockholm).
+        // written with the "+" separator from 1995-01-01 (Stockholm).
         private static readonly string EnskildFirmaHundredIn1995 = OfficialNumbers.HundredIn1995.Long;
 
         private static FakeTimeProvider StockholmFake(DateTimeOffset utcNow)
@@ -430,10 +430,10 @@ public class OrganisationIdTests
         }
 
         [Test]
-        public async Task Format_LongFormatWithSeparator_BeforeCentenarianBirthday_UsesHyphen()
+        public async Task Format_LongFormatWithSeparator_BeforeCentenaryYearInStockholm_UsesHyphen()
         {
-            // 1995-05-31 12:00 CEST (UTC 10:00) — age 99 in Stockholm, separator '-'.
-            var fake = StockholmFake(new DateTimeOffset(1995, 5, 31, 10, 0, 0, TimeSpan.Zero));
+            // 1994-12-31 23:59:59 CET (UTC 22:59:59) — the year before the bearer turns 100, separator '-'.
+            var fake = StockholmFake(new DateTimeOffset(1994, 12, 31, 22, 59, 59, TimeSpan.Zero));
             var id = OrganisationId.Parse(EnskildFirmaHundredIn1995);
             var formatted = id.Format(PnrFormat.LongFormatWithSeparator, fake);
 
@@ -441,11 +441,11 @@ public class OrganisationIdTests
         }
 
         [Test]
-        public async Task Format_LongFormatWithSeparator_OnCentenarianBirthdayStockholm_UsesPlus()
+        public async Task Format_LongFormatWithSeparator_FromCentenaryYearInStockholm_UsesPlus()
         {
-            // 1995-05-31 22:30 UTC = 1995-06-01 00:30 CEST — Stockholm crossed midnight,
-            // age 100 in Stockholm, separator '+'.
-            var fake = StockholmFake(new DateTimeOffset(1995, 5, 31, 22, 30, 0, TimeSpan.Zero));
+            // 1994-12-31 23:00 UTC = 1995-01-01 00:00 CET — Stockholm entered the year
+            // the bearer turns 100, separator '+'.
+            var fake = StockholmFake(new DateTimeOffset(1994, 12, 31, 23, 0, 0, TimeSpan.Zero));
             var id = OrganisationId.Parse(EnskildFirmaHundredIn1995);
             var formatted = id.Format(PnrFormat.LongFormatWithSeparator, fake);
 
@@ -476,7 +476,7 @@ public class OrganisationIdTests
     public class ParsingWithExplicitToday
     {
         // Enskild firma born 1895-06-01 — bears a real personnummer century;
-        // hits the centenarian "+" separator on/after 1995-06-01.
+        // written with the "+" separator from 1995-01-01.
         private static readonly string EnskildFirmaHundredIn1995 = OfficialNumbers.HundredIn1995.Long;
 
         [Test]
@@ -527,15 +527,15 @@ public class OrganisationIdTests
         }
 
         [Test]
-        public async Task Format_EnskildFirmaCentenarian_DateOnly_BirthdaySeparatorFlip()
+        public async Task Format_EnskildFirmaCentenarian_DateOnly_SeparatorFlipsOnFirstDayOfCentenaryYear()
         {
             var enskild = OrganisationId.Parse(EnskildFirmaHundredIn1995);
 
-            var dayBefore = enskild.Format(PnrFormat.LongFormatWithSeparator, new DateOnly(1995, 5, 31));
-            var birthday = enskild.Format(PnrFormat.LongFormatWithSeparator, new DateOnly(1995, 6, 1));
+            var lastDayBefore = enskild.Format(PnrFormat.LongFormatWithSeparator, new DateOnly(1994, 12, 31));
+            var firstDay = enskild.Format(PnrFormat.LongFormatWithSeparator, new DateOnly(1995, 1, 1));
 
-            await UnprintedAssert.HasSeparator(dayBefore, '-').ConfigureAwait(false);
-            await UnprintedAssert.HasSeparator(birthday, '+').ConfigureAwait(false);
+            await UnprintedAssert.HasSeparator(lastDayBefore, '-').ConfigureAwait(false);
+            await UnprintedAssert.HasSeparator(firstDay, '+').ConfigureAwait(false);
         }
     }
 }
