@@ -151,7 +151,7 @@ public sealed record PersonalId : PhysicalPersonId,
         string? s,
         [MaybeNullWhen(false)] out PersonalId result)
     {
-        return TryParseCore(s, ReferenceDate.At(SwedenClock.Today()), out result);
+        return TryParseCore(s, ReferenceDate.Now, out result);
     }
 
     /// <summary>
@@ -177,7 +177,7 @@ public sealed record PersonalId : PhysicalPersonId,
     public static PersonalId Parse(string s, TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(s);
-        return TryParseCore<PersonalId>(s, ReferenceDate.At(SwedenClock.Today(timeProvider)), out var result)
+        return TryParseCore<PersonalId>(s, ReferenceDate.From(timeProvider), out var result)
             ? result
             : throw new InvalidIdNumberException(s, InvalidIdNumberReason.InvalidFormat);
     }
@@ -206,7 +206,7 @@ public sealed record PersonalId : PhysicalPersonId,
         TimeProvider timeProvider,
         [MaybeNullWhen(false)] out PersonalId result)
     {
-        return TryParseCore(s, ReferenceDate.At(SwedenClock.Today(timeProvider)), out result);
+        return TryParseCore(s, ReferenceDate.From(timeProvider), out result);
     }
 
     /// <summary>
@@ -325,6 +325,6 @@ public sealed record PersonalId : PhysicalPersonId,
         IFormatProvider? provider,
         [MaybeNullWhen(false)] out PersonalId result)
     {
-        return TryParseUtf8Core(s, ReferenceDate.At(SwedenClock.Today()), out result);
+        return TryParseUtf8Core(s, ReferenceDate.Now, out result);
     }
 }

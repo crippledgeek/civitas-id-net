@@ -6,8 +6,8 @@ namespace Civitas.Id.Sweden.Tests.Helpers;
 
 /// <summary>
 ///     Asks every parse and validity entry point that does not throw about a text. The entry points without a date or a
-///     clock read the Stockholm clock until it is read only where a ten-digit number needs it, so they are asked only
-///     about texts whose outcome does not depend on the date.
+///     clock read the Stockholm clock when a ten-digit number needs it, so they are asked only about texts whose outcome
+///     does not depend on the date.
 /// </summary>
 internal static class ParserProbe
 {
