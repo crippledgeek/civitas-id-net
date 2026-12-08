@@ -34,7 +34,7 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
 ### Added
 - **Civitas.Id.Sweden.Json**: `PnrFormat.HasJsonConverter`, an extension property telling whether the package has a
   converter that writes a format: true for `LongFormat` and `ShortFormat`. The options validation of this package
-  and of `Civitas.Id.Sweden.AspNetCore` now uses it, so both name the same formats. (#89)
+  and of `Civitas.Id.Sweden.AspNetCore` now uses it, so both check the same formats. (#89)
 
 ### Fixed
 - **Civitas.Id.Sweden**: the inferred separator of `PnrFormat.LongFormatWithSeparator` and

@@ -15,9 +15,9 @@ public static class PnrFormatJsonExtensions
     {
         /// <summary>
         /// Whether this package has a converter that writes personnummer and samordningsnummer in
-        /// <paramref name="format"/>: true for <see cref="PnrFormat.LongFormat"/> and
-        /// <see cref="PnrFormat.ShortFormat"/>, false for <see cref="PnrFormat.ShortFormatWithSeparator"/> and any
-        /// value that is not a <see cref="PnrFormat"/> member.
+        /// <paramref name="format"/>: true only for <see cref="PnrFormat.LongFormat"/> and
+        /// <see cref="PnrFormat.ShortFormat"/>; false for every other member and for any value that is not a
+        /// <see cref="PnrFormat"/> member.
         /// </summary>
         public bool HasJsonConverter => format is PnrFormat.LongFormat or PnrFormat.ShortFormat;
     }

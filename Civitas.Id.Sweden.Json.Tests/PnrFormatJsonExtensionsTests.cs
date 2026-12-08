@@ -15,7 +15,10 @@ public class PnrFormatJsonExtensionsTests
         }
 
         [Test]
+        [Arguments(PnrFormat.LongFormatWithSeparator)]
+        [Arguments(PnrFormat.LongFormatWithStandardSeparator)]
         [Arguments(PnrFormat.ShortFormatWithSeparator)]
+        [Arguments(PnrFormat.ShortFormatWithStandardSeparator)]
         [Arguments((PnrFormat)99)] // not a member, as a cast or a numeric configuration value can produce
         public async Task IsFalse_ForAnyOtherValue(PnrFormat format)
         {

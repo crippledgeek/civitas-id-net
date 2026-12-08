@@ -128,6 +128,10 @@ public static class CivitasIdSwedenAspNetCoreServiceCollectionExtensions
     // cannot validate differently.
     private static OptionsBuilder<CivitasIdSwedenAspNetCoreOptions> AddValidatedOptions(IServiceCollection services)
     {
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<
+            IValidateOptions<CivitasIdSwedenAspNetCoreOptions>,
+            ValidateCivitasIdSwedenAspNetCoreOptions>());
+
         var options = services.AddOptions<CivitasIdSwedenAspNetCoreOptions>();
         options
             .Validate(static o => o.JsonFormat.HasJsonConverter,
@@ -163,10 +167,6 @@ public static class CivitasIdSwedenAspNetCoreServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<
             IPostConfigureOptions<ExceptionHandlerOptions>,
             BadRequestStatusSetup>());
-
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<
-            IValidateOptions<CivitasIdSwedenAspNetCoreOptions>,
-            ValidateCivitasIdSwedenAspNetCoreOptions>());
 
         // NOTE: NO services.AddOpenApi(...) — opt-in via
         // OpenApiOptions.AddCivitasIdSwedenSchemas(). AddOpenApi() is not
