@@ -1,31 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The coverage settings of every test project; Directory.Build.targets passes this file to each one. -->
 <Configuration>
   <CodeCoverage>
     <ModulePaths>
+      <!-- Only the libraries this repository ships: without an include list, a run collected across processes
+           also measures third-party and test-helper assemblies (Dapper, FsCheck, FSharp.Core, Argon, ...). -->
+      <Include>
+        <ModulePath>.*[\\/]Civitas\.Id\.[^\\/]+\.dll$</ModulePath>
+      </Include>
       <Exclude>
-        <!-- Don't measure the test assembly itself. -->
         <ModulePath>.*\.Tests\.dll$</ModulePath>
       </Exclude>
     </ModulePaths>
 
     <Functions>
       <Exclude>
-        <!-- Attribute types that JetBrains.Annotations.Sources compiles into each assembly. The library never
-             uses them, so almost all of their code would count as uncovered. -->
+        <!-- Attribute types that JetBrains.Annotations.Sources compiles into each assembly; the libraries never
+             use them. Each carries [GeneratedCode], so the GeneratedCodeAttribute exclusion below already removes
+             them and this line changes no figure today. It stays as a second guard, keyed on the namespace, in
+             case a later version drops that marker. Without either, the core test project read 35 points lower
+             (measured 2026-12-08). -->
         <Function>^JetBrains\.Annotations\..*</Function>
-        <!-- Source-generated JsonSerializerContext partials. The core test project references
-             both Civitas.Id.Sweden.Json and Civitas.Id.Sweden.AspNetCore, so their
-             source-generated contexts appear here too. Excluded by class name prefix because
-             the coverage tool sees each generated fragment as a separate class entry and the
+        <!-- Source-generated JsonSerializerContext partials of the Json and AspNetCore packages. Excluded by class
+             name prefix because the coverage tool sees each generated fragment as a separate class entry and the
              [GeneratedCode] attribute on one partial does not suppress the others. -->
         <Function>^Civitas\.Id\.Sweden\.Json\.CivitasIdSwedenJsonContext.*</Function>
         <Function>^Civitas\.Id\.Sweden\.AspNetCore\.Json\.CivitasIdAspNetCoreJsonContext.*</Function>
         <!-- Options-validator static instances emitted by the [OptionsValidator] source
              generator (Microsoft.Extensions.Options.SourceGeneration). -->
         <Function>^__OptionValidationStaticInstances\..*</Function>
-        <!-- OpenAPI XML-comment support source generator (Microsoft.AspNetCore.OpenApi).
-             The core test project transitively pulls in AspNetCore, which activates the
-             OpenAPI XML-comment source generator. -->
+        <!-- Types emitted by the OpenAPI XML-comment source generator (Microsoft.AspNetCore.OpenApi), which the
+             AspNetCore package activates. Their names embed a content-addressed hash, hence the substring match. -->
         <Function>.*OpenApiXmlCommentSupport_generated.*</Function>
       </Exclude>
     </Functions>
