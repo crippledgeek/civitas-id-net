@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Civitas.Id.Sweden.AspNetCore.ExceptionHandlers;
 using Civitas.Id.Sweden.AspNetCore.Extensions;
 using Civitas.Id.Sweden.AspNetCore.Options;
@@ -21,6 +22,7 @@ public class CivitasIdSwedenAspNetCoreServiceCollectionExtensionsTests
             var opts = sp.GetRequiredService<IOptions<CivitasIdSwedenAspNetCoreOptions>>().Value;
             await Assert.That(opts.JsonFormat).IsEqualTo(PnrFormat.LongFormat);
             await Assert.That(opts.RedactInput).IsNull();
+            await Assert.That(opts.ProblemDetailsTypeBaseUri).IsEqualTo("https://civitas-id.dev/errors/");
         }
 
         [Test]
@@ -37,16 +39,6 @@ public class CivitasIdSwedenAspNetCoreServiceCollectionExtensionsTests
 
     public class ActionOverload
     {
-        [Test]
-        public async Task AppliesConfiguration()
-        {
-            var sp = new ServiceCollection()
-                .AddCivitasIdSwedenAspNetCore(o => o.JsonFormat = PnrFormat.ShortFormat)
-                .BuildServiceProvider();
-            var opts = sp.GetRequiredService<IOptions<CivitasIdSwedenAspNetCoreOptions>>().Value;
-            await Assert.That(opts.JsonFormat).IsEqualTo(PnrFormat.ShortFormat);
-        }
-
         [Test]
         public async Task NullServices_Throws()
         {
@@ -66,22 +58,6 @@ public class CivitasIdSwedenAspNetCoreServiceCollectionExtensionsTests
 
     public class ConfigurationOverload
     {
-        [Test]
-        public async Task BindsFromInMemory()
-        {
-            var cfg = new ConfigurationBuilder()
-                .AddInMemoryCollection(new Dictionary<string, string?>
-                {
-                    ["JsonFormat"] = "ShortFormat"
-                })
-                .Build();
-            var sp = new ServiceCollection()
-                .AddCivitasIdSwedenAspNetCore(cfg)
-                .BuildServiceProvider();
-            var opts = sp.GetRequiredService<IOptions<CivitasIdSwedenAspNetCoreOptions>>().Value;
-            await Assert.That(opts.JsonFormat).IsEqualTo(PnrFormat.ShortFormat);
-        }
-
         [Test]
         public async Task NullServices_Throws()
         {
@@ -130,6 +106,86 @@ public class CivitasIdSwedenAspNetCoreServiceCollectionExtensionsTests
                             && s.ImplementationType == typeof(ValidateCivitasIdSwedenAspNetCoreOptions))
                 .ToList();
             await Assert.That(validators.Count).IsEqualTo(1);
+        }
+    }
+
+    public class OptionsValidation
+    {
+        private static readonly string DefaultBaseUri = new CivitasIdSwedenAspNetCoreOptions().ProblemDetailsTypeBaseUri;
+
+        [Test]
+        [MatrixDataSource]
+        public async Task Accepts_JsonFormatsJsonCanWrite(
+            [Matrix] RegistrationOverload overload,
+            [Matrix(PnrFormat.LongFormat, PnrFormat.ShortFormat)] PnrFormat format)
+        {
+            var opts = Resolve(overload, format, DefaultBaseUri);
+            await Assert.That(opts.JsonFormat).IsEqualTo(format);
+        }
+
+        [Test]
+        [MatrixDataSource]
+        public async Task Rejects_ShortFormatWithSeparator([Matrix] RegistrationOverload overload)
+        {
+            var exception = await Assert
+                .That(() => Resolve(overload, PnrFormat.ShortFormatWithSeparator, DefaultBaseUri))
+                .Throws<OptionsValidationException>();
+            await Assert.That(exception!.Message).Contains("JsonFormat must be LongFormat or ShortFormat.");
+        }
+
+        [Test]
+        [MatrixDataSource]
+        public async Task Accepts_HttpAndHttpsProblemDetailsTypeBaseUri(
+            [Matrix] RegistrationOverload overload,
+            [Matrix("https://example.com/errors/", "http://example.com/errors/")] string configured)
+        {
+            var opts = Resolve(overload, PnrFormat.LongFormat, configured);
+            await Assert.That(opts.ProblemDetailsTypeBaseUri).IsEqualTo(configured);
+        }
+
+        [Test]
+        [MatrixDataSource]
+        public async Task Rejects_ProblemDetailsTypeBaseUri(
+            [Matrix] RegistrationOverload overload,
+            [Matrix(
+                "errors/",
+                "https://example.com/errors",
+                "ftp://example.com/errors/",
+                "file:///etc/passwd/",
+                "https://user@example.com/errors/",
+                "https://user:pass@example.com/errors/")] string configured)
+        {
+            var exception = await Assert
+                .That(() => Resolve(overload, PnrFormat.LongFormat, configured))
+                .Throws<OptionsValidationException>();
+            await Assert.That(exception!.Message).Contains("ProblemDetailsTypeBaseUri must be an absolute https or http URI");
+        }
+
+        // Resolves the options registered through one overload; resolving runs every validation rule. The
+        // base URI goes in as a string because the option is one, and the trailing-slash rule reads that string.
+        private static CivitasIdSwedenAspNetCoreOptions Resolve(
+            RegistrationOverload overload, PnrFormat format, string configured)
+        {
+            var services = new ServiceCollection();
+            _ = overload switch
+            {
+                RegistrationOverload.Action => services.AddCivitasIdSwedenAspNetCore(o =>
+                {
+                    o.JsonFormat = format;
+                    o.ProblemDetailsTypeBaseUri = configured;
+                }),
+                RegistrationOverload.Configuration => services.AddCivitasIdSwedenAspNetCore(
+                    new ConfigurationBuilder()
+                        .AddInMemoryCollection(new Dictionary<string, string?>
+                        {
+                            ["JsonFormat"] = format.ToString(),
+                            ["ProblemDetailsTypeBaseUri"] = configured
+                        })
+                        .Build()),
+                _ => throw new UnreachableException($"Unknown overload {overload}.")
+            };
+            return services.BuildServiceProvider()
+                .GetRequiredService<IOptions<CivitasIdSwedenAspNetCoreOptions>>().Value;
         }
     }
 

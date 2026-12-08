@@ -111,19 +111,82 @@ public class InvalidIdNumberExceptionHandlerTests
         }
 
         [Test]
-        public async Task HandWrittenFallback_IncludesTraceId()
+        public async Task WritesNullPlaceholder_WhenExceptionCarriesNoInput()
         {
             var handler = Make();
             var ctx = MakeContext();
-            ctx.TraceIdentifier = "test-trace-1234";
-            var ex = new InvalidIdNumberException(OfficialNumbers.Modern.Long, InvalidIdNumberReason.InvalidChecksum);
 
-            await handler.TryHandleAsync(ctx, ex, CancellationToken.None);
+            await handler.TryHandleAsync(ctx, new InvalidIdNumberException(), CancellationToken.None);
 
             ctx.Response.Body.Position = 0;
-            using var reader = new StreamReader(ctx.Response.Body);
-            var body = await reader.ReadToEndAsync();
-            await Assert.That(body).Contains("\"traceId\":");
+            var body = await JsonSerializer.DeserializeAsync<JsonObject>(ctx.Response.Body);
+            await Assert.That(body!["input"]?.ToString()).IsEqualTo("[null]");
+        }
+
+        [Test]
+        public async Task PassesNullPlaceholder_ToCustomRedaction()
+        {
+            var handler = Make(static s => $"<{s}>");
+            var ctx = MakeContext();
+
+            await handler.TryHandleAsync(ctx, new InvalidIdNumberException(), CancellationToken.None);
+
+            ctx.Response.Body.Position = 0;
+            var body = await JsonSerializer.DeserializeAsync<JsonObject>(ctx.Response.Body);
+            await Assert.That(body!["input"]?.ToString()).IsEqualTo("<[null]>");
+        }
+
+        [Test]
+        public async Task HandWrittenFallback_UsesRequestTraceIdentifier_WithoutActivity()
+        {
+            // TUnit runs each test inside an Activity of its own, so clear it to reach the fallback.
+            var ambient = Activity.Current;
+            Activity.Current = null;
+            try
+            {
+                var handler = Make();
+                var ctx = MakeContext();
+                ctx.TraceIdentifier = "test-trace-1234";
+                var ex = new InvalidIdNumberException(OfficialNumbers.Modern.Long, InvalidIdNumberReason.InvalidChecksum);
+
+                await handler.TryHandleAsync(ctx, ex, CancellationToken.None);
+
+                ctx.Response.Body.Position = 0;
+                var body = await JsonSerializer.DeserializeAsync<JsonObject>(ctx.Response.Body);
+                await Assert.That(body!["traceId"]?.ToString()).IsEqualTo("test-trace-1234");
+            }
+            finally
+            {
+                Activity.Current = ambient;
+            }
+        }
+
+        [Test]
+        public async Task HandWrittenFallback_UsesActivityTraceId_WhenActivityIsCurrent()
+        {
+            // Started with no parent, so its trace id is its own rather than the one inherited from TUnit's Activity.
+            var ambient = Activity.Current;
+            Activity.Current = null;
+            try
+            {
+                using var activity = new Activity("test");
+                activity.Start();
+                var handler = Make();
+                var ctx = MakeContext();
+                ctx.TraceIdentifier = "test-trace-1234";
+                var ex = new InvalidIdNumberException(OfficialNumbers.Modern.Long, InvalidIdNumberReason.InvalidChecksum);
+
+                await handler.TryHandleAsync(ctx, ex, CancellationToken.None);
+
+                ctx.Response.Body.Position = 0;
+                var body = await JsonSerializer.DeserializeAsync<JsonObject>(ctx.Response.Body);
+                await Assert.That(body!["traceId"]?.ToString()).IsEqualTo(activity.TraceId.ToString());
+                await Assert.That(activity.TraceId).IsNotEqualTo(ambient?.TraceId ?? default);
+            }
+            finally
+            {
+                Activity.Current = ambient;
+            }
         }
 
         [Test]

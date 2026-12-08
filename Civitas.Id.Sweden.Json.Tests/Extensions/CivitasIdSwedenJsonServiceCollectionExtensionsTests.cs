@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Json.Extensions;
 using Civitas.Id.Sweden.Json.Options;
@@ -26,16 +27,6 @@ public class CivitasIdSwedenJsonServiceCollectionExtensionsTests
     public class ActionOverload
     {
         [Test]
-        public async Task AppliesConfiguration()
-        {
-            var sp = new ServiceCollection()
-                .AddCivitasIdSwedenJson(o => o.PersonnummerFormat = PnrFormat.ShortFormat)
-                .BuildServiceProvider();
-            var opts = sp.GetRequiredService<IOptions<CivitasIdSwedenJsonOptions>>().Value;
-            await Assert.That(opts.PersonnummerFormat).IsEqualTo(PnrFormat.ShortFormat);
-        }
-
-        [Test]
         public async Task NullServices_Throws()
         {
             await Assert.That(() =>
@@ -55,12 +46,11 @@ public class CivitasIdSwedenJsonServiceCollectionExtensionsTests
     public class ConfigurationOverload
     {
         [Test]
-        public async Task BindsFromInMemory()
+        public async Task BindsOrganisationIdLongFormat()
         {
             var cfg = new ConfigurationBuilder()
                 .AddInMemoryCollection(new Dictionary<string, string?>
                 {
-                    ["PersonnummerFormat"] = "ShortFormat",
                     ["OrganisationIdLongFormat"] = "false"
                 })
                 .Build();
@@ -68,8 +58,50 @@ public class CivitasIdSwedenJsonServiceCollectionExtensionsTests
                 .AddCivitasIdSwedenJson(cfg)
                 .BuildServiceProvider();
             var opts = sp.GetRequiredService<IOptions<CivitasIdSwedenJsonOptions>>().Value;
-            await Assert.That(opts.PersonnummerFormat).IsEqualTo(PnrFormat.ShortFormat);
             await Assert.That(opts.OrganisationIdLongFormat).IsFalse();
+        }
+    }
+
+    public class OptionsValidation
+    {
+        [Test]
+        [MatrixDataSource]
+        public async Task Accepts_FormatsJsonCanWrite(
+            [Matrix] RegistrationOverload overload,
+            [Matrix(PnrFormat.LongFormat, PnrFormat.ShortFormat)] PnrFormat format)
+        {
+            var opts = Resolve(overload, format);
+            await Assert.That(opts.PersonnummerFormat).IsEqualTo(format);
+        }
+
+        [Test]
+        [MatrixDataSource]
+        public async Task Rejects_ShortFormatWithSeparator([Matrix] RegistrationOverload overload)
+        {
+            var exception = await Assert
+                .That(() => Resolve(overload, PnrFormat.ShortFormatWithSeparator))
+                .Throws<OptionsValidationException>();
+            await Assert.That(exception!.Message).Contains("PersonnummerFormat must be LongFormat or ShortFormat.");
+        }
+
+        // Resolves the options registered through one overload; resolving runs every validation rule.
+        private static CivitasIdSwedenJsonOptions Resolve(RegistrationOverload overload, PnrFormat format)
+        {
+            var services = new ServiceCollection();
+            _ = overload switch
+            {
+                RegistrationOverload.Action => services.AddCivitasIdSwedenJson(o => o.PersonnummerFormat = format),
+                RegistrationOverload.Configuration => services.AddCivitasIdSwedenJson(
+                    new ConfigurationBuilder()
+                        .AddInMemoryCollection(new Dictionary<string, string?>
+                        {
+                            ["PersonnummerFormat"] = format.ToString()
+                        })
+                        .Build()),
+                _ => throw new UnreachableException($"Unknown overload {overload}.")
+            };
+            return services.BuildServiceProvider()
+                .GetRequiredService<IOptions<CivitasIdSwedenJsonOptions>>().Value;
         }
     }
 
