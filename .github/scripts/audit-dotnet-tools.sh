@@ -26,7 +26,10 @@ readonly page_size=100
 
 # Workflow commands are read from the job's stdout; fd 3 keeps it reachable from inside $(...).
 exec 3>&1
-error() { echo "::error file=$manifest::$*" >&3; }
+# Writes an error annotation; $1 is the annotation's properties (e.g. " file=x"), or empty.
+annotate() { echo "::error$1::$2" >&3; }
+# Writes an error annotation pointing at the manifest.
+error() { annotate " file=$manifest" "$*"; }
 
 # Prints the IDs of the non-withdrawn advisories affecting "<id>@<version>", one per line.
 advisories() {
@@ -55,7 +58,7 @@ canonical_id() {
 }
 
 if [[ -z "$(advisories "$control")" ]]; then
-  echo "::error::The advisory query found nothing for $control, which is known to be vulnerable."
+  annotate '' "The advisory query found nothing for $control, which is known to be vulnerable."
   exit 1
 fi
 
