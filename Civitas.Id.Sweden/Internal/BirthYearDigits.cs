@@ -12,6 +12,9 @@ internal readonly record struct BirthYearDigits
     /// <summary>The year without its century.</summary>
     public required int TwoDigitYear { get; init; }
 
-    /// <summary>Whether the separator is a plus, which says that the person is 100 or older.</summary>
+    /// <summary>
+    ///     Whether the separator is a plus, which says that the person turns 100 or more in the reference year; see
+    ///     <see cref="CentenarySeparator" />.
+    /// </summary>
     public required bool PlusSeparator { get; init; }
 }

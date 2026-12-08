@@ -38,7 +38,9 @@ internal static class SwedishIdParsing
 
     /// <summary>
     ///     Resolves the birth year of a person's number. An explicit century is used as it is. Otherwise the year is
-    ///     the latest one not after <paramref name="referenceYear" />, and a century earlier with a plus.
+    ///     the latest one not after <paramref name="referenceYear" />, and a century earlier with a plus: the inverse
+    ///     of <see cref="CentenarySeparator.For" />, exact because <see cref="CentenarySeparator.CentenaryAge" />
+    ///     equals <see cref="YearsPerCentury" />.
     /// </summary>
     /// <param name="digits">What the input says about the year.</param>
     /// <param name="referenceYear">
