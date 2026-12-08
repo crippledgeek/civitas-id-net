@@ -25,6 +25,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0  # v7.0.0
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-dotnet@9a946fdbd5fb07b82b2f5a4466058b876ab72bb2  # v5.3.0
         with:
@@ -33,7 +35,7 @@ jobs:
       - uses: actions/cache@2c8a9bd7457de244a408f35966fab2fb45fda9c8  # v6.0.0
         with:
           path: ${{ github.workspace }}/.nuget/packages
-          key: ${{ runner.os }}-nuget-${{ hashFiles('global.json', 'Directory.Packages.props', '**/*.csproj') }}
+          key: ${{ runner.os }}-nuget-${{ hashFiles('global.json', 'Directory.Packages.props', '**/*.csproj', '.config/dotnet-tools.json') }}
           restore-keys: ${{ runner.os }}-nuget-
 
       # dotnet format needs the projects restored (analyzers/refs) but not built.
@@ -44,6 +46,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0  # v7.0.0
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-dotnet@9a946fdbd5fb07b82b2f5a4466058b876ab72bb2  # v5.3.0
         with:
@@ -56,7 +60,7 @@ jobs:
       - uses: actions/cache@2c8a9bd7457de244a408f35966fab2fb45fda9c8  # v6.0.0
         with:
           path: ${{ github.workspace }}/.nuget/packages
-          key: ${{ runner.os }}-nuget-${{ hashFiles('global.json', 'Directory.Packages.props', '**/*.csproj') }}
+          key: ${{ runner.os }}-nuget-${{ hashFiles('global.json', 'Directory.Packages.props', '**/*.csproj', '.config/dotnet-tools.json') }}
           restore-keys: ${{ runner.os }}-nuget-
 
       - run: dotnet restore CivitasId.slnx
@@ -68,9 +72,12 @@ jobs:
   # Separate from the gate so coverage instrumentation never slows the pass/fail signal.
   # Intentionally has no `needs: build-test` — it runs in parallel and (via if: always
   # on the upload) preserves coverage even when the gate is red, so coverage is a signal,
-  # not a merge blocker. Each test project applies its own coverage.runsettings
-  # automatically via the TestingPlatformCommandLineArguments embed in Directory.Build.targets
-  # — no per-project --coverage-settings path needed here.
+  # not a merge blocker. dotnet-coverage (pinned in .config/dotnet-tools.json) wraps the whole
+  # test run and follows every test process into one report, using the repository's
+  # coverage.runsettings: each assembly counts the tests of every project that loads it, rather
+  # than reading 0% in the per-project reports of the projects that don't test it. Merging those
+  # per-project reports afterwards was tried and rejected: `dotnet-coverage merge` 18.12.0 dropped
+  # the branch data of some lines from cobertura input, and all branch data from binary input.
   coverage:
     runs-on: ubuntu-latest
     # Run coverage only on pushes to protected branches (post-merge), not on every PR —
@@ -78,6 +85,8 @@ jobs:
     if: github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/master'
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0  # v7.0.0
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-dotnet@9a946fdbd5fb07b82b2f5a4466058b876ab72bb2  # v5.3.0
         with:
@@ -86,18 +95,27 @@ jobs:
       - uses: actions/cache@2c8a9bd7457de244a408f35966fab2fb45fda9c8  # v6.0.0
         with:
           path: ${{ github.workspace }}/.nuget/packages
-          key: ${{ runner.os }}-nuget-${{ hashFiles('global.json', 'Directory.Packages.props', '**/*.csproj') }}
+          key: ${{ runner.os }}-nuget-${{ hashFiles('global.json', 'Directory.Packages.props', '**/*.csproj', '.config/dotnet-tools.json') }}
           restore-keys: ${{ runner.os }}-nuget-
 
       - run: dotnet restore CivitasId.slnx
+      - run: dotnet tool restore
       - run: dotnet build CivitasId.slnx -c Release --no-restore
-      - run: dotnet test CivitasId.slnx -c Release --no-build --coverage --coverage-output-format cobertura
+      # DOTNET_CLI_TELEMETRY_OPTOUT also turns off dotnet-coverage's telemetry
+      # (https://learn.microsoft.com/en-us/visualstudio/test/microsoft-code-coverage-console-tool-telemetry).
+      - run: >-
+          dotnet dotnet-coverage collect -f cobertura
+          -s "$GITHUB_WORKSPACE/coverage.runsettings"
+          -o "$GITHUB_WORKSPACE/coverage/coverage.cobertura.xml"
+          "dotnet test CivitasId.slnx -c Release --no-build"
         env:
           CI: true
+          DOTNET_CLI_TELEMETRY_OPTOUT: 1
+          DOTNET_COVERAGE_NOLOGO: 1
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
         if: always()
         with:
           name: coverage-cobertura
-          path: '**/TestResults/*.cobertura.xml'
+          path: coverage/coverage.cobertura.xml
           if-no-files-found: error

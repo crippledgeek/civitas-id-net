@@ -6,6 +6,8 @@ obj/
 TestResults/
 *.coverage
 coverage.cobertura.xml
+# The coverage report directory (ci.yml, coverage job):
+/coverage/
 
 ## IDE
 .idea/
