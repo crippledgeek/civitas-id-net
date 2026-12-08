@@ -40,4 +40,17 @@ public class UnprintedAssertTests
         var ex = await Assert.That(() => UnprintedAssert.HasSeparator(text, '-')).Throws<AssertionException>();
         await Assert.That(ex!.ToString()).DoesNotContain(text);
     }
+
+    [Test]
+    public async Task IsNull_OfNull_Passes()
+    {
+        await UnprintedAssert.IsNull<string>(null).ConfigureAwait(false);
+    }
+
+    [Test]
+    public async Task IsNull_OfAValue_FailsWithoutPrintingIt()
+    {
+        var ex = await Assert.That(() => UnprintedAssert.IsNull(Actual)).Throws<AssertionException>();
+        await Assert.That(ex!.ToString()).DoesNotContain(Actual);
+    }
 }

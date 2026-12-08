@@ -13,6 +13,12 @@ internal static class UnprintedAssert
         await Assert.That(equal).IsTrue();
     }
 
+    /// <summary>Fails when <paramref name="actual" /> is not null.</summary>
+    public static async Task IsNull<T>(T? actual) where T : class
+    {
+        await Assert.That(actual is null).IsTrue();
+    }
+
     /// <summary>Fails when the text's inferred separator is not <paramref name="separator" />, or when it has both.</summary>
     public static async Task HasSeparator(string text, char separator)
     {
