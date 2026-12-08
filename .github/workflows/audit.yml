@@ -3,7 +3,9 @@ name: Audit
 # Exact versions do not change between pushes, so a vulnerability advisory published against one
 # of them shows up in no build until something else changes. This restores the solution every day
 # on develop: NuGet audit checks the resolved packages against the advisory database, and under
-# TreatWarningsAsErrors a known vulnerability (NU1901-NU1904) fails the run.
+# TreatWarningsAsErrors a known vulnerability (NU1901-NU1904) fails the run. NuGet audit does not see
+# the .NET local tools in .config/dotnet-tools.json, so a second step checks them against the same
+# advisory database (.github/scripts/audit-dotnet-tools.sh).
 #
 # GitHub disables a public repository's scheduled workflows after 60 days without repository
 # activity, which is the quiet period this audit exists for. Any commit, such as a merged
@@ -34,3 +36,8 @@ jobs:
       # A cold restore on a fresh runner, independent of CI's package cache; NuGet fetches the
       # advisory data from nuget.org at restore either way.
       - run: dotnet restore CivitasId.slnx
+
+      # `dotnet tool restore` runs no NuGet audit, so the tools are checked separately.
+      - run: .github/scripts/audit-dotnet-tools.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
