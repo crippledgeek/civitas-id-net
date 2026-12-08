@@ -1,3 +1,5 @@
+using JetBrains.Annotations;
+
 namespace NoTimeZoneProbe;
 
 /// <summary>
@@ -6,6 +8,7 @@ namespace NoTimeZoneProbe;
 ///     read #26 removed has a step; the last three are controls: one needs the date, and two throw to check how the
 ///     probe reports it.
 /// </summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)] // Run by name; the tests enumerate steps rather than name each.
 internal enum ProbeStep
 {
     /// <summary><c>PersonalId.TryParse(string)</c> of a twelve-digit number: true.</summary>

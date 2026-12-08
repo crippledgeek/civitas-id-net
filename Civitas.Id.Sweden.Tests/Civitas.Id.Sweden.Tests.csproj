@@ -11,7 +11,7 @@
     <AnalysisMode>All</AnalysisMode>
     <AnalysisLevel>latest</AnalysisLevel>
     <!-- The fewest tests a run may count: a little below the number the project runs. -->
-    <MinimumExpectedTests>44010</MinimumExpectedTests>
+    <MinimumExpectedTests>44040</MinimumExpectedTests>
     <!-- Standard test-project analyzer suppressions (universal across FluentValidation,
          dotnet/runtime, NodaTime test suites):
          CA1707 — test methods use Method_Scenario_Expected naming (underscores).
@@ -22,6 +22,9 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The linked ProbeContract.cs uses [UsedImplicitly]. Not the .Sources package: ArchUnitNET brings in the
+         compiled one, and the two clash (CS0436). -->
+    <PackageReference Include="JetBrains.Annotations" PrivateAssets="all" />
     <PackageReference Include="TngTech.ArchUnitNET" />
     <PackageReference Include="TngTech.ArchUnitNET.TUnit" />
     <PackageReference Include="TUnit" />
@@ -45,5 +48,26 @@
   <ItemGroup>
     <None Include="Fixtures\**\*.*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+
+  <!-- The child process that runs the entry points without time-zone data (#26), built with this project and run from
+       its output directory, named in this assembly's metadata. Its step names and exit codes compile into both. -->
+  <ItemGroup>
+    <ProjectReference Include="..\tests\NoTimeZoneProbe\NoTimeZoneProbe.csproj" ReferenceOutputAssembly="false"
+                      OutputItemType="NoTimeZoneProbeOutput" />
+    <Compile Include="..\tests\NoTimeZoneProbe\ProbeContract.cs" Link="Helpers\ProbeContract.cs" />
+  </ItemGroup>
+
+  <!-- The directory of the probe's build output as the reference resolved it, so any output layout works. -->
+  <Target Name="NameNoTimeZoneProbeDirectory" BeforeTargets="GetAssemblyAttributes" DependsOnTargets="ResolveProjectReferences">
+    <Error Condition="'@(NoTimeZoneProbeOutput)' == ''" Text="The NoTimeZoneProbe reference resolved no output." />
+    <Error Condition="'@(NoTimeZoneProbeOutput->Count())' != '1'"
+           Text="The NoTimeZoneProbe reference resolved @(NoTimeZoneProbeOutput->Count()) outputs, not one." />
+    <ItemGroup>
+      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+        <_Parameter1>NoTimeZoneProbeDirectory</_Parameter1>
+        <_Parameter2>@(NoTimeZoneProbeOutput->'%(RootDir)%(Directory)')</_Parameter2>
+      </AssemblyAttribute>
+    </ItemGroup>
+  </Target>
 
 </Project>

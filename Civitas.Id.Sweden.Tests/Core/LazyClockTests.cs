@@ -1,8 +1,11 @@
+using System.Diagnostics;
+using System.Reflection;
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Fakers;
 using Civitas.Id.Sweden.Fakers.Internal;
 using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Tests.Helpers;
+using NoTimeZoneProbe;
 using static Civitas.Id.Sweden.Tests.Core.CentenarySeparatorFormattingTests;
 
 namespace Civitas.Id.Sweden.Tests.Core;
@@ -180,6 +183,176 @@ public class LazyClockTests
             _ = DatedForms.Of(GeneratedNumbers.LegalPerson()).Clocked(format, clock);
 
             await Assert.That(clock.Reads).IsEqualTo(NoRead);
+        }
+    }
+
+    /// <summary>
+    ///     The entry points without a clock cannot be counted, so the probe runs them in a child process that has no
+    ///     time-zone data, where reading the Stockholm date throws <see cref="InvalidOperationException" />.
+    /// </summary>
+    /// <remarks>
+    ///     dotnet/runtime, release/10.0, src/libraries/System.Private.CoreLib/src/System:
+    ///     <c>TimeZoneInfo.Unix.NonAndroid.cs</c> <c>GetTimeZoneDirectory</c> reads the tz database from the directory
+    ///     in <c>TZDIR</c> when it is set (Unix only), so a directory that does not exist leaves no zone to find; and
+    ///     <c>TimeZoneInfo.cs</c> sets <c>Invariant</c> from the switch <c>System.TimeZoneInfo.Invariant</c> or the
+    ///     variable <c>DOTNET_SYSTEM_TIMEZONE_INVARIANT</c>, under which <c>TryGetTimeZoneUsingId</c> finds only UTC
+    ///     and reports any other id as not found. That lookup is platform-neutral code, so it is a second check that
+    ///     does not depend on the tz files.
+    /// </remarks>
+    public class WithoutTimeZoneData
+    {
+        private const string ProbeDirectoryKey = "NoTimeZoneProbeDirectory";
+        private const string ProbeName = "NoTimeZoneProbe";
+
+        /// <summary>Long enough for a cold start of the probe on a loaded runner.</summary>
+        private static readonly TimeSpan ProbeTimeout = TimeSpan.FromMinutes(1);
+
+        /// <summary>How the time-zone data is taken away.</summary>
+        public enum Absence
+        {
+            /// <summary><c>TZDIR</c> names a directory that does not exist.</summary>
+            TzDirNonexistent,
+
+            /// <summary><c>DOTNET_SYSTEM_TIMEZONE_INVARIANT=1</c>.</summary>
+            InvariantTimeZones
+        }
+
+        private static readonly ProbeStep[] Controls =
+            [ProbeStep.ParseShortPersonnummer, ProbeStep.ThrowInvalidOperation, ProbeStep.ThrowNotSupported];
+
+        /// <summary>Every step but the controls, without time-zone data in each way.</summary>
+        public static IEnumerable<TestDataRow<(string Step, Absence Absence)>> StepsWithoutTheDate()
+        {
+            return
+                from step in Enum.GetValues<ProbeStep>().Except(Controls)
+                from absence in Enum.GetValues<Absence>()
+                select new TestDataRow<(string, Absence)>((step.ToString(), absence), DisplayName: $"{step}, {absence}");
+        }
+
+        [Test]
+        [MethodDataSource(nameof(StepsWithoutTheDate))]
+        // string, not ProbeStep: it is internal in the shared ProbeContract.cs (CS0051).
+        public async Task Step_SucceedsWithoutTimeZoneData(string step, Absence absence)
+        {
+            var run = await RunAsync(step, absence).ConfigureAwait(false);
+
+            await Assert.That(run.Outcome).IsEqualTo(ProbeOutcome.AsExpected).Because(run.Errors);
+        }
+
+        [Test]
+        [MatrixDataSource]
+        public async Task Control_TenDigitParse_NeedsTheTimeZone([Matrix] Absence absence)
+        {
+            var run = await RunAsync(nameof(ProbeStep.ParseShortPersonnummer), absence).ConfigureAwait(false);
+
+            await Assert.That(run.Outcome).IsEqualTo(ProbeOutcome.TimeZoneUnavailable).Because(run.Errors);
+        }
+
+        [Test]
+        public async Task Control_WithTimeZoneData_Parses()
+        {
+            var run = await RunAsync(nameof(ProbeStep.ParseShortPersonnummer), absence: null).ConfigureAwait(false);
+
+            await Assert.That(run.Outcome).IsEqualTo(ProbeOutcome.AsExpected).Because(run.Errors);
+        }
+
+        /// <summary>With the zone found, an exception is Unexpected or Crashed, printed by type name only.</summary>
+        [Test]
+        [Arguments(nameof(ProbeStep.ThrowInvalidOperation), nameof(ProbeOutcome.Unexpected),
+            nameof(InvalidOperationException))]
+        [Arguments(nameof(ProbeStep.ThrowNotSupported), nameof(ProbeOutcome.Crashed), nameof(NotSupportedException))]
+        // string, not ProbeStep or ProbeOutcome: they are internal in the shared ProbeContract.cs (CS0051).
+        public async Task Control_Exception_IsReportedByItsTypeName(string step, string outcome, string typeName)
+        {
+            var run = await RunAsync(step, absence: null).ConfigureAwait(false);
+
+            await Assert.That(run.Outcome).IsEqualTo(Enum.Parse<ProbeOutcome>(outcome)).Because(run.Errors);
+            await Assert.That(run.Errors.Trim()).IsEqualTo(typeName);
+        }
+
+        /// <summary>Only a step's own name runs it: not its number, nor a name the contract lacks.</summary>
+        [Test]
+        [Arguments("0")]
+        [Arguments("NoSuchStep")]
+        public async Task UnknownStep_RunsNothing(string argument)
+        {
+            var run = await RunAsync(argument, absence: null).ConfigureAwait(false);
+
+            await Assert.That(run.Outcome).IsEqualTo(ProbeOutcome.UnknownStep).Because(run.Errors);
+        }
+
+        /// <summary>
+        ///     Runs the probe with <paramref name="argument" />, inheriting neither variable, without time-zone data
+        ///     unless <paramref name="absence" /> is null. A probe still running when this returns or throws is killed.
+        /// </summary>
+        private static async Task<ProbeRun> RunAsync(string argument, Absence? absence)
+        {
+            if (absence is Absence.TzDirNonexistent && OperatingSystem.IsWindows())
+                Skip.Test("TZDIR is read only on Unix.");
+
+            var start = new ProcessStartInfo(ProbePath()) { UseShellExecute = false, RedirectStandardError = true };
+            start.ArgumentList.Add(argument);
+            foreach (var absent in Enum.GetValues<Absence>())
+                start.Environment.Remove(NameOf(absent));
+            if (absence is { } way)
+            {
+                var (name, value) = VariableOf(way);
+                start.Environment[name] = value;
+            }
+
+            using var process = Process.Start(start) ?? throw new InvalidOperationException("The probe did not start.");
+            try
+            {
+                using var timeout = new CancellationTokenSource(ProbeTimeout);
+                var errors = process.StandardError.ReadToEndAsync(timeout.Token);
+                await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
+                return new ProbeRun((ProbeOutcome)process.ExitCode, await errors.ConfigureAwait(false));
+            }
+            catch (OperationCanceledException exception)
+            {
+                throw new TimeoutException($"Probe step {argument} did not exit within {ProbeTimeout}.", exception);
+            }
+            finally
+            {
+                if (!process.HasExited)
+                {
+                    process.Kill(entireProcessTree: true);
+                    await process.WaitForExitAsync().ConfigureAwait(false);
+                }
+            }
+        }
+
+        /// <summary>The variable that takes the time-zone data away in <paramref name="absence" />.</summary>
+        private static string NameOf(Absence absence)
+        {
+            return absence switch
+            {
+                Absence.TzDirNonexistent => "TZDIR",
+                Absence.InvariantTimeZones => "DOTNET_SYSTEM_TIMEZONE_INVARIANT",
+                _ => throw new ArgumentOutOfRangeException(nameof(absence), absence, null)
+            };
+        }
+
+        /// <summary>That variable with its value: a directory that does not exist, or invariant mode on.</summary>
+        private static (string Name, string Value) VariableOf(Absence absence)
+        {
+            var value = absence is Absence.TzDirNonexistent
+                ? Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))
+                : "1";
+            return (NameOf(absence), value);
+        }
+
+        /// <summary>The probe's exit and its standard error, which holds an exception's type name at most.</summary>
+        private sealed record ProbeRun(ProbeOutcome Outcome, string Errors);
+
+        private static string ProbePath()
+        {
+            var directory = typeof(WithoutTimeZoneData).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+                .Single(attribute => attribute.Key == ProbeDirectoryKey).Value;
+            // A bare name would make Process.Start search the current directory and PATH for the probe.
+            if (string.IsNullOrEmpty(directory) || !Path.IsPathFullyQualified(directory))
+                throw new InvalidOperationException("The probe directory is not a full path.");
+            return Path.Combine(directory, OperatingSystem.IsWindows() ? ProbeName + ".exe" : ProbeName);
         }
     }
 
