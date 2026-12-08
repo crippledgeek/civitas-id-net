@@ -122,7 +122,6 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     /// <exception cref="ArgumentNullException">
     ///     Thrown when <paramref name="timeProvider" /> is <see langword="null" />.
     /// </exception>
-    [Pure]
     [NonNegativeValue]
     public int GetAge(TimeProvider timeProvider)
     {
@@ -161,7 +160,6 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     /// <exception cref="ArgumentNullException">
     ///     Thrown when <paramref name="timeProvider" /> is <see langword="null" />.
     /// </exception>
-    [Pure]
     public bool IsAdult(TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(timeProvider);
@@ -200,7 +198,6 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     /// <exception cref="ArgumentNullException">
     ///     Thrown when <paramref name="timeProvider" /> is <see langword="null" />.
     /// </exception>
-    [Pure]
     public bool IsChild(TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(timeProvider);
@@ -291,7 +288,6 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     /// <exception cref="ArgumentNullException">
     ///     Thrown when <paramref name="timeProvider"/> is <see langword="null"/>.
     /// </exception>
-    [Pure]
     public string Format(PnrFormat format, TimeProvider timeProvider)
         => FormatCore(new FormatRequest(format, ReferenceDate.From(timeProvider)));
 
@@ -343,7 +339,6 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     /// <param name="formatProvider">Accepted and ignored — Swedish IDs are culture-invariant.</param>
     /// <returns>The formatted ID string.</returns>
     /// <exception cref="FormatException">When <paramref name="format"/> is not recognised.</exception>
-    [Pure]
     public string ToString(string? format, IFormatProvider? formatProvider)
     {
         return Format(ParseFormatSpec(format.AsSpan()));

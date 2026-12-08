@@ -48,6 +48,14 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   person's inferred separator, always `-`, reads none. The overloads that take a `TimeProvider` still reject null at
   once. (#26)
 
+- **Civitas.Id.Sweden**, **Civitas.Id.Time**: the public members that read today's date no longer carry JetBrains
+  `[Pure]`, which told Rider and ReSharper their result depends only on their arguments. They are the `Parse`,
+  `TryParse` and `IsValid` overloads of `PersonalId` and `CoordinationId`, and the `ParseAny`, `TryParseAny` and
+  `IsValid` overloads of `SwedishOfficialId`, that take no date; `GetAge`, `IsAdult`, `IsChild` and `Format` with a
+  `TimeProvider`; `ToString(string?, IFormatProvider?)`; and `CivilClock.Today`. The overloads that take a `DateOnly`
+  keep it, and so does `OrganisationId` parsing, which never reads the clock. No code reads the attribute at run
+  time, so behaviour does not change, only what the IDE infers. (#65)
+
 - **Civitas.Id.Sweden**: a number with the year 0000, and a ten-digit number read on a date in one of the first
   centuries, made `TryParse`, `IsValid` and `Parse` throw `ArgumentOutOfRangeException`. They are now rejected
   as any invalid number. (#50)

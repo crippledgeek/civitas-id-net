@@ -32,7 +32,6 @@ public sealed class CivilClock
     public TimeZoneInfo TimeZone => _lazyZone.Value;
 
     /// <summary>Returns today's civil calendar date in this jurisdiction (wall clock).</summary>
-    [Pure]
     public DateOnly Today() =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZone).DateTime);
 
@@ -42,7 +41,6 @@ public sealed class CivilClock
     /// </summary>
     /// <param name="timeProvider">Supplies the current UTC instant.</param>
     /// <exception cref="System.ArgumentNullException">Thrown when <paramref name="timeProvider" /> is null.</exception>
-    [Pure]
     public DateOnly Today(TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(timeProvider);

@@ -37,7 +37,6 @@ public abstract record SwedishOfficialId
     /// <param name="s">The ID string to parse.</param>
     /// <param name="result">The parsed instance when successful.</param>
     /// <returns>True when <paramref name="s" /> matches any supported Swedish ID format.</returns>
-    [Pure]
     [ContractAnnotation("=> true, result: notnull; => false, result: null")]
     public static bool TryParseAny(
         string? s,
@@ -72,7 +71,6 @@ public abstract record SwedishOfficialId
     /// <returns>A valid Swedish official ID instance.</returns>
     /// <exception cref="ArgumentNullException">When <paramref name="s" /> is null.</exception>
     /// <exception cref="InvalidIdNumberException">When <paramref name="s" /> matches no supported Swedish ID format.</exception>
-    [Pure]
     public static SwedishOfficialId ParseAny(string s)
     {
         ArgumentNullException.ThrowIfNull(s);
@@ -101,7 +99,6 @@ public abstract record SwedishOfficialId
     /// <exception cref="ArgumentNullException">
     ///     Thrown when <paramref name="timeProvider" /> is <see langword="null" />.
     /// </exception>
-    [Pure]
     [ContractAnnotation("=> true, result: notnull; => false, result: null")]
     public static bool TryParseAny(
         string? s,
@@ -152,7 +149,6 @@ public abstract record SwedishOfficialId
     /// <exception cref="InvalidIdNumberException">
     ///     When <paramref name="s" /> matches no supported Swedish ID format.
     /// </exception>
-    [Pure]
     public static SwedishOfficialId ParseAny(string s, TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(s);
@@ -266,7 +262,6 @@ public abstract record SwedishOfficialId
     /// </summary>
     /// <param name="s">The ID string to test.</param>
     /// <returns>True when the input matches any supported Swedish ID format.</returns>
-    [Pure]
     public static bool IsValid(string? s)
     {
         return TryParseAny(s, out _);
