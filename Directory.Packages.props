@@ -67,8 +67,8 @@
          TUnit.FsCheck and has no pin of its own: a TUnit.FsCheck bump can change FsCheck's major version. -->
     <PackageVersion Include="TUnit.FsCheck" Version="1.56.18" />
     <PackageVersion Include="Verify.TUnit" Version="31.20.0" />
-    <PackageVersion Include="TngTech.ArchUnitNET" Version="0.13.3" />
-    <PackageVersion Include="TngTech.ArchUnitNET.TUnit" Version="0.13.3" />
+    <PackageVersion Include="TngTech.ArchUnitNET" Version="0.13.5" />
+    <PackageVersion Include="TngTech.ArchUnitNET.TUnit" Version="0.13.5" />
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="9.10.0" />
   </ItemGroup>
