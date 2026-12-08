@@ -10,8 +10,8 @@
 
     <Functions>
       <Exclude>
-        <!-- Compile-time-only attributes embedded via JetBrains.Annotations.Sources.
-             Conditional("JETBRAINS_ANNOTATIONS")-erased; metadata-only types. -->
+        <!-- Attribute types that JetBrains.Annotations.Sources compiles into each assembly. The library never
+             uses them, so almost all of their code would count as uncovered. -->
         <Function>^JetBrains\.Annotations\..*</Function>
         <!-- Source-generated JsonSerializerContext partials emitted by System.Text.Json's
              source generator for CivitasIdSwedenJsonContext (Json package) and

@@ -8,6 +8,8 @@
     </ModulePaths>
     <Functions>
       <Exclude>
+        <!-- Attribute types that JetBrains.Annotations.Sources compiles into each assembly. The library never
+             uses them, so almost all of their code would count as uncovered. -->
         <Function>^JetBrains\.Annotations\..*</Function>
       </Exclude>
     </Functions>
