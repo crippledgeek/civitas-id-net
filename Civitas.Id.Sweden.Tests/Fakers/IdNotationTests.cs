@@ -1,6 +1,7 @@
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Fakers;
 using Civitas.Id.Sweden.Fakers.Internal;
+using Civitas.Id.Sweden.Internal;
 using Civitas.Id.Sweden.Tests.Helpers;
 
 namespace Civitas.Id.Sweden.Tests.Fakers;
@@ -18,7 +19,6 @@ public class IdNotationTests
     private const int LongestAccepted = 100;
     private const int DigitsAfterPlus = 4;
 
-    private const int PlusAge = 100;
     private const int Serial = 120;
     private const int GenderDigit = 4;
 
@@ -147,7 +147,7 @@ public class IdNotationTests
     [Test]
     public async Task Render_ContradictoryPlusBeforeTheHundredthYear_IsWritten()
     {
-        var id = BornIn(Today.Year - PlusAge + 1);
+        var id = BornIn(Today.Year - CentenarySeparator.CentenaryAge + 1);
 
         await AssertPlusAsync(id.Render(IdNotation.ContradictoryPlus, Today), id).ConfigureAwait(false);
     }
@@ -155,7 +155,7 @@ public class IdNotationTests
     [Test]
     public async Task Render_ContradictoryPlusInTheHundredthYear_Throws()
     {
-        var id = BornIn(Today.Year - PlusAge);
+        var id = BornIn(Today.Year - CentenarySeparator.CentenaryAge);
 
         await Assert.That(() => { _ = id.Render(IdNotation.ContradictoryPlus, Today); })
             .Throws<ArgumentOutOfRangeException>();

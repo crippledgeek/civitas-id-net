@@ -1,3 +1,5 @@
+using Civitas.Id.Sweden.Internal;
+
 namespace Civitas.Id.Sweden.Fakers.Internal;
 
 /// <summary>The notations each kind of number can be written in.</summary>
@@ -7,9 +9,6 @@ internal static class NotationCatalog
     private const char NoBreakSpace = '\u00A0';
     private const string LegalPersonPrefix = "16";
     private const string CountryPrefix = "SE";
-
-    /// <summary>A person is written with a plus from the year they turn this old.</summary>
-    private const int PlusAge = 100;
 
     /// <summary>One over the length limit, which the string and span entry points apply after trimming.</summary>
     private const int OverLength = 101;
@@ -46,15 +45,15 @@ internal static class NotationCatalog
         // Only a legal person's number has no century.
         var notations = draft.Century is null ? LegalPerson : Person;
         return notations.TryGetValue(notation, out var render) &&
-               (notation != IdNotation.ContradictoryPlus || IsUnderPlusAge(draft, today))
+               (notation != IdNotation.ContradictoryPlus || IsWrittenWithHyphen(draft, today))
             ? render(draft)
             : throw new ArgumentOutOfRangeException(nameof(notation), notation, "Not possible for this number.");
     }
 
     /// <summary>For anyone older the plus would be the correct separator, so nothing would be contradicted.</summary>
-    private static bool IsUnderPlusAge(IdDraft draft, DateOnly today)
+    private static bool IsWrittenWithHyphen(IdDraft draft, DateOnly today)
     {
-        return today.Year - draft.FullYear < PlusAge;
+        return CentenarySeparator.For(draft.FullYear, today.Year) == CentenarySeparator.Hyphen;
     }
 
     private static string WithPlus(IdDraft draft)

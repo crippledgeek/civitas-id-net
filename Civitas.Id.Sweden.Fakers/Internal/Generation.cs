@@ -18,7 +18,7 @@ internal static class Generation
     /// <summary>What the public methods call the clock that <c>today</c> was read from.</summary>
     private const string ClockParameter = "timeProvider";
 
-    private const int YoungestCentenarian = 100;
+    private const int YoungestCentenarian = CentenarySeparator.CentenaryAge;
     private const int OldestCentenarian = 110;
 
     /// <summary>The first birth date a person's number is generated for.</summary>
