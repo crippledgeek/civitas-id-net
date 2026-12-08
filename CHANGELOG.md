@@ -43,6 +43,11 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   `Europe/Stockholm` time zone; only a ten-digit number, whose century is inferred, reads today's date. The overloads
   that take a `TimeProvider` still reject null at once. (#26)
 
+- **Civitas.Id.Sweden**: formatting without an inferred separator no longer reads the clock or needs the
+  `Europe/Stockholm` time zone. Only the inferred separator of a number with a birth year reads today's date; a legal
+  person's inferred separator, always `-`, reads none. The overloads that take a `TimeProvider` still reject null at
+  once. (#26)
+
 - **Civitas.Id.Sweden**: a number with the year 0000, and a ten-digit number read on a date in one of the first
   centuries, made `TryParse`, `IsValid` and `Parse` throw `ArgumentOutOfRangeException`. They are now rejected
   as any invalid number. (#50)

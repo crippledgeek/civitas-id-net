@@ -1,14 +1,16 @@
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Fakers;
 using Civitas.Id.Sweden.Fakers.Internal;
+using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Tests.Helpers;
+using static Civitas.Id.Sweden.Tests.Core.CentenarySeparatorFormattingTests;
 
 namespace Civitas.Id.Sweden.Tests.Core;
 
 /// <summary>
 ///     The overloads that take a clock read it only when the answer depends on the date (#26): to infer the century of
-///     a ten-digit number. Numbers come from the pinned sets and the Fakers and are never printed; a case is named by
-///     what it calls and with what kind of number.
+///     a ten-digit number, and to write the inferred separator of a number with a birth year. Numbers come from the
+///     pinned sets and the Fakers and are never printed; a case is named by what it calls and with what kind of number.
 /// </summary>
 public class LazyClockTests
 {
@@ -151,6 +153,36 @@ public class LazyClockTests
         }
     }
 
+    public class Formatting
+    {
+        private static readonly PnrFormat[] InferredSeparator =
+            [PnrFormat.LongFormatWithSeparator, PnrFormat.ShortFormatWithSeparator];
+
+        [Test]
+        [MatrixDataSource]
+        public async Task Format_ReadsTheClockOnlyForTheInferredSeparatorOfABirthYear(
+            [Matrix] Bearer bearer,
+            [Matrix] PnrFormat format)
+        {
+            var clock = new CountingClock();
+
+            _ = FormsOf(bearer).Clocked(format, clock);
+
+            await Assert.That(clock.Reads).IsEqualTo(InferredSeparator.Contains(format) ? OneRead : NoRead);
+        }
+
+        [Test]
+        [MatrixDataSource]
+        public async Task Format_LegalPerson_NeverReadsTheClock([Matrix] PnrFormat format)
+        {
+            var clock = new CountingClock();
+
+            _ = DatedForms.Of(GeneratedNumbers.LegalPerson()).Clocked(format, clock);
+
+            await Assert.That(clock.Reads).IsEqualTo(NoRead);
+        }
+    }
+
     public class NullClock
     {
         private static TestDataRow<Func<Action<TimeProvider>>> Call(string name, Action<TimeProvider> call)
@@ -174,6 +206,9 @@ public class LazyClockTests
                 clock => _ = SwedishOfficialId.ParseAny(person.Long, clock));
             yield return Call("SwedishOfficialId.TryParseAny", TryAny(person.Long));
             yield return Call("SwedishOfficialId.TryParseAny of null", TryAny(null));
+            yield return Call("PhysicalPersonId.Format", clock => _ = id.Format(PnrFormat.LongFormat, clock));
+            yield return Call("OrganisationId.Format",
+                clock => _ = GeneratedNumbers.LegalPerson().Format(PnrFormat.LongFormat, clock));
             yield return Call("PhysicalPersonId.GetAge", clock => _ = id.GetAge(clock));
             yield return Call("PhysicalPersonId.IsAdult", clock => _ = id.IsAdult(clock));
             yield return Call("PhysicalPersonId.IsChild", clock => _ = id.IsChild(clock));
