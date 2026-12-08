@@ -37,9 +37,14 @@
 
     <Attributes>
       <Exclude>
-        <!-- Skip explicit opt-outs and compiler-generated code. -->
+        <!-- Skip explicit opt-outs and code a generator wrote. CompilerGeneratedAttribute is left out on
+             purpose: the compiler puts it on the classes behind async methods, iterators and lambdas, so
+             excluding it hid our own code (the AspNetCore problem-details handler and writer, the options
+             Validate lambdas, and closures across core, Fakers and Time). Microsoft Learn's "Customizing
+             Code Coverage Analysis" says that to exclude truly generated code, exclude only
+             GeneratedCodeAttribute. Auto-property accessors stay out through Microsoft.CodeCoverage's
+             SkipAutoProperties setting (available since 18.0, default True), not through any line here. -->
         <Attribute>^System\.Diagnostics\.CodeAnalysis\.ExcludeFromCodeCoverageAttribute$</Attribute>
-        <Attribute>^System\.Runtime\.CompilerServices\.CompilerGeneratedAttribute$</Attribute>
         <Attribute>^System\.CodeDom\.Compiler\.GeneratedCodeAttribute$</Attribute>
       </Exclude>
     </Attributes>
