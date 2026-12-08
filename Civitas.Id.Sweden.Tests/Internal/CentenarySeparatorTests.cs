@@ -1,4 +1,5 @@
 using Civitas.Id.Sweden.Internal;
+using Civitas.Id.Sweden.Tests.Helpers;
 
 namespace Civitas.Id.Sweden.Tests.Internal;
 
@@ -65,7 +66,9 @@ public class CentenarySeparatorTests
                 PlusSeparator = CentenarySeparator.For(birthYear, ReferenceYear) == CentenarySeparator.Plus
             };
 
-            await Assert.That(SwedishIdParsing.ResolveBirthYear(digits, ReferenceYear)).IsEqualTo(birthYear);
+            var reference = ReferenceDate.At(MidYear.DateIn(ReferenceYear));
+
+            await Assert.That(SwedishIdParsing.ResolveBirthYear(digits, reference)).IsEqualTo(birthYear);
         }
     }
 }
