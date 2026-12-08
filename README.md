@@ -63,11 +63,13 @@ Each ID type (`PersonalId`, `CoordinationId`, `OrganisationId`) exposes the same
 
 | Overload | Clock | Use case |
 |---|---|---|
-| `Parse(string s)` / `TryParse(string?, out)` | Reads `SwedenClock.Today()` (Stockholm civil time) | Live application code |
-| `Parse(ReadOnlySpan<char>, IFormatProvider?)` | (no clock — `IFormatProvider` is unused) | `ISpanParsable<T>` contract |
+| `Parse(string s)` / `TryParse(string?, out)` | Reads today's date in Stockholm civil time, only for ten-digit input without a century | Live application code |
+| `Parse(ReadOnlySpan<char>, IFormatProvider?)` | As `Parse(string s)`: today's Stockholm date, only for ten-digit input without a century (`IFormatProvider` is unused) | `ISpanParsable<T>` contract |
 | `Parse(string, IFormatProvider?)` | (same) | `IParsable<T>` contract |
-| `Parse(string, TimeProvider)` / `TryParse(string?, TimeProvider, out)` | Reads `tp.GetUtcNow()` | Dependency-injected clock; testable via `FakeTimeProvider` |
+| `Parse(string, TimeProvider)` / `TryParse(string?, TimeProvider, out)` | Reads `tp.GetUtcNow()`, only for ten-digit input without a century; a null `tp` throws at once | Dependency-injected clock; testable via `FakeTimeProvider` |
 | `Parse(string, DateOnly today)` / `Parse(ReadOnlySpan<char>, DateOnly today)` / `TryParse(*, DateOnly today, out)` | **No clock read** | Deterministic; data migrations, batch processing, deterministic test fixtures |
+
+`OrganisationId` infers no century, so its parse overloads never read a clock: it has no `TimeProvider` overload, and its `DateOnly today` parameter is accepted and ignored.
 
 `SwedishOfficialId.ParseAny` / `TryParseAny` mirror this surface as a composite that dispatches across the three subtypes in resolution order: `PersonalId` → `CoordinationId` → `OrganisationId`.
 

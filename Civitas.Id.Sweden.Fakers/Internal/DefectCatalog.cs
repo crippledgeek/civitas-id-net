@@ -27,8 +27,11 @@ internal sealed class DefectCatalog
     private static readonly int[] LeapYearsBelowMinimum =
         [.. YearsBelowMinimum.Where(year => year > 0 && DateTime.IsLeapYear(year))];
 
-    private static readonly DefectRule WrongCheckDigit = new(IdDefect.WrongCheckDigit, InText((text, next) =>
-        text[..^1] + Digit((text[^1] - '0' + next(1, DecimalBase)) % DecimalBase)));
+    /// <summary>Replaces the last digit with another one.</summary>
+    private static readonly Func<string, Func<int, int, int>, string> BreakCheckDigit = (text, next) =>
+        text[..^1] + Digit((text[^1] - '0' + next(1, DecimalBase)) % DecimalBase);
+
+    private static readonly DefectRule WrongCheckDigit = new(IdDefect.WrongCheckDigit, InText(BreakCheckDigit));
 
     private static readonly DefectRule[] LengthAndCharacterRules =
     [
@@ -84,6 +87,23 @@ internal sealed class DefectCatalog
     {
         IdDefect[] candidates = [.. _rules.Where(rule => rule.Allows(birthDate)).Select(rule => rule.Defect)];
         return candidates[next(0, candidates.Length)];
+    }
+
+    /// <summary>
+    ///     Makes the ten-digit form of a person's number invalid by its check digit alone. A reader infers the century
+    ///     of that form from the date before it can reject the check digit.
+    /// </summary>
+    /// <param name="draft">The parts of a valid personnummer or samordningsnummer.</param>
+    /// <param name="next">The random source.</param>
+    /// <returns>The invalid number, without its century.</returns>
+    /// <exception cref="ArgumentException"><paramref name="draft" /> has no century: a legal person's.</exception>
+    public static InvalidGeneratedId TenDigitsWithWrongCheckDigit(IdDraft draft, Func<int, int, int> next)
+    {
+        // Without its century the draft renders the ten digits; the check digit does not cover the century.
+        return draft.Century is null
+            ? throw new ArgumentException("A legal person's number has no century to leave out.", nameof(draft))
+            : new InvalidGeneratedId(BreakCheckDigit((draft with { Century = null }).Render(), next),
+                IdDefect.WrongCheckDigit);
     }
 
     /// <summary>Makes <paramref name="draft" /> invalid.</summary>

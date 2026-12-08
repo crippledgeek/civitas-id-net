@@ -283,4 +283,37 @@ public class DefectCatalogTests
             await Assert.That(leap).DoesNotContain(IdDefect.NonLeapFebruary29);
         }
     }
+
+    public class TenDigits
+    {
+        private const int CenturyDigits = 2;
+        private const int TenDigitLength = 10;
+
+        /// <summary>The published digits after the century with only the check digit broken; no parser accepts it.</summary>
+        [Test]
+        public async Task WithWrongCheckDigit_IsTheTenDigitFormWithAnotherCheckDigit()
+        {
+            var random = new Random(Seed);
+            IReadOnlyList<(InvalidGeneratedId Id, string Valid)> samples =
+            [
+                .. OfficialDrafts.Personnummer.Concat(OfficialDrafts.Samordningsnummer)
+                    .Select(draft => (DefectCatalog.TenDigitsWithWrongCheckDigit(draft, random.Next), draft.Render()))
+            ];
+
+            await Assert.That(samples.IndexesWhere(s => s.Id.Defect != IdDefect.WrongCheckDigit)).IsEmpty();
+            await Assert.That(samples.IndexesWhere(s => s.Id.Text.Length != TenDigitLength)).IsEmpty();
+            await Assert.That(samples.IndexesWhere(s => s.Id.Text[..^1] != s.Valid[CenturyDigits..^1])).IsEmpty();
+            await Assert.That(samples.IndexesWhere(s => s.Id.Text[^1] == s.Valid[^1])).IsEmpty();
+            await Assert.That(samples.IndexesWhere(s => ParserProbe.AcceptedBy(s.Id.Text).Count > 0)).IsEmpty();
+        }
+
+        [Test]
+        public async Task WithWrongCheckDigit_OfALegalPerson_Throws()
+        {
+            var legalPerson = OfficialDrafts.LegalPersons[0];
+
+            await Assert.That(() => DefectCatalog.TenDigitsWithWrongCheckDigit(legalPerson, new Random(Seed).Next))
+                .Throws<ArgumentException>();
+        }
+    }
 }
