@@ -11,8 +11,8 @@ namespace Civitas.Id.Sweden.Internal;
 /// <remarks>
 ///     Each <see cref="Resolve" /> of a clock-backed date reads the clock again, so a caller that needs the date twice
 ///     resolves it once and keeps the <see cref="DateOnly" />. A member that may resolve one, here or in an internal
-///     helper, carries no <c>[Pure]</c>, because it reads the clock. The public entry points that read the clock
-///     still carry it; #65 tracks them.
+///     helper, carries no <c>[Pure]</c>, because it reads the clock. The public entry points follow the same rule
+///     (#65).
 /// </remarks>
 internal readonly record struct ReferenceDate
 {

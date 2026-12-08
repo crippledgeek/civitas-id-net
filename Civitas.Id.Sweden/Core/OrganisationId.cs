@@ -297,7 +297,6 @@ public sealed record OrganisationId : SwedishOfficialId,
     /// <exception cref="ArgumentNullException">
     ///     Thrown when <paramref name="timeProvider" /> is <see langword="null" />.
     /// </exception>
-    [Pure]
     public string Format(PnrFormat format, TimeProvider timeProvider)
     {
         return FormatCore(new FormatRequest(format, ReferenceDate.From(timeProvider)));
@@ -416,7 +415,6 @@ public sealed record OrganisationId : SwedishOfficialId,
     /// <param name="formatProvider">Accepted and ignored — Swedish IDs are culture-invariant.</param>
     /// <returns>The formatted organisation number.</returns>
     /// <exception cref="FormatException">When <paramref name="format"/> is not recognised.</exception>
-    [Pure]
     public string ToString(string? format, IFormatProvider? formatProvider)
     {
         return Format(ParseFormatSpec(format.AsSpan()));

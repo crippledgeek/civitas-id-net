@@ -80,7 +80,6 @@ public sealed record PersonalId : PhysicalPersonId,
     /// <param name="provider">Format provider — accepted and ignored (Swedish IDs are culture-invariant).</param>
     /// <returns>A valid <see cref="PersonalId" />.</returns>
     /// <exception cref="InvalidIdNumberException">When <paramref name="s" /> is not a valid personnummer.</exception>
-    [Pure]
     public static PersonalId Parse(ReadOnlySpan<char> s, IFormatProvider? provider)
     {
         return TryParse(s, provider, out var result)
@@ -93,7 +92,6 @@ public sealed record PersonalId : PhysicalPersonId,
     /// <param name="provider">Format provider — accepted and ignored.</param>
     /// <param name="result">The parsed <see cref="PersonalId" /> when successful.</param>
     /// <returns>True when parsing succeeds.</returns>
-    [Pure]
     [ContractAnnotation("=> true, result: notnull; => false, result: null")]
     public static bool TryParse(
         ReadOnlySpan<char> s, IFormatProvider? provider,
@@ -132,7 +130,6 @@ public sealed record PersonalId : PhysicalPersonId,
     /// <returns>A <see cref="PersonalId" /> instance.</returns>
     /// <exception cref="ArgumentNullException">When <paramref name="s" /> is null.</exception>
     /// <exception cref="InvalidIdNumberException">When <paramref name="s" /> is not a valid personnummer.</exception>
-    [Pure]
     public static PersonalId Parse(string s)
     {
         ArgumentNullException.ThrowIfNull(s);
@@ -145,7 +142,6 @@ public sealed record PersonalId : PhysicalPersonId,
     /// <param name="s">The input string to parse, or null.</param>
     /// <param name="result">On success, the parsed <see cref="PersonalId" />; otherwise null.</param>
     /// <returns><c>true</c> when parsing succeeded; otherwise <c>false</c>.</returns>
-    [Pure]
     [ContractAnnotation("=> true, result: notnull; => false, result: null")]
     public static bool TryParse(
         string? s,
@@ -173,7 +169,6 @@ public sealed record PersonalId : PhysicalPersonId,
     /// <exception cref="InvalidIdNumberException">
     ///     Thrown when <paramref name="s" /> is not a valid personnummer.
     /// </exception>
-    [Pure]
     public static PersonalId Parse(string s, TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(s);
@@ -199,7 +194,6 @@ public sealed record PersonalId : PhysicalPersonId,
     /// <exception cref="ArgumentNullException">
     ///     Thrown when <paramref name="timeProvider" /> is <see langword="null" />.
     /// </exception>
-    [Pure]
     [ContractAnnotation("=> true, result: notnull; => false, result: null")]
     public static bool TryParse(
         string? s,
@@ -287,7 +281,6 @@ public sealed record PersonalId : PhysicalPersonId,
 
     /// <summary>Returns true when <paramref name="s" /> is a valid personnummer.</summary>
     /// <param name="s">The input string to validate, or null.</param>
-    [Pure]
     public new static bool IsValid(string? s)
     {
         return TryParse(s, out _);
@@ -303,7 +296,6 @@ public sealed record PersonalId : PhysicalPersonId,
     /// <param name="provider">Format provider — accepted and ignored.</param>
     /// <returns>A valid <see cref="PersonalId"/>.</returns>
     /// <exception cref="InvalidIdNumberException">When parsing fails.</exception>
-    [Pure]
     public static PersonalId Parse(ReadOnlySpan<byte> s, IFormatProvider? provider)
     {
         return TryParse(s, provider, out var result)
@@ -318,7 +310,6 @@ public sealed record PersonalId : PhysicalPersonId,
     /// <param name="provider">Format provider — accepted and ignored.</param>
     /// <param name="result">The parsed value on success.</param>
     /// <returns><see langword="true"/> on success.</returns>
-    [Pure]
     [ContractAnnotation("=> true, result: notnull; => false, result: null")]
     public static bool TryParse(
         ReadOnlySpan<byte> s,
