@@ -52,7 +52,7 @@
 
   <ItemGroup>
     <!-- Annotations for JetBrains analysis, compiled in as internal attribute types (PrivateAssets=all in each csproj,
-         so no package dependency). They stay in the assembly metadata; no code reads them at run time. -->
+         so no package dependency). They stay in the assembly metadata, but the libraries never read them. -->
     <PackageVersion Include="JetBrains.Annotations.Sources" Version="2026.2.0" />
     <!-- The compiled annotations, only where TngTech.ArchUnitNET already brings them in: at its version, so that
          declaring them changes nothing. Bump together with ArchUnitNET. -->
