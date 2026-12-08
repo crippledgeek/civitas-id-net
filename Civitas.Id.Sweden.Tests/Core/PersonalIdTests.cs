@@ -18,7 +18,7 @@ public class PersonalIdTests
     private static readonly string ValidPin12 = OfficialNumbers.Centenarian.Long;
     private static readonly string ValidPin10 = OfficialNumbers.Centenarian.Short;
 
-    // '+' separator means 100+ years old, so YY=90 resolves to 1890 (same as ValidPin12).
+    // '+' is written from the calendar year the person turns 100, so YY=90 resolves to 1890 (same as ValidPin12).
     private static readonly string ValidPin10WithPlus = OfficialNumbers.Centenarian.ShortWithPlus;
     private static readonly string ValidPinMale = OfficialNumbers.CentenarianMale.Long;
 
@@ -97,7 +97,7 @@ public class PersonalIdTests
         public async Task TwoEqualPins_AreEqual()
         {
             // ValidPin12 encodes century explicitly (1890); ValidPin10WithPlus
-            // resolves to the same 1890 century via the >100-year-old '+' rule.
+            // resolves to the same 1890 century: '+' is written from the calendar year the person turns 100.
             var a = PersonalId.Parse(ValidPin12);
             var b = PersonalId.Parse(ValidPin10WithPlus);
             await UnprintedAssert.AreEqual(a, b).ConfigureAwait(false);
@@ -128,7 +128,7 @@ public class PersonalIdTests
         [Test]
         public async Task PlusSeparator_ResolvesToPreviousCentury()
         {
-            // '+' separator means "100+ years old" — century inference shifts back.
+            // '+' is written from the calendar year the person turns 100 — century inference shifts back.
             // Year 90 with the current year 2026 would otherwise infer 1990; '+' shifts to 1890.
             var id = PersonalId.Parse(ValidPin10WithPlus);
             await UnprintedAssert.AreEqual(id.LongFormat(), OfficialNumbers.Centenarian.Long).ConfigureAwait(false);
@@ -138,7 +138,7 @@ public class PersonalIdTests
     public class ParsingWithExplicitToday
     {
         // Deterministic-by-seed valid personnummer for someone born 1925-06-01,
-        // used to exercise the centenarian "+" boundary on a known birthday.
+        // used to exercise the "+" boundary on 1 January of the year they turn 100.
         private static readonly string Born19250601Pin =
             new PersonalIdFaker(seed: 19250601).GenerateMale(new DateOnly(1925, 6, 1)).LongFormat();
 
@@ -191,19 +191,19 @@ public class PersonalIdTests
         }
 
         [Test]
-        public async Task Format_LongFormatWithSeparator_DayBeforeCentenarianBirthday_UsesMinus()
+        public async Task Format_LongFormatWithSeparator_LastDayBeforeCentenaryYear_UsesMinus()
         {
             var id = PersonalId.Parse(Born19250601Pin);
-            var dayBefore = id.Format(PnrFormat.LongFormatWithSeparator, new DateOnly(2025, 5, 31));
-            await UnprintedAssert.HasSeparator(dayBefore, '-').ConfigureAwait(false);
+            var lastDayBefore = id.Format(PnrFormat.LongFormatWithSeparator, new DateOnly(2024, 12, 31));
+            await UnprintedAssert.HasSeparator(lastDayBefore, '-').ConfigureAwait(false);
         }
 
         [Test]
-        public async Task Format_LongFormatWithSeparator_OnCentenarianBirthday_UsesPlus()
+        public async Task Format_LongFormatWithSeparator_FromFirstDayOfCentenaryYear_UsesPlus()
         {
             var id = PersonalId.Parse(Born19250601Pin);
-            var birthday = id.Format(PnrFormat.LongFormatWithSeparator, new DateOnly(2025, 6, 1));
-            await UnprintedAssert.HasSeparator(birthday, '+').ConfigureAwait(false);
+            var firstDay = id.Format(PnrFormat.LongFormatWithSeparator, new DateOnly(2025, 1, 1));
+            await UnprintedAssert.HasSeparator(firstDay, '+').ConfigureAwait(false);
         }
 
         [Test]
@@ -601,10 +601,10 @@ public class PersonalIdTests
         }
 
         [Test]
-        public async Task Format_LongFormatWithSeparator_BeforeCentenarianBirthday_UsesHyphen()
+        public async Task Format_LongFormatWithSeparator_BeforeCentenaryYearInStockholm_UsesHyphen()
         {
-            // 1995-05-31 12:00 CEST (UTC 10:00) — age 99, separator "-"
-            var fake = StockholmFake(new DateTimeOffset(1995, 5, 31, 10, 0, 0, TimeSpan.Zero));
+            // 1994-12-31 23:59:59 CET (UTC 22:59:59) — still the year before they turn 100, separator "-"
+            var fake = StockholmFake(new DateTimeOffset(1994, 12, 31, 22, 59, 59, TimeSpan.Zero));
             var id = PersonalId.Parse(HundredIn1995);
 
             var formatted = id.Format(PnrFormat.LongFormatWithSeparator, fake);
@@ -613,11 +613,11 @@ public class PersonalIdTests
         }
 
         [Test]
-        public async Task Format_LongFormatWithSeparator_OnCentenarianBirthdayStockholm_UsesPlus()
+        public async Task Format_LongFormatWithSeparator_FromCentenaryYearInStockholm_UsesPlus()
         {
-            // 1995-06-01 00:30 CEST = 1995-05-31 22:30 UTC — Stockholm has crossed midnight,
-            // person is age 100; UTC anchor would still say age 99 ("-").
-            var fake = StockholmFake(new DateTimeOffset(1995, 5, 31, 22, 30, 0, TimeSpan.Zero));
+            // 1995-01-01 00:00 CET = 1994-12-31 23:00 UTC — Stockholm has entered the year the
+            // person turns 100; a UTC anchor would still be in 1994 ("-").
+            var fake = StockholmFake(new DateTimeOffset(1994, 12, 31, 23, 0, 0, TimeSpan.Zero));
             var id = PersonalId.Parse(HundredIn1995);
 
             var formatted = id.Format(PnrFormat.LongFormatWithSeparator, fake);
@@ -674,8 +674,8 @@ public class PersonalIdTests
         public async Task ZeroArgFormat_LongFormatWithSeparator_DelegatesThroughSwedenClock()
         {
             var today = SwedenClock.Today();
-            // Construct a person reliably aged >= 100.
-            var birthDate = today.AddYears(-100).AddDays(-1);
+            // Born a hundred years and a day ago, so the person turns 100 this year or turned 100 earlier.
+            var birthDate = today.AddYears(-CentenarySeparator.CentenaryAge).AddDays(-1);
             var id = PersonalId.Parse(GeneratedNumbers.Person(birthDate).LongFormat());
 
             var formatted = id.Format(PnrFormat.LongFormatWithSeparator);

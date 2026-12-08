@@ -15,12 +15,12 @@ internal enum IdNotation
     /// <summary>A legal person's number after the two digits <c>16</c>.</summary>
     SixteenPrefix,
 
-    /// <summary>A legal person's number with the separator that means 100 years or more.</summary>
+    /// <summary>A legal person's number with the separator written from the calendar year a person turns 100.</summary>
     PlusOnLegalPerson,
 
     /// <summary>
-    ///     A person's number whose century says under 100 years and whose separator says over. Which birth years can
-    ///     have it depends on the year it is written in.
+    ///     A person's number with a plus written before the calendar year the person turns 100, so that its century
+    ///     and its separator disagree. Which birth years can have it depends on the year it is written in.
     /// </summary>
     ContradictoryPlus,
 

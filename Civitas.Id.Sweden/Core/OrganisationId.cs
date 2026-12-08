@@ -29,8 +29,8 @@ public sealed record OrganisationId : SwedishOfficialId,
     /// <summary>
     ///     For Enskild firma (sole-proprietor) orgnummer, the century captured at parse time
     ///     (e.g. 19 or 20). <c>null</c> for legal-person orgnummer or when unknown.
-    ///     Used to reconstruct the 12-digit form when delegating to <see cref="PersonalId" /> /
-    ///     <see cref="CoordinationId" /> formatting (so '+' centenarian semantics work correctly).
+    ///     Used to reconstruct the 12-digit form for <see cref="ToPhysicalPersonId" /> and the birth year that
+    ///     decides the '+' separator, written from the calendar year the bearer turns 100.
     /// </summary>
     private readonly int? _personCentury;
 
@@ -275,9 +275,9 @@ public sealed record OrganisationId : SwedishOfficialId,
     ///     Per Lag (1974:174) §4, organisationsnummer is 10 digits. ALL six <see cref="PnrFormat" />
     ///     variants produce 10-digit output regardless of underlying type. For 12-digit personnummer
     ///     views of Enskild firma, use <see cref="ToPhysicalPersonId" />.
-    ///     The "WithSeparator" variants preserve the input separator (typically '-', or '+' for
-    ///     centenarian Enskild firma per Swedish convention). The "WithStandardSeparator" variants
-    ///     always use '-'.
+    ///     The "WithSeparator" variants infer the separator from the calendar year (see
+    ///     <see cref="PnrFormat" />): '+' for an Enskild firma from the year the bearer turns 100,
+    ///     otherwise '-'. The "WithStandardSeparator" variants always use '-'.
     /// </remarks>
     public override string Format(PnrFormat format)
     {
@@ -286,8 +286,8 @@ public sealed record OrganisationId : SwedishOfficialId,
 
     /// <summary>
     ///     Formats the organisation number using <paramref name="timeProvider" />
-    ///     for any time-dependent decisions (e.g. the Enskild firma centenarian
-    ///     "+" separator). The provider's <see cref="TimeProvider.LocalTimeZone" />
+    ///     for any time-dependent decisions (e.g. an Enskild firma's "+" separator,
+    ///     from the calendar year the bearer turns 100). The provider's <see cref="TimeProvider.LocalTimeZone" />
     ///     is intentionally ignored — the timezone is library-fixed to
     ///     <c>Europe/Stockholm</c>.
     /// </summary>
@@ -371,17 +371,18 @@ public sealed record OrganisationId : SwedishOfficialId,
 
     /// <summary>
     ///     Formats this organisationsnummer using <paramref name="today" /> as the
-    ///     reference date for centenarian-separator inference (Enskild firma only).
+    ///     reference date for inferring the separator (Enskild firma only: '+' from the calendar
+    ///     year the bearer turns 100).
     ///     Fully deterministic — does not read any clock.
     /// </summary>
     /// <param name="format">The desired output format.</param>
     /// <param name="today">
-    ///     The reference date used to choose between <c>-</c> and <c>+</c>
+    ///     The reference date whose year chooses between <c>-</c> and <c>+</c>
     ///     separators in <see cref="PnrFormat.LongFormatWithSeparator" /> and
     ///     <see cref="PnrFormat.ShortFormatWithSeparator" />: only Enskild firma
     ///     organisationsnummer (with a personnummer or samordningsnummer bearer)
-    ///     ever flip to <c>+</c> when the bearer is 100 or more years old as of
-    ///     <paramref name="today" />. Legal-person numbers always use <c>-</c>.
+    ///     take <c>+</c>, from the calendar year the bearer turns 100.
+    ///     Legal-person numbers always use <c>-</c>.
     /// </param>
     /// <returns>The formatted organisationsnummer string.</returns>
     [Pure]
@@ -446,12 +447,12 @@ public sealed record OrganisationId : SwedishOfficialId,
 
     /// <summary>
     ///     Writes the formatted organisation number into <paramref name="destination"/>
-    ///     using <paramref name="today"/> as the reference date for centenarian
-    ///     separator inference. Deterministic — does not read any clock.
+    ///     using <paramref name="today"/> as the reference date for inferring the separator,
+    ///     '+' from the calendar year the bearer turns 100. Deterministic — does not read any clock.
     /// </summary>
     /// <param name="destination">The destination buffer to write to.</param>
     /// <param name="format">The desired output format.</param>
-    /// <param name="today">The reference date used for centenarian '+' inference.</param>
+    /// <param name="today">The reference date whose year decides the '+' separator.</param>
     /// <param name="charsWritten">The number of characters written on success.</param>
     /// <returns>
     ///     <see langword="true"/> if the formatted value fit in
@@ -551,7 +552,7 @@ public sealed record OrganisationId : SwedishOfficialId,
             case PnrFormat.LongFormatWithSeparator:
             case PnrFormat.ShortFormatWithSeparator:
                 src[..6].CopyTo(destination);
-                destination[6] = ComputeInferredSeparator(today);
+                destination[6] = InferredSeparator(today);
                 src[6..10].CopyTo(destination[7..]);
                 break;
             default:
@@ -563,15 +564,19 @@ public sealed record OrganisationId : SwedishOfficialId,
     }
 
     /// <summary>
-    ///     Returns '+' for Enskild firma whose bearer is 100 or older on
-    ///     <paramref name="today"/>; '-' otherwise (including all legal-person
-    ///     organisation numbers).
+    ///     The separator of the forms that infer one, written on <paramref name="today"/>: a sole trader's as for
+    ///     the bearer's personnummer or samordningsnummer, and a legal person's, which has no birth year, a hyphen.
     /// </summary>
-    private char ComputeInferredSeparator(DateOnly today)
+    private char InferredSeparator(DateOnly today)
     {
-        if (_personCentury is null) return '-';
-        return ToPhysicalPersonId() is { } p && p.GetAge(today) >= 100 ? '+' : '-';
+        return CentenarySeparator.For(BearerBirthYear, today.Year);
     }
+
+    /// <summary>A sole trader's year of birth, from the century and the first two digits; null for a legal person.</summary>
+    private int? BearerBirthYear => _personCentury is { } century
+        ? SwedishIdParsing.ComposeYear(century,
+            int.Parse(_tenDigits.AsSpan(0, 2), NumberStyles.None, CultureInfo.InvariantCulture))
+        : null;
 
     /// <summary>
     ///     Returns the canonical 10-digit form. Matches
@@ -610,11 +615,11 @@ public sealed record OrganisationId : SwedishOfficialId,
     /// <summary>
     ///     Writes the formatted organisation number into <paramref name="utf8Destination"/>
     ///     as UTF-8 bytes using <paramref name="today"/> as the reference date for
-    ///     centenarian separator inference. Deterministic — does not read any clock.
+    ///     inferring the separator, '+' from the calendar year the bearer turns 100. Deterministic — does not read any clock.
     /// </summary>
     /// <param name="utf8Destination">The destination byte buffer.</param>
     /// <param name="format">The desired output format.</param>
-    /// <param name="today">The reference date used for the centenarian '+' separator.</param>
+    /// <param name="today">The reference date whose year decides the '+' separator.</param>
     /// <param name="bytesWritten">The number of bytes written on success.</param>
     /// <returns>
     ///     <see langword="true"/> if the formatted value fit; otherwise <see langword="false"/>.
@@ -657,7 +662,7 @@ public sealed record OrganisationId : SwedishOfficialId,
             case PnrFormat.LongFormatWithSeparator:
             case PnrFormat.ShortFormatWithSeparator:
                 AsciiCharsToBytes(src[..6], utf8Destination);
-                utf8Destination[6] = (byte)ComputeInferredSeparator(today);
+                utf8Destination[6] = (byte)InferredSeparator(today);
                 AsciiCharsToBytes(src[6..10], utf8Destination[7..]);
                 break;
             default:

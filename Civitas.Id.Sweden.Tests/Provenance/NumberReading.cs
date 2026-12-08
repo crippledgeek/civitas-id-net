@@ -35,7 +35,8 @@ internal sealed record NumberReading
 
     /// <summary>
     ///     Reads ten digits: in the latest century that gives a person-shaped number, or in the one before that when
-    ///     the bearer is marked as 100 or older. Null when no century gives one.
+    ///     the number is marked with a plus, which it carries from the calendar year the bearer turns 100. Null when
+    ///     no century gives one.
     /// </summary>
     public static NumberReading? OfShort(string digits, bool hundredOrOlder)
     {

@@ -1,6 +1,10 @@
 using System.Globalization;
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Fakers;
+using Civitas.Id.Sweden.Internal;
+using Civitas.Id.Sweden.Tests.Helpers;
+using FsCheck;
+using FsCheck.Fluent;
 using Microsoft.Extensions.Time.Testing;
 using TUnit.FsCheck;
 
@@ -13,6 +17,28 @@ namespace Civitas.Id.Sweden.Tests.PropertyBased;
 /// </summary>
 public sealed class InvariantTests
 {
+    /// <summary>The last of the years after the birth year that the short form tells apart: a hyphen for the first hundred, a plus for the next.</summary>
+    private const int LastYearTheShortFormTellsApart = 2 * CentenarySeparator.CentenaryAge - 1;
+
+    /// <summary>The last day index of a leap year, from 1 January.</summary>
+    private const int LastDayIndex = 365;
+
+    /// <summary>Generated persons of both kinds, from seeds across the whole range, where FsCheck's own integers stay near zero.</summary>
+    private static readonly Arbitrary<Func<PhysicalPersonId>> Persons =
+    (
+        from generate in Gen.Elements<Func<int, PhysicalPersonId>>(
+            seed => new PersonalIdFaker(seed).Generate(),
+            seed => new CoordinationIdFaker(seed).Generate())
+        from seed in Gen.Choose(0, int.MaxValue)
+        select (Func<PhysicalPersonId>)(() => generate(seed))
+    ).ToArbitrary();
+
+    /// <summary>Years after the birth year, across both centuries the short form tells apart.</summary>
+    private static readonly Arbitrary<int> YearsAfterBirth = Gen.Choose(0, LastYearTheShortFormTellsApart).ToArbitrary();
+
+    /// <summary>Days of a year, where FsCheck's own integers stay near zero.</summary>
+    private static readonly Arbitrary<int> DayIndexes = Gen.Choose(0, LastDayIndex).ToArbitrary();
+
     /// <summary>
     ///     a) Faker output round-trips through Parse: the canonical string is parseable and equal to the source.
     /// </summary>
@@ -120,5 +146,35 @@ public sealed class InvariantTests
         var fromTimeProvider = PersonalId.Parse(generated.LongFormat(), fake);
 
         return fromDateOnly.Equals(fromTimeProvider);
+    }
+
+    /// <summary>
+    ///     g) The short form with the inferred separator of a personnummer or samordningsnummer reads back as the same
+    ///     person on the date it was written, on any day of the two hundred years from the birth year on which the
+    ///     person is born.
+    /// </summary>
+    [Test]
+    [FsCheckProperty(MaxTest = 400)]
+    public Property ShortFormWithSeparator_ReadsBackOnTheDateItWasWritten()
+    {
+        return Prop.ForAll(Persons, YearsAfterBirth, DayIndexes, (person, years, day) =>
+        {
+            var id = person();
+            var today = ShortFormRoundTrip.DayOf(id.BirthDate.Year + years, day);
+            return today < id.BirthDate || ShortFormRoundTrip.ReadsBack(id, today);
+        });
+    }
+
+    /// <summary>h) The same on any day of the year the person turns 100, the year the separator changes.</summary>
+    [Test]
+    [FsCheckProperty(MaxTest = 200)]
+    public Property ShortFormWithSeparator_ReadsBackInTheCentenaryYear()
+    {
+        return Prop.ForAll(Persons, DayIndexes, (person, day) =>
+        {
+            var id = person();
+            var today = ShortFormRoundTrip.DayOf(id.BirthDate.Year + CentenarySeparator.CentenaryAge, day);
+            return ShortFormRoundTrip.ReadsBack(id, today);
+        });
     }
 }

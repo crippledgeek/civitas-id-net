@@ -1,5 +1,6 @@
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Format;
+using Civitas.Id.Sweden.Internal;
 using Civitas.Id.Sweden.Tests.Helpers;
 
 namespace Civitas.Id.Sweden.Tests.Rows;
@@ -109,21 +110,22 @@ public class OrganisationRows
     }
 
     [Test]
-    public async Task SoleTraders_ReferenceDate_IsInsideTheWindowThatTheSeparatorsAllow()
+    public async Task SoleTraders_ReferenceDate_IsInTheYearsThatTheSeparatorsAllow()
     {
         var rows = SoleTraders.Read().ToList();
-        var born = rows.ToDictionary(row => row,
-            row => OfficialNumbers.All.First(number => number.Long == WrittenNumber.Digits(row.Input)).BirthDate);
-        var turned100 = (OrganisationRow row) => born[row].AddYears(100);
+        var bornIn = rows.ToDictionary(row => row,
+            row => OfficialNumbers.All.First(number => number.Long == WrittenNumber.Digits(row.Input)).BirthDate.Year);
 
-        var plus = rows.Where(row => row.LongFormat.Contains('+', StringComparison.Ordinal)).ToList();
-        var hyphen = rows.Where(row => row.LongFormat.Contains('-', StringComparison.Ordinal)).ToList();
+        var plus = rows.Where(row => row.LongFormat.Contains(CentenarySeparator.Plus, StringComparison.Ordinal)).ToList();
+        var hyphen = rows.Where(row => row.LongFormat.Contains(CentenarySeparator.Hyphen, StringComparison.Ordinal)).ToList();
 
         await Assert.That(plus.Count).IsGreaterThan(0);
         await Assert.That(hyphen.Count).IsGreaterThan(0);
         await Assert.That(plus.Count + hyphen.Count).IsEqualTo(rows.Count);
-        await Assert.That(ReferenceDates.SoleTrader >= plus.Max(turned100)).IsTrue();
-        await Assert.That(ReferenceDates.SoleTrader < hyphen.Min(turned100)).IsTrue();
+        await Assert.That(plus.Where(row => CentenarySeparator.For(bornIn[row], ReferenceDates.SoleTrader.Year) !=
+                                            CentenarySeparator.Plus)).IsEmpty();
+        await Assert.That(hyphen.Where(row => CentenarySeparator.For(bornIn[row], ReferenceDates.SoleTrader.Year) !=
+                                              CentenarySeparator.Hyphen)).IsEmpty();
     }
 
     [Test]
@@ -162,7 +164,7 @@ public class OrganisationRows
 
         await UnprintedAssert.AreEqual(id.ShortFormat(), row.ShortFormat).ConfigureAwait(false);
         await UnprintedAssert.AreEqual(id.LongFormat(), row.ShortFormat).ConfigureAwait(false);
-        // The file's long format is the short form with "-", or with "+" for a sole trader whose bearer is 100 or older.
+        // The file's long format is the short form with "-", or with "+" for a sole trader from the calendar year the bearer turns 100.
         await UnprintedAssert.AreEqual(id.Format(PnrFormat.ShortFormatWithSeparator, ReferenceDates.SoleTrader), row.LongFormat)
             .ConfigureAwait(false);
         await Assert.That(id.NumberType).IsEqualTo(OrganisationCells.NumberTypeOf(row.Type));
