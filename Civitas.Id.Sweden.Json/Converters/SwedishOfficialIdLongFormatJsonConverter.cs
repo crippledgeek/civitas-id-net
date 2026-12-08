@@ -10,8 +10,15 @@ namespace Civitas.Id.Sweden.Json.Converters;
 /// values from canonical strings, dispatching to the correct concrete subtype
 /// (<see cref="PersonalId"/>, <see cref="CoordinationId"/>, or
 /// <see cref="OrganisationId"/>) via
-/// <see cref="SwedishOfficialId.TryParseAny(string?, out SwedishOfficialId?)"/>.
+/// <see cref="SwedishOfficialId.TryParseAny(string?, out SwedishOfficialId?)"/>, and writes
+/// them in <see cref="SwedishOfficialId.LongFormat"/>, except an <see cref="OrganisationId"/>, written as
+/// <see cref="OrganisationId.ToRoundTripString"/>.
 /// </summary>
+/// <remarks>
+/// A sole trader's (Enskild firma) <see cref="OrganisationId"/> is written as the bearer's 12-digit number, so
+/// it reads back as that person's <see cref="PersonalId"/> or <see cref="CoordinationId"/>: no string says it
+/// was an organisation number as well.
+/// </remarks>
 [PublicAPI]
 public sealed class SwedishOfficialIdLongFormatJsonConverter : JsonConverter<SwedishOfficialId>
 {
@@ -31,6 +38,8 @@ public sealed class SwedishOfficialIdLongFormatJsonConverter : JsonConverter<Swe
     {
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(value);
-        writer.WriteStringValue(value.LongFormat());
+        writer.WriteStringValue(value is OrganisationId organisation
+            ? organisation.ToRoundTripString()
+            : value.LongFormat());
     }
 }

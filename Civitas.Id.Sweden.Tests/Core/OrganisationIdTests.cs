@@ -410,11 +410,80 @@ public class OrganisationIdTests
         }
 
         [Test]
+        public async Task ToString_IsTheTenDigitForm()
+        {
+            var id = OrganisationId.Parse(EnskildFirmaPersonShape);
+            await UnprintedAssert.AreEqual(id.ToString(), OfficialNumbers.Centenarian.Short).ConfigureAwait(false);
+        }
+
+        [Test]
         public async Task SixteenPrefixOnPersonShape_Rejected()
         {
             // Century "16" with personnummer-shape month/day.
             // Must be rejected: no one is born in 1600-something.
             await Assert.That(OrganisationId.IsValid($"16{OfficialNumbers.Centenarian.Short}")).IsFalse();
+        }
+    }
+
+    public class RoundTripString
+    {
+        public static IEnumerable<SoleTrader> SoleTraderKinds() => SoleTraders.All;
+
+        [Test]
+        public async Task LegalPerson_IsTheTenDigitNumber()
+        {
+            var id = OrganisationId.Parse(ValidShort);
+            await Assert.That(id.ToRoundTripString()).IsEqualTo(ValidShort);
+        }
+
+        [Test]
+        public async Task LegalPerson_FromSixteenPrefixedInput_DropsThePrefix()
+        {
+            var id = OrganisationId.Parse(ValidLong);
+            await Assert.That(id.ToRoundTripString()).IsEqualTo(ValidShort);
+        }
+
+        [Test]
+        public async Task LegalPerson_ParsesBackToAnEqualValue()
+        {
+            var original = OrganisationId.Parse(ValidWithHyphen);
+            await Assert.That(OrganisationId.Parse(original.ToRoundTripString())).IsEqualTo(original);
+        }
+
+        [Test]
+        [MethodDataSource(nameof(SoleTraderKinds))]
+        public async Task SoleTrader_IsTheBearersTwelveDigitNumber(SoleTrader kind)
+        {
+            var number = SoleTraders.Number(kind);
+            var id = OrganisationId.Parse(number.Long);
+            await UnprintedAssert.AreEqual(id.ToRoundTripString(), number.Long).ConfigureAwait(false);
+        }
+
+        [Test]
+        [MethodDataSource(nameof(SoleTraderKinds))]
+        public async Task SoleTrader_FromSeparatedInput_IsTheBearersTwelveDigitNumber(SoleTrader kind)
+        {
+            var number = SoleTraders.Number(kind);
+            var id = OrganisationId.Parse(number.LongWithHyphen);
+            await UnprintedAssert.AreEqual(id.ToRoundTripString(), number.Long).ConfigureAwait(false);
+        }
+
+        [Test]
+        [MethodDataSource(nameof(SoleTraderKinds))]
+        public async Task SoleTrader_ParsesBackToAnEqualValue(SoleTrader kind)
+        {
+            var original = OrganisationId.Parse(SoleTraders.Number(kind).Long);
+            var roundTripped = OrganisationId.Parse(original.ToRoundTripString());
+            await UnprintedAssert.AreEqual(roundTripped, original).ConfigureAwait(false);
+        }
+
+        [Test]
+        [MethodDataSource(nameof(SoleTraderKinds))]
+        public async Task SoleTrader_IsThePhysicalPersonIdsLongFormat(SoleTrader kind)
+        {
+            var id = OrganisationId.Parse(SoleTraders.Number(kind).Long);
+            await UnprintedAssert.AreEqual(id.ToRoundTripString(), id.ToPhysicalPersonId()!.LongFormat())
+                .ConfigureAwait(false);
         }
     }
 

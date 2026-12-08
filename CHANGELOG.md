@@ -30,8 +30,25 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   with `[Display(Name = ...)]` under MVC, minimal APIs or `Validator`, and a `ValidationContext` with no
   `MemberName`, which gave "value" and now gives its display name, by default the type name. Error keys in
   ProblemDetails responses are unchanged. (#57)
+- **Civitas.Id.Sweden.Json**: a sole trader's (Enskild firma) `OrganisationId` is now written as the bearer's
+  12-digit personnummer or samordningsnummer, by `OrganisationIdJsonConverter` and by both `SwedishOfficialId`
+  converters. The 10-digit form they wrote drops the century: `OrganisationIdJsonConverter` could not read it back,
+  and the `SwedishOfficialId` converters read a centenarian's back as another person, born a century later.
+  Legal persons are still written in 10 digits. Through the `SwedishOfficialId` converters a sole trader reads
+  back as the bearer's `PersonalId` or `CoordinationId`, since no string can say it was an organisation number
+  as well. (#95)
+- **Civitas.Id.Sweden.Json**: removed `CivitasIdSwedenJsonOptions.OrganisationIdLongFormat`. No converter read it;
+  the form is now always the one above. Remove it from code and configuration. (#95)
+
+### Added
+- **Civitas.Id.Sweden**: `OrganisationId.ToRoundTripString()`, the form `OrganisationId.Parse` reads back as an
+  equal value: the 10-digit number for a legal person, the bearer's 12-digit number for a sole trader. The JSON
+  converters, the EF Core `OrganisationIdConverter` and the Dapper `OrganisationIdHandler` all write it. (#95)
 
 ### Fixed
+- **Civitas.Id.Sweden.AspNetCore**: the OpenAPI pattern for `OrganisationId` allowed 10 digits only, so it
+  rejected the 12-digit number the JSON converter writes for a sole trader, and input with a separator or the
+  "16" prefix, which the parser accepts. It now allows 10 or 12 digits with an optional separator. (#95)
 - **Civitas.Id.Sweden**: the inferred separator of `PnrFormat.LongFormatWithSeparator` and
   `PnrFormat.ShortFormatWithSeparator` (`"LI"`, `"SI"`) is now `+` from 1 January of the year the person turns 100,
   for personnummer, samordningsnummer and a sole trader's organisation number: as folkbokföringslag (1991:481) 18 §

@@ -20,7 +20,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <OfficialTestDataSource Include="RegistrationOverload;RepositoryRoot;UnprintedAssert" />
+    <OfficialTestDataSource Include="RegistrationOverload;RepositoryRoot;SoleTrader;SoleTraders;UnprintedAssert" />
   </ItemGroup>
 
   <Import Project="..\Civitas.Id.Sweden.Tests\OfficialTestData.props" />

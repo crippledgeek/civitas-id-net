@@ -13,12 +13,10 @@ namespace Civitas.Id.Sweden.Dapper;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Encode delegates to <see cref="Encode"/>, which calls
-///         <see cref="OrganisationId.ToPhysicalPersonId"/> exactly once per row on Save.
-///         For Enskild firma the 12-digit form is used so the century is preserved and
-///         the value round-trips through <see cref="OrganisationId.Parse(string)"/>.
-///         A naive <c>LongFormat()</c>-only encode would produce a 10-digit form that
-///         drops the century and cannot be re-parsed.
+///         Writes <see cref="OrganisationId.ToRoundTripString"/>. For Enskild firma that is the
+///         12-digit form, so the century is preserved and the value round-trips through
+///         <see cref="OrganisationId.Parse(string)"/>; the 10-digit <c>LongFormat()</c> drops
+///         the century and cannot be re-parsed.
 ///         Decodes via <see cref="OrganisationId.Parse(string)"/>, which accepts both
 ///         10-digit legal-person and 12-digit Enskild firma forms without branching.
 ///     </para>
@@ -44,7 +42,7 @@ public sealed class OrganisationIdHandler : SqlMapper.TypeHandler<OrganisationId
         // Type the parameter unconditionally; see PersonalIdHandler.SetValue rationale.
         parameter.DbType = DbType.AnsiString;
         parameter.Size = 12;
-        parameter.Value = value is null ? DBNull.Value : Encode(value);
+        parameter.Value = value is null ? DBNull.Value : value.ToRoundTripString();
     }
 
     /// <inheritdoc cref="PersonalIdHandler.Parse"/>
@@ -58,21 +56,5 @@ public sealed class OrganisationIdHandler : SqlMapper.TypeHandler<OrganisationId
                 $"Cannot convert {value.GetType().FullName} to {nameof(OrganisationId)}.");
         }
         return OrganisationId.Parse(s);
-    }
-
-    /// <summary>
-    ///     Encodes an <see cref="OrganisationId"/> to its lossless canonical storage string.
-    ///     Calls <see cref="OrganisationId.ToPhysicalPersonId"/> exactly once.
-    /// </summary>
-    /// <param name="id">The non-null organisation identifier to encode.</param>
-    /// <returns>
-    ///     12-digit personnummer / samordningsnummer form for Enskild firma;
-    ///     10-digit legal-person form otherwise.
-    /// </returns>
-    [Pure]
-    internal static string Encode(OrganisationId id)
-    {
-        var physical = id.ToPhysicalPersonId();
-        return physical is not null ? physical.LongFormat() : id.LongFormat();
     }
 }

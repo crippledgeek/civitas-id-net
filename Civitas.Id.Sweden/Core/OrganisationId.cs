@@ -11,8 +11,8 @@ using JetBrains.Annotations;
 namespace Civitas.Id.Sweden.Core;
 
 /// <summary>
-///     A Swedish organisation number (organisationsnummer).
-///     Always serialised in the canonical 10-digit form on the wire.
+///     A Swedish organisation number (organisationsnummer), 10 digits in law. The companion
+///     serialisers write <see cref="ToRoundTripString" />, which for a sole trader is the bearer's 12-digit number.
 /// </summary>
 /// <remarks>
 ///     A sole trader's number (Enskild firma) with a birth year before 1800 is not accepted. This is library policy,
@@ -200,13 +200,10 @@ public sealed record OrganisationId : SwedishOfficialId,
         if (NumberType != OrganisationNumberType.PhysicalPerson) return null;
         // _personCentury is set iff this OrganisationId was parsed as Enskild firma
         // (NumberType == PhysicalPerson) — these invariants move together at parse time.
-        if (_personCentury is not { } c) return null;
+        if (BearerTwelveDigits is not { } normalised) return null;
 
-        // Compose the canonical 12-digit form. The digits are already validated
-        // (Luhn + calendar date) by the OrganisationId.TryParse code path, so we
-        // skip re-parsing entirely and dispatch by the day-digit range.
-        var normalised = c.ToString("00", CultureInfo.InvariantCulture) + _tenDigits;
-
+        // The digits are already validated (Luhn + calendar date) by the OrganisationId.TryParse
+        // code path, so we skip re-parsing entirely and dispatch by the day-digit range.
         // Day digits live at positions 6-7 of the 12-digit form (CCYYMMDDXXXX).
         // 01-31 → personnummer; 61-91 → samordningsnummer (day +60-offset).
         var dayDigits = (normalised[6] - '0') * 10 + (normalised[7] - '0');
@@ -214,6 +211,27 @@ public sealed record OrganisationId : SwedishOfficialId,
             ? CoordinationId.FromValidated(normalised)
             : PersonalId.FromValidated(normalised);
     }
+
+    /// <summary>
+    ///     Returns the form that <see cref="Parse(string)" /> reads back as an equal value: the 10-digit number for a
+    ///     legal person, and for a sole trader (Enskild firma) the bearer's 12-digit personnummer or
+    ///     samordningsnummer, since the 10-digit form drops the century.
+    /// </summary>
+    /// <remarks>
+    ///     Use it where the value is stored or sent and read back, such as a database column or a JSON property.
+    ///     The number in law, and the form to display, is <see cref="LongFormat" />.
+    /// </remarks>
+    /// <returns>The 10-digit or the 12-digit form.</returns>
+    [Pure]
+    public string ToRoundTripString()
+    {
+        return BearerTwelveDigits ?? _tenDigits;
+    }
+
+    /// <summary>A sole trader's personnummer or samordningsnummer in 12 digits; null for a legal person.</summary>
+    private string? BearerTwelveDigits => _personCentury is { } century
+        ? century.ToString("00", CultureInfo.InvariantCulture) + _tenDigits
+        : null;
 
     /// <summary>Parses an organisation number string. Throws on failure.</summary>
     /// <param name="s">The input string to parse.</param>
@@ -574,8 +592,8 @@ public sealed record OrganisationId : SwedishOfficialId,
 
     /// <summary>
     ///     Returns the canonical 10-digit form. Matches
-    ///     <see cref="LongFormat"/>. Round-trippable through
-    ///     <see cref="Parse(string)"/>.
+    ///     <see cref="LongFormat"/>. <see cref="Parse(string)"/> reads it back for a legal person only;
+    ///     a sole trader's needs the century, which <see cref="ToRoundTripString"/> keeps.
     /// </summary>
     /// <returns>The canonical 10-digit string.</returns>
     public override string ToString() => _tenDigits;

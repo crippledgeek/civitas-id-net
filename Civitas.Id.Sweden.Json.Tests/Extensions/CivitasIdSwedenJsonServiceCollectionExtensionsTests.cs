@@ -20,7 +20,6 @@ public class CivitasIdSwedenJsonServiceCollectionExtensionsTests
                 .BuildServiceProvider();
             var opts = sp.GetRequiredService<IOptions<CivitasIdSwedenJsonOptions>>().Value;
             await Assert.That(opts.PersonnummerFormat).IsEqualTo(PnrFormat.LongFormat);
-            await Assert.That(opts.OrganisationIdLongFormat).IsTrue();
         }
     }
 
@@ -40,25 +39,6 @@ public class CivitasIdSwedenJsonServiceCollectionExtensionsTests
             await Assert.That(() =>
                     new ServiceCollection().AddCivitasIdSwedenJson((Action<CivitasIdSwedenJsonOptions>)null!))
                 .Throws<ArgumentNullException>();
-        }
-    }
-
-    public class ConfigurationOverload
-    {
-        [Test]
-        public async Task BindsOrganisationIdLongFormat()
-        {
-            var cfg = new ConfigurationBuilder()
-                .AddInMemoryCollection(new Dictionary<string, string?>
-                {
-                    ["OrganisationIdLongFormat"] = "false"
-                })
-                .Build();
-            var sp = new ServiceCollection()
-                .AddCivitasIdSwedenJson(cfg)
-                .BuildServiceProvider();
-            var opts = sp.GetRequiredService<IOptions<CivitasIdSwedenJsonOptions>>().Value;
-            await Assert.That(opts.OrganisationIdLongFormat).IsFalse();
         }
     }
 

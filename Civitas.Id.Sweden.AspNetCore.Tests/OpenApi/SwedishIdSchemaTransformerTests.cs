@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Civitas.Id.Sweden.AspNetCore.OpenApi;
 using Civitas.Id.Sweden.Core;
 using Microsoft.OpenApi;
@@ -45,7 +46,36 @@ public class SwedishIdSchemaTransformerTests
 
             await Assert.That(schema.Type).IsEqualTo(JsonSchemaType.String);
             await Assert.That(schema.Format).IsEqualTo("organisationsnummer");
-            await Assert.That(schema.Pattern).IsEqualTo(@"^\d{10}$");
+        }
+
+        [Test]
+        public async Task OrganisationId_PatternMatchesWhatTheConverterWritesForALegalPerson()
+        {
+            var written = OrganisationId.Parse(LegalPersonNumbers.Aktiebolag.Digits).ToRoundTripString();
+            await Assert.That(Regex.IsMatch(written, OrganisationIdPattern())).IsTrue();
+        }
+
+        [Test]
+        [MethodDataSource(typeof(SoleTraders), nameof(SoleTraders.All))]
+        public async Task OrganisationId_PatternMatchesWhatTheConverterWritesForASoleTrader(SoleTrader kind)
+        {
+            // The converter writes a sole trader's 12-digit number (#95); a 10-digit-only pattern rejected it.
+            var written = OrganisationId.Parse(SoleTraders.Number(kind).Long).ToRoundTripString();
+            await Assert.That(Regex.IsMatch(written, OrganisationIdPattern())).IsTrue();
+        }
+
+        [Test]
+        public async Task OrganisationId_PatternRejectsElevenDigits()
+        {
+            var elevenDigits = LegalPersonNumbers.Aktiebolag.Digits + "0";
+            await Assert.That(Regex.IsMatch(elevenDigits, OrganisationIdPattern())).IsFalse();
+        }
+
+        private static string OrganisationIdPattern()
+        {
+            var schema = new OpenApiSchema();
+            SwedishIdSchemaTransformer.ApplyMetadata(schema, typeof(OrganisationId));
+            return schema.Pattern!;
         }
 
         [Test]

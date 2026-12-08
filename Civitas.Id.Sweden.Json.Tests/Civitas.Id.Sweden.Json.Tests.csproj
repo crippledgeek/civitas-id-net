@@ -11,12 +11,12 @@
     <AnalysisMode>All</AnalysisMode>
     <AnalysisLevel>latest</AnalysisLevel>
     <!-- The fewest tests a run may count: a little below the number the project runs. -->
-    <MinimumExpectedTests>85</MinimumExpectedTests>
+    <MinimumExpectedTests>124</MinimumExpectedTests>
     <NoWarn>$(NoWarn);CA1707;CA1515;CA1034;CA1052</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
-    <OfficialTestDataSource Include="BirthYearFloorAssert;RegistrationOverload;Rejections;UnprintedAssert" />
+    <OfficialTestDataSource Include="BirthYearFloorAssert;RegistrationOverload;Rejections;SoleTrader;SoleTraders;UnprintedAssert" />
   </ItemGroup>
 
   <Import Project="..\Civitas.Id.Sweden.Tests\OfficialTestData.props" />

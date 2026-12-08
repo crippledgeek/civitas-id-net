@@ -16,7 +16,9 @@ internal sealed class SwedishIdSchemaTransformer : IOpenApiSchemaTransformer
 {
     private const string PersonalIdPattern = @"^\d{6,8}[-+]?\d{4}$";
     private const string CoordinationIdPattern = @"^\d{6,8}[-+]?\d{4}$";
-    private const string OrganisationIdPattern = @"^\d{10}$";
+    // 10 digits, or 12: a sole trader's is written as the bearer's 12-digit number (OrganisationId.ToRoundTripString),
+    // and input may carry the "16" prefix. An optional separator, as the parser accepts.
+    private const string OrganisationIdPattern = @"^(\d{2})?\d{6}[-+]?\d{4}$";
     private const string SwedishOfficialIdPattern = @"^\d{6,12}[-+]?\d{4}?$";
 
     // Person numbers from Skatteverket's published test sets.
