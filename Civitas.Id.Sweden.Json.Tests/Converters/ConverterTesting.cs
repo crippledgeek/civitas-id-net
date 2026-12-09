@@ -100,7 +100,7 @@ internal static class ConverterTesting
         var ex = await Assert.That(construct).Throws<ArgumentOutOfRangeException>();
         await Assert.That(ex!.ParamName).IsEqualTo("format");
         await Assert.That(ex.Message).Contains(format.ToString());
-        await Assert.That(ex.Message).Contains(ReasonFor(format));
+        await Assert.That(ex.Message).Contains(JsonFormats.ReasonFor(format));
     }
 
     /// <summary>Fails unless reading a JSON null as <typeparamref name="T" /> throws the converters' null message.</summary>
@@ -109,11 +109,6 @@ internal static class ConverterTesting
         var ex = await Assert.That(() => { _ = JsonSerializer.Deserialize<T>("null", options); }).Throws<JsonException>();
         await Assert.That(ex!.Message).IsEqualTo($"{typeof(T).Name} is null");
     }
-
-    private static string ReasonFor(PnrFormat format) =>
-        format is PnrFormat.ShortFormat or PnrFormat.ShortFormatWithStandardSeparator
-            ? CivitasIdSwedenJsonConverters.CenturyReason
-            : CivitasIdSwedenJsonConverters.UndefinedReason;
 
     /// <summary>A bearer and the options a test file builds for a format and a clock.</summary>
     internal sealed record CentenaryCase<T>(T Bearer, Func<PnrFormat, TimeProvider, JsonSerializerOptions> Options)

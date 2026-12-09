@@ -47,6 +47,7 @@ public static class CivitasIdSwedenJsonConverters
     /// <summary>Whether JSON can write <paramref name="format"/> with the century or a separator that marks it.</summary>
     /// <param name="format">The format to test.</param>
     /// <returns><see langword="true"/> for the four accepted formats only.</returns>
+    [Pure]
     public static bool IsSupported(PnrFormat format) => RejectionReason(format) is null;
 
     /// <summary>

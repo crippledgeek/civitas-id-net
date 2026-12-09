@@ -41,6 +41,16 @@ public class CivitasIdSwedenJsonConvertersTests
         }
 
         [Test]
+        [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.RejectedFormats))]
+        public async Task RejectionReason_IsTheCenturyForADefinedFormatAndUndefinedOtherwise(PnrFormat format)
+        {
+            var expected = Enum.IsDefined(format)
+                ? CivitasIdSwedenJsonConverters.CenturyReason
+                : CivitasIdSwedenJsonConverters.UndefinedReason;
+            await Assert.That(CivitasIdSwedenJsonConverters.RejectionReason(format)).IsEqualTo(expected);
+        }
+
+        [Test]
         public async Task RejectionReason_DiffersBetweenADroppedCenturyAndAnUndefinedValue()
         {
             var rejected = JsonFormats.RejectedFormats().ToLookup(static format => Enum.IsDefined(format), JsonFormats.ReasonFor);
