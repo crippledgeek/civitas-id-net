@@ -8,10 +8,7 @@ namespace Civitas.Id.Sweden.Json.Tests.Converters;
 
 public class SwedishOfficialIdJsonConverterTests
 {
-    private static readonly JsonSerializerOptions Opts = new()
-    {
-        Converters = { new SwedishOfficialIdJsonConverter() }
-    };
+    private static readonly JsonSerializerOptions Opts = ConverterTesting.OptionsFor(new SwedishOfficialIdJsonConverter());
 
     public enum Bearer
     {
@@ -34,10 +31,8 @@ public class SwedishOfficialIdJsonConverterTests
         return (PhysicalPersonId)SwedishOfficialId.ParseAny(digits);
     }
 
-    private static JsonSerializerOptions OptionsFor(PnrFormat format, TimeProvider clock) => new()
-    {
-        Converters = { new SwedishOfficialIdJsonConverter(format, clock) }
-    };
+    private static JsonSerializerOptions OptionsFor(PnrFormat format, TimeProvider clock) =>
+        ConverterTesting.OptionsFor(new SwedishOfficialIdJsonConverter(format, clock));
 
     public class Deserialize
     {
@@ -100,89 +95,64 @@ public class SwedishOfficialIdJsonConverterTests
 
     public class WrittenFormats
     {
+        public static IEnumerable<(PnrFormat Format, Bearer Bearer)> FormatsAndBearers() =>
+            ConverterTesting.AcceptedFormats().SelectMany(_ => Enum.GetValues<Bearer>(), (format, bearer) => (format, bearer));
+
+        public static IEnumerable<(PnrFormat Format, SoleTrader Kind)> FormatsAndSoleTraders() =>
+            ConverterTesting.AcceptedFormats().SelectMany(_ => SoleTraders.All, (format, kind) => (format, kind));
+
         [Test]
-        [MatrixDataSource]
-        public async Task WritesTheChosenFormat(
-            [Matrix(PnrFormat.LongFormat, PnrFormat.LongFormatWithSeparator,
-                PnrFormat.LongFormatWithStandardSeparator, PnrFormat.ShortFormatWithSeparator)]
-            PnrFormat format,
-            [Matrix(Bearer.CentenarianPersonnummer, Bearer.CentenarianSamordningsnummer,
-                Bearer.ModernPersonnummer, Bearer.ModernSamordningsnummer)]
-            Bearer bearer)
+        [MethodDataSource(nameof(FormatsAndBearers))]
+        public async Task WritesTheChosenFormat(PnrFormat format, Bearer bearer)
         {
-            var clock = MidYear.ClockIn(2026);
-            var id = Person(bearer);
+            var clock = MidYear.ClockIn(ConverterTesting.WrittenYear);
+            var person = Person(bearer);
 
-            var json = JsonSerializer.Serialize<SwedishOfficialId>(id, OptionsFor(format, clock));
-
-            // A "+" is written as \u002B, which is the same JSON string once read.
-            await UnprintedAssert.AreEqual(JsonSerializer.Deserialize<string>(json), id.Format(format, clock)).ConfigureAwait(false);
+            await ConverterTesting.AssertWrites<SwedishOfficialId>(person, OptionsFor(format, clock), person.Format(format, clock))
+                .ConfigureAwait(false);
         }
 
         [Test]
-        [MatrixDataSource]
-        public async Task RoundTripsInTheYearWritten(
-            [Matrix(PnrFormat.LongFormat, PnrFormat.LongFormatWithSeparator,
-                PnrFormat.LongFormatWithStandardSeparator, PnrFormat.ShortFormatWithSeparator)]
-            PnrFormat format,
-            [Matrix(Bearer.CentenarianPersonnummer, Bearer.CentenarianSamordningsnummer,
-                Bearer.ModernPersonnummer, Bearer.ModernSamordningsnummer)]
-            Bearer bearer)
+        [MethodDataSource(nameof(FormatsAndBearers))]
+        public async Task RoundTripsInTheYearWritten(PnrFormat format, Bearer bearer)
         {
-            var options = OptionsFor(format, MidYear.ClockIn(2026));
-            SwedishOfficialId id = Person(bearer);
+            var options = OptionsFor(format, MidYear.ClockIn(ConverterTesting.WrittenYear));
 
-            var read = JsonSerializer.Deserialize<SwedishOfficialId>(JsonSerializer.Serialize(id, options), options);
-
-            await UnprintedAssert.AreEqual(read, id).ConfigureAwait(false);
+            await ConverterTesting.AssertRoundTrips<SwedishOfficialId>(Person(bearer), options, options)
+                .ConfigureAwait(false);
         }
 
         [Test]
-        [MatrixDataSource]
-        public async Task WritesOrganisationIdAsRoundTripString_InEveryFormat(
-            [Matrix(PnrFormat.LongFormat, PnrFormat.LongFormatWithSeparator,
-                PnrFormat.LongFormatWithStandardSeparator, PnrFormat.ShortFormatWithSeparator)]
-            PnrFormat format,
-            [Matrix(SoleTrader.ModernPersonnummer, SoleTrader.CentenarianPersonnummer,
-                SoleTrader.ModernSamordningsnummer, SoleTrader.CentenarianSamordningsnummer)]
-            SoleTrader kind)
+        [MethodDataSource(nameof(FormatsAndSoleTraders))]
+        public async Task WritesOrganisationIdAsRoundTripString_InEveryFormat(PnrFormat format, SoleTrader kind)
         {
             var id = OrganisationId.Parse(SoleTraders.Number(kind).Long);
 
-            var json = JsonSerializer.Serialize<SwedishOfficialId>(id, OptionsFor(format, MidYear.ClockIn(2026)));
-
-            await UnprintedAssert.AreEqual(json, $"\"{id.ToRoundTripString()}\"").ConfigureAwait(false);
+            await ConverterTesting.AssertWrites<SwedishOfficialId>(
+                id, OptionsFor(format, MidYear.ClockIn(ConverterTesting.WrittenYear)), id.ToRoundTripString())
+                .ConfigureAwait(false);
         }
 
         [Test]
-        [MatrixDataSource]
-        public async Task WritesLegalPersonAsRoundTripString_InEveryFormat(
-            [Matrix(PnrFormat.LongFormat, PnrFormat.LongFormatWithSeparator,
-                PnrFormat.LongFormatWithStandardSeparator, PnrFormat.ShortFormatWithSeparator)]
-            PnrFormat format)
+        [MethodDataSource(typeof(ConverterTesting), nameof(ConverterTesting.AcceptedFormats))]
+        public async Task WritesLegalPersonAsRoundTripString_InEveryFormat(PnrFormat format)
         {
             var id = OrganisationId.Parse(LegalPersonNumbers.Aktiebolag.Digits);
 
-            var json = JsonSerializer.Serialize<SwedishOfficialId>(id, OptionsFor(format, MidYear.ClockIn(2026)));
-
-            await UnprintedAssert.AreEqual(json, $"\"{id.ToRoundTripString()}\"").ConfigureAwait(false);
+            await ConverterTesting.AssertWrites<SwedishOfficialId>(
+                id, OptionsFor(format, MidYear.ClockIn(ConverterTesting.WrittenYear)), id.ToRoundTripString())
+                .ConfigureAwait(false);
         }
     }
 
     public class Rejections
     {
         [Test]
-        [Arguments((int)PnrFormat.ShortFormat)]
-        [Arguments((int)PnrFormat.ShortFormatWithStandardSeparator)]
-        [Arguments(99)]
-        public async Task Constructor_RejectsFormat(int value)
+        [MethodDataSource(typeof(ConverterTesting), nameof(ConverterTesting.RejectedFormats))]
+        public async Task Constructor_RejectsFormat(PnrFormat format)
         {
-            var format = (PnrFormat)value;
-
-            var ex = await Assert.That(() => new SwedishOfficialIdJsonConverter(format)).Throws<ArgumentOutOfRangeException>();
-
-            await Assert.That(ex!.ParamName).IsEqualTo("format");
-            await Assert.That(ex.Message).Contains(format.ToString());
+            await ConverterTesting.AssertRejected(() => _ = new SwedishOfficialIdJsonConverter(format), format)
+                .ConfigureAwait(false);
         }
     }
 

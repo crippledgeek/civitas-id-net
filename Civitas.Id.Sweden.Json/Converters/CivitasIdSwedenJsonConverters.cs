@@ -10,18 +10,27 @@ namespace Civitas.Id.Sweden.Json.Converters;
 /// format-aware converters to a converter list.
 /// </summary>
 /// <remarks>
-/// JSON writes only the four formats that keep the person: <see cref="PnrFormat.LongFormat"/>,
-/// <see cref="PnrFormat.LongFormatWithSeparator"/>, <see cref="PnrFormat.LongFormatWithStandardSeparator"/> and
-/// <see cref="PnrFormat.ShortFormatWithSeparator"/>. <see cref="PnrFormat.ShortFormat"/> and
-/// <see cref="PnrFormat.ShortFormatWithStandardSeparator"/> carry no century marker, so a person aged 100 or
-/// more would read back as someone born a century later. An undefined value is rejected too.
+/// <para>
+/// JSON writes only the four formats that carry the century or a separator that marks it:
+/// <see cref="PnrFormat.LongFormat"/>, <see cref="PnrFormat.LongFormatWithSeparator"/>,
+/// <see cref="PnrFormat.LongFormatWithStandardSeparator"/> and <see cref="PnrFormat.ShortFormatWithSeparator"/>.
+/// <see cref="PnrFormat.ShortFormat"/> and <see cref="PnrFormat.ShortFormatWithStandardSeparator"/> carry no
+/// century marker, so a person aged 100 or more would read back as someone born a century later. An undefined
+/// value is rejected too.
+/// </para>
+/// <para>
+/// A separator format reads the clock: "+" appears from the calendar year the person turns 100. A separated
+/// short form is accurate only for the calendar year it was written in; read in a later year, a person who has
+/// since turned 100 comes back as someone born a century later. Use a long format to avoid this. The clock is
+/// the one given, or the system clock in Stockholm civil time.
+/// </para>
 /// </remarks>
 [PublicAPI]
 public static class CivitasIdSwedenJsonConverters
 {
-    private const string UndefinedReason = "it is not defined";
+    internal const string UndefinedReason = "it is not defined";
 
-    private const string CenturyReason =
+    internal const string CenturyReason =
         "a person aged 100 or more would read back as someone born a century later";
 
     private static readonly FrozenSet<PnrFormat> Supported = FrozenSet.ToFrozenSet(
@@ -37,7 +46,7 @@ public static class CivitasIdSwedenJsonConverters
     /// <summary>The name of the parameter that carries the format, as reported by a rejection.</summary>
     internal const string FormatParameterName = "format";
 
-    /// <summary>Whether JSON can write <paramref name="format"/> without losing the person's century.</summary>
+    /// <summary>Whether JSON can write <paramref name="format"/> with the century or a separator that marks it.</summary>
     /// <param name="format">The format to test.</param>
     /// <returns><see langword="true"/> for the four accepted formats only.</returns>
     public static bool IsSupported(PnrFormat format) => SupportRule(format);

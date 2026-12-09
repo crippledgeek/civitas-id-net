@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Json.Converters;
 
@@ -9,22 +10,17 @@ public class CivitasIdSwedenJsonConvertersTests
     public class IsSupported
     {
         [Test]
-        [MatrixDataSource]
-        public async Task IsSupported_AcceptsTheFourFormats(
-            [Matrix(PnrFormat.LongFormat, PnrFormat.LongFormatWithSeparator,
-                PnrFormat.LongFormatWithStandardSeparator, PnrFormat.ShortFormatWithSeparator)]
-            PnrFormat format)
+        [MethodDataSource(typeof(ConverterTesting), nameof(ConverterTesting.AcceptedFormats))]
+        public async Task IsSupported_AcceptsTheFourFormats(PnrFormat format)
         {
             await Assert.That(CivitasIdSwedenJsonConverters.IsSupported(format)).IsTrue();
         }
 
         [Test]
-        [Arguments((int)PnrFormat.ShortFormat)]
-        [Arguments((int)PnrFormat.ShortFormatWithStandardSeparator)]
-        [Arguments(99)]
-        public async Task IsSupported_RejectsShortFormatShortFormatWithStandardSeparatorAndUndefined(int value)
+        [MethodDataSource(typeof(ConverterTesting), nameof(ConverterTesting.RejectedFormats))]
+        public async Task IsSupported_RejectsShortFormatShortFormatWithStandardSeparatorAndUndefined(PnrFormat format)
         {
-            await Assert.That(CivitasIdSwedenJsonConverters.IsSupported((PnrFormat)value)).IsFalse();
+            await Assert.That(CivitasIdSwedenJsonConverters.IsSupported(format)).IsFalse();
         }
     }
 
@@ -48,17 +44,25 @@ public class CivitasIdSwedenJsonConvertersTests
         }
 
         [Test]
-        [Arguments((int)PnrFormat.ShortFormat)]
-        [Arguments((int)PnrFormat.ShortFormatWithStandardSeparator)]
-        [Arguments(99)]
-        public async Task Add_RejectedFormat_ThrowsAndAddsNothing(int value)
+        [MethodDataSource(typeof(ConverterTesting), nameof(ConverterTesting.AcceptedFormats))]
+        public async Task Add_PassesTheFormatAndTheClockToTheConverters(PnrFormat format)
+        {
+            // The year before this bearer turns 100: the separator and the century depend on the clock given.
+            var clock = MidYear.ClockIn(ConverterTesting.PersonnummerBearerTurns100 - 1);
+            var id = PersonalId.Parse(OfficialNumbers.HundredIn1995.Long);
+
+            await ConverterTesting.AssertWrites(id, ConverterTesting.OptionsFromAdd(format, clock), id.Format(format, clock))
+                .ConfigureAwait(false);
+        }
+
+        [Test]
+        [MethodDataSource(typeof(ConverterTesting), nameof(ConverterTesting.RejectedFormats))]
+        public async Task Add_RejectedFormat_ThrowsAndAddsNothing(PnrFormat format)
         {
             List<JsonConverter> converters = [];
 
-            var ex = await Assert.That(() => CivitasIdSwedenJsonConverters.Add(converters, (PnrFormat)value))
-                .Throws<ArgumentOutOfRangeException>();
-
-            await Assert.That(ex!.ParamName).IsEqualTo("format");
+            await ConverterTesting.AssertRejected(() => CivitasIdSwedenJsonConverters.Add(converters, format), format)
+                .ConfigureAwait(false);
             await Assert.That(converters).IsEmpty();
         }
 

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Format;
 
@@ -22,4 +23,18 @@ internal readonly record struct PersonFormat(PnrFormat Format, TimeProvider Cloc
 
     /// <summary>The JSON text of <paramref name="id"/> in this format.</summary>
     public string Write(PhysicalPersonId id) => id.Format(Format, Clock);
+
+    /// <summary>
+    /// Reads the JSON string at <paramref name="reader"/> with <paramref name="parse"/>, against this format's clock.
+    /// </summary>
+    /// <param name="reader">The reader, positioned on the value.</param>
+    /// <param name="parse">Parses the text against the clock; held once per converter.</param>
+    /// <param name="typeName">The name of the type, for the message when the value is null.</param>
+    /// <exception cref="JsonException">The value is null.</exception>
+    public T Read<T>(ref Utf8JsonReader reader, Func<string, TimeProvider, T> parse, string typeName)
+    {
+        ArgumentNullException.ThrowIfNull(parse);
+        var text = reader.TokenType == JsonTokenType.Null ? null : reader.GetString();
+        return parse(text ?? throw new JsonException($"{typeName} is null"), Clock);
+    }
 }

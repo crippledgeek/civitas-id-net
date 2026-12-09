@@ -14,19 +14,13 @@ namespace Civitas.Id.Sweden.Json.Converters;
 /// whatever the format. Reading accepts every form.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Only the four formats that keep the person are accepted: see <see cref="CivitasIdSwedenJsonConverters"/>.
-/// </para>
-/// <para>
-/// A separator format reads the clock: "+" appears from the calendar year the person turns 100. A separated
-/// short form is accurate only for the calendar year it was written in; read in a later year, a person who has
-/// since turned 100 comes back as someone born a century later. Use a long format to avoid this. The clock is
-/// the one given, or the system clock in Stockholm civil time.
-/// </para>
+/// <inheritdoc cref="CivitasIdSwedenJsonConverters" path="/remarks"/>
 /// </remarks>
 [PublicAPI]
 public sealed class SwedishOfficialIdJsonConverter : JsonConverter<SwedishOfficialId>
 {
+    private static readonly Func<string, TimeProvider, SwedishOfficialId> ParseText = SwedishOfficialId.ParseAny;
+
     private readonly PersonFormat _format;
 
     /// <summary>Creates a converter that writes <see cref="PnrFormat.LongFormat"/>, read against the system clock.</summary>
@@ -55,9 +49,7 @@ public sealed class SwedishOfficialIdJsonConverter : JsonConverter<SwedishOffici
     /// <inheritdoc />
     public override SwedishOfficialId Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-        return reader.TokenType == JsonTokenType.Null
-            ? throw new JsonException("SwedishOfficialId is null")
-            : SwedishOfficialId.ParseAny(reader.GetString() ?? throw new JsonException("SwedishOfficialId is null"), _format.Clock);
+        return _format.Read(ref reader, ParseText, nameof(SwedishOfficialId));
     }
 
     /// <inheritdoc />
