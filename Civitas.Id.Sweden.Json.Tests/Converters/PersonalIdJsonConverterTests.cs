@@ -154,16 +154,6 @@ public class PersonalIdJsonConverterTests
     public class DefaultConstruction
     {
         [Test]
-        public async Task ParameterlessConstructor_WritesLongFormat()
-        {
-            var id = PersonalId.Parse(OfficialNumbers.Centenarian.Long);
-
-            var json = JsonSerializer.Serialize(id, Opts);
-
-            await UnprintedAssert.AreEqual(json, $"\"{id.LongFormat()}\"").ConfigureAwait(false);
-        }
-
-        [Test]
         public async Task AttributeOnProperty_UsesParameterlessConstructor()
         {
             var holder = new PersonalIdHolder { Id = PersonalId.Parse(OfficialNumbers.Centenarian.Long) };

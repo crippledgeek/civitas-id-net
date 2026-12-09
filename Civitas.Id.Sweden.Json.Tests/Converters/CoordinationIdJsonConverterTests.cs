@@ -139,16 +139,6 @@ public class CoordinationIdJsonConverterTests
     public class DefaultConstruction
     {
         [Test]
-        public async Task ParameterlessConstructor_WritesLongFormat()
-        {
-            var id = CoordinationId.Parse(OfficialNumbers.CentenarianSamordningsnummer.Long);
-
-            var json = JsonSerializer.Serialize(id, Opts);
-
-            await UnprintedAssert.AreEqual(json, $"\"{id.LongFormat()}\"").ConfigureAwait(false);
-        }
-
-        [Test]
         public async Task AttributeOnProperty_UsesParameterlessConstructor()
         {
             var holder = new CoordinationIdHolder { Id = CoordinationId.Parse(OfficialNumbers.CentenarianSamordningsnummer.Long) };

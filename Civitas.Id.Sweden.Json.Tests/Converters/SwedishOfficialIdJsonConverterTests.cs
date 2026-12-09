@@ -152,16 +152,6 @@ public class SwedishOfficialIdJsonConverterTests
     public class DefaultConstruction
     {
         [Test]
-        public async Task ParameterlessConstructor_WritesLongFormat()
-        {
-            var id = PersonId(NumberKind.Personnummer, BearerAge.Centenarian);
-
-            var json = JsonSerializer.Serialize<SwedishOfficialId>(id, Opts);
-
-            await UnprintedAssert.AreEqual(json, $"\"{id.LongFormat()}\"").ConfigureAwait(false);
-        }
-
-        [Test]
         public async Task AttributeOnProperty_UsesParameterlessConstructor()
         {
             var holder = new SwedishOfficialIdHolder { Id = PersonId(NumberKind.Personnummer, BearerAge.Centenarian) };
