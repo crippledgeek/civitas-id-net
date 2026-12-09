@@ -13,15 +13,14 @@ namespace Civitas.Id.Sweden.Json.Converters;
 /// default; an <see cref="OrganisationId"/> is written as <see cref="SwedishOfficialId.ToRoundTripString"/>
 /// whatever the format. Reading accepts every form.
 /// </summary>
-/// <remarks>
 /// <inheritdoc cref="CivitasIdSwedenJsonConverters" path="/remarks"/>
-/// </remarks>
 [PublicAPI]
 public sealed class SwedishOfficialIdJsonConverter : JsonConverter<SwedishOfficialId>
 {
     private static readonly Func<string, TimeProvider, SwedishOfficialId> ParseText = SwedishOfficialId.ParseAny;
 
     private readonly PersonFormat _format;
+    private readonly Func<SwedishOfficialId, string> _text;
 
     /// <summary>Creates a converter that writes <see cref="PnrFormat.LongFormat"/>, read against the system clock.</summary>
     public SwedishOfficialIdJsonConverter()
@@ -41,6 +40,12 @@ public sealed class SwedishOfficialIdJsonConverter : JsonConverter<SwedishOffici
     internal SwedishOfficialIdJsonConverter(PersonFormat format)
     {
         _format = format;
+        _text = id => id switch
+        {
+            PhysicalPersonId person => format.TextOf(person),
+            OrganisationId organisation => organisation.ToRoundTripString(),
+            _ => throw new UnreachableException($"Unsupported {nameof(SwedishOfficialId)} subtype: {id.GetType()}.")
+        };
     }
 
     /// <inheritdoc />
@@ -49,19 +54,12 @@ public sealed class SwedishOfficialIdJsonConverter : JsonConverter<SwedishOffici
     /// <inheritdoc />
     public override SwedishOfficialId Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-        return _format.Read(ref reader, ParseText, nameof(SwedishOfficialId));
+        return _format.Read(ref reader, ParseText);
     }
 
     /// <inheritdoc />
     public override void Write(Utf8JsonWriter writer, SwedishOfficialId value, JsonSerializerOptions options)
     {
-        ArgumentNullException.ThrowIfNull(writer);
-        ArgumentNullException.ThrowIfNull(value);
-        writer.WriteStringValue(value switch
-        {
-            PhysicalPersonId person => _format.Write(person),
-            OrganisationId organisation => organisation.ToRoundTripString(),
-            _ => throw new UnreachableException($"Unsupported {nameof(SwedishOfficialId)} subtype: {value.GetType()}.")
-        });
+        PersonFormat.Write(writer, value, _text);
     }
 }

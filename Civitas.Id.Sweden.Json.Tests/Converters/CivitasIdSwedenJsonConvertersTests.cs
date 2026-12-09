@@ -45,13 +45,40 @@ public class CivitasIdSwedenJsonConvertersTests
 
         [Test]
         [MethodDataSource(typeof(ConverterTesting), nameof(ConverterTesting.AcceptedFormats))]
-        public async Task Add_PassesTheFormatAndTheClockToTheConverters(PnrFormat format)
+        public async Task Add_PassesTheFormatAndTheClockToThePersonalIdConverter(PnrFormat format)
         {
-            // The year before this bearer turns 100: the separator and the century depend on the clock given.
-            var clock = MidYear.ClockIn(ConverterTesting.PersonnummerBearerTurns100 - 1);
             var id = PersonalId.Parse(OfficialNumbers.HundredIn1995.Long);
 
-            await ConverterTesting.AssertWrites(id, ConverterTesting.OptionsFromAdd(format, clock), id.Format(format, clock))
+            await AssertAddWrites(id, id, format).ConfigureAwait(false);
+        }
+
+        [Test]
+        [MethodDataSource(typeof(ConverterTesting), nameof(ConverterTesting.AcceptedFormats))]
+        public async Task Add_PassesTheFormatAndTheClockToTheCoordinationIdConverter(PnrFormat format)
+        {
+            var id = CoordinationId.Parse(OfficialNumbers.CentenarianSamordningsnummer.Long);
+
+            await AssertAddWrites(id, id, format).ConfigureAwait(false);
+        }
+
+        [Test]
+        [MethodDataSource(typeof(ConverterTesting), nameof(ConverterTesting.AcceptedFormats))]
+        public async Task Add_PassesTheFormatAndTheClockToTheSwedishOfficialIdConverter(PnrFormat format)
+        {
+            PhysicalPersonId person = PersonalId.Parse(OfficialNumbers.HundredIn1995.Long);
+
+            await AssertAddWrites<SwedishOfficialId>(person, person, format).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        ///     Writes <paramref name="id" /> as the type it is serialized as, through the converters <c>Add</c> builds, in
+        ///     the year before <paramref name="bearer" /> turns 100: the separator and the century depend on the clock.
+        /// </summary>
+        private static async Task AssertAddWrites<T>(T id, PhysicalPersonId bearer, PnrFormat format)
+        {
+            var clock = ConverterTesting.ClockBeforeCentenary(bearer);
+
+            await ConverterTesting.AssertWrites(id, ConverterTesting.OptionsFromAdd(format, clock), bearer.Format(format, clock))
                 .ConfigureAwait(false);
         }
 

@@ -10,15 +10,14 @@ namespace Civitas.Id.Sweden.Json.Converters;
 /// Serializes and deserializes <see cref="PersonalId"/> values as strings in a chosen <see cref="PnrFormat"/>:
 /// <see cref="PnrFormat.LongFormat"/> by default. Reading accepts every form.
 /// </summary>
-/// <remarks>
 /// <inheritdoc cref="CivitasIdSwedenJsonConverters" path="/remarks"/>
-/// </remarks>
 [PublicAPI]
 public sealed class PersonalIdJsonConverter : JsonConverter<PersonalId>
 {
     private static readonly Func<string, TimeProvider, PersonalId> ParseText = PersonalId.Parse;
 
     private readonly PersonFormat _format;
+    private readonly Func<PersonalId, string> _text;
 
     /// <summary>Creates a converter that writes <see cref="PnrFormat.LongFormat"/>, read against the system clock.</summary>
     public PersonalIdJsonConverter()
@@ -38,6 +37,7 @@ public sealed class PersonalIdJsonConverter : JsonConverter<PersonalId>
     internal PersonalIdJsonConverter(PersonFormat format)
     {
         _format = format;
+        _text = format.TextOf;
     }
 
     /// <inheritdoc />
@@ -46,14 +46,12 @@ public sealed class PersonalIdJsonConverter : JsonConverter<PersonalId>
     /// <inheritdoc />
     public override PersonalId Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-        return _format.Read(ref reader, ParseText, nameof(PersonalId));
+        return _format.Read(ref reader, ParseText);
     }
 
     /// <inheritdoc />
     public override void Write(Utf8JsonWriter writer, PersonalId value, JsonSerializerOptions options)
     {
-        ArgumentNullException.ThrowIfNull(writer);
-        ArgumentNullException.ThrowIfNull(value);
-        writer.WriteStringValue(_format.Write(value));
+        PersonFormat.Write(writer, value, _text);
     }
 }

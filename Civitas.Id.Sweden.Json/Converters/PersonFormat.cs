@@ -22,19 +22,28 @@ internal readonly record struct PersonFormat(PnrFormat Format, TimeProvider Cloc
     }
 
     /// <summary>The JSON text of <paramref name="id"/> in this format.</summary>
-    public string Write(PhysicalPersonId id) => id.Format(Format, Clock);
+    public string TextOf(PhysicalPersonId id) => id.Format(Format, Clock);
 
     /// <summary>
     /// Reads the JSON string at <paramref name="reader"/> with <paramref name="parse"/>, against this format's clock.
     /// </summary>
     /// <param name="reader">The reader, positioned on the value.</param>
     /// <param name="parse">Parses the text against the clock; held once per converter.</param>
-    /// <param name="typeName">The name of the type, for the message when the value is null.</param>
     /// <exception cref="JsonException">The value is null.</exception>
-    public T Read<T>(ref Utf8JsonReader reader, Func<string, TimeProvider, T> parse, string typeName)
+    public T Read<T>(ref Utf8JsonReader reader, Func<string, TimeProvider, T> parse)
     {
-        ArgumentNullException.ThrowIfNull(parse);
         var text = reader.TokenType == JsonTokenType.Null ? null : reader.GetString();
-        return parse(text ?? throw new JsonException($"{typeName} is null"), Clock);
+        return parse(text ?? throw new JsonException($"{typeof(T).Name} is null"), Clock);
+    }
+
+    /// <summary>Writes <paramref name="text"/> of <paramref name="value"/> as a JSON string.</summary>
+    /// <param name="writer">The writer.</param>
+    /// <param name="value">The value; never null.</param>
+    /// <param name="text">The JSON text of the value; held once per converter.</param>
+    public static void Write<T>(Utf8JsonWriter writer, T value, Func<T, string> text)
+    {
+        ArgumentNullException.ThrowIfNull(writer);
+        ArgumentNullException.ThrowIfNull(value);
+        writer.WriteStringValue(text(value));
     }
 }

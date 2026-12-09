@@ -96,14 +96,14 @@ public class CoordinationIdJsonConverterTests
 
     public class WrittenFormats
     {
-        public static IEnumerable<(PnrFormat Format, Bearer Bearer)> FormatsAndBearers() =>
-            ConverterTesting.AcceptedFormats().SelectMany(_ => Enum.GetValues<Bearer>(), (format, bearer) => (format, bearer));
+        public static IEnumerable<(PnrFormat Format, Bearer Item)> FormatsAndBearers() =>
+            ConverterTesting.AcceptedFormatsWith(Enum.GetValues<Bearer>());
 
         [Test]
         [MethodDataSource(nameof(FormatsAndBearers))]
         public async Task WritesTheChosenFormat(PnrFormat format, Bearer bearer)
         {
-            var clock = MidYear.ClockIn(ConverterTesting.WrittenYear);
+            var clock = ConverterTesting.WrittenClock;
             var id = CoordinationId.Parse(LongOf(bearer));
 
             await ConverterTesting.AssertWrites(id, OptionsFor(format, clock), id.Format(format, clock))
@@ -114,7 +114,7 @@ public class CoordinationIdJsonConverterTests
         [MethodDataSource(nameof(FormatsAndBearers))]
         public async Task RoundTripsInTheYearWritten(PnrFormat format, Bearer bearer)
         {
-            var options = OptionsFor(format, MidYear.ClockIn(ConverterTesting.WrittenYear));
+            var options = OptionsFor(format, ConverterTesting.WrittenClock);
 
             await ConverterTesting.AssertRoundTrips(CoordinationId.Parse(LongOf(bearer)), options, options)
                 .ConfigureAwait(false);
@@ -123,35 +123,25 @@ public class CoordinationIdJsonConverterTests
 
     public class AcrossYears
     {
-        private const int YearBearerTurns100 = ConverterTesting.SamordningsnummerBearerTurns100;
-
-        private static readonly JsonSerializerOptions LongBefore = OptionsFor(PnrFormat.LongFormat, MidYear.ClockIn(YearBearerTurns100 - 1));
-        private static readonly JsonSerializerOptions LongAfter = OptionsFor(PnrFormat.LongFormat, MidYear.ClockIn(YearBearerTurns100));
-        private static readonly JsonSerializerOptions ShortBefore = OptionsFor(PnrFormat.ShortFormatWithSeparator, MidYear.ClockIn(YearBearerTurns100 - 1));
-        private static readonly JsonSerializerOptions ShortAfter = OptionsFor(PnrFormat.ShortFormatWithSeparator, MidYear.ClockIn(YearBearerTurns100));
+        private static readonly ConverterTesting.CentenaryCase<CoordinationId> Case =
+            ConverterTesting.CentenaryOf(CoordinationId.Parse(OfficialNumbers.CentenarianSamordningsnummer.Long), OptionsFor);
 
         [Test]
         public async Task LongFormat_RoundTripsIntoTheYearTheBearerTurns100()
         {
-            await ConverterTesting.AssertRoundTrips(CoordinationId.Parse(OfficialNumbers.CentenarianSamordningsnummer.Long), LongBefore, LongAfter)
-                .ConfigureAwait(false);
+            await ConverterTesting.AssertLongFormatCrossesTheCentenary(Case).ConfigureAwait(false);
         }
 
         [Test]
         public async Task ShortFormatWithSeparator_RoundTripsInTheYearBeforeTheBearerTurns100()
         {
-            await ConverterTesting.AssertRoundTrips(CoordinationId.Parse(OfficialNumbers.CentenarianSamordningsnummer.Long), ShortBefore, ShortBefore)
-                .ConfigureAwait(false);
+            await ConverterTesting.AssertShortFormRoundTripsBeforeTheCentenary(Case).ConfigureAwait(false);
         }
 
         [Test]
         public async Task ShortFormatWithSeparator_DoesNotRoundTripIntoTheYearTheBearerTurns100()
         {
-            var id = CoordinationId.Parse(OfficialNumbers.CentenarianSamordningsnummer.Long);
-
-            await ConverterTesting.AssertWrites(id, ShortBefore,
-                id.Format(PnrFormat.ShortFormatWithSeparator, MidYear.DateIn(YearBearerTurns100 - 1))).ConfigureAwait(false);
-            await Assert.That(ConverterTesting.RoundTrip(id, ShortBefore, ShortAfter) != id).IsTrue();
+            await ConverterTesting.AssertShortFormDoesNotCrossTheCentenary(Case).ConfigureAwait(false);
         }
     }
 

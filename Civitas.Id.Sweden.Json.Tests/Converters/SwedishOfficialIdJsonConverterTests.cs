@@ -95,17 +95,17 @@ public class SwedishOfficialIdJsonConverterTests
 
     public class WrittenFormats
     {
-        public static IEnumerable<(PnrFormat Format, Bearer Bearer)> FormatsAndBearers() =>
-            ConverterTesting.AcceptedFormats().SelectMany(_ => Enum.GetValues<Bearer>(), (format, bearer) => (format, bearer));
+        public static IEnumerable<(PnrFormat Format, Bearer Item)> FormatsAndBearers() =>
+            ConverterTesting.AcceptedFormatsWith(Enum.GetValues<Bearer>());
 
-        public static IEnumerable<(PnrFormat Format, SoleTrader Kind)> FormatsAndSoleTraders() =>
-            ConverterTesting.AcceptedFormats().SelectMany(_ => SoleTraders.All, (format, kind) => (format, kind));
+        public static IEnumerable<(PnrFormat Format, SoleTrader Item)> FormatsAndSoleTraders() =>
+            ConverterTesting.AcceptedFormatsWith(SoleTraders.All);
 
         [Test]
         [MethodDataSource(nameof(FormatsAndBearers))]
         public async Task WritesTheChosenFormat(PnrFormat format, Bearer bearer)
         {
-            var clock = MidYear.ClockIn(ConverterTesting.WrittenYear);
+            var clock = ConverterTesting.WrittenClock;
             var person = Person(bearer);
 
             await ConverterTesting.AssertWrites<SwedishOfficialId>(person, OptionsFor(format, clock), person.Format(format, clock))
@@ -116,7 +116,7 @@ public class SwedishOfficialIdJsonConverterTests
         [MethodDataSource(nameof(FormatsAndBearers))]
         public async Task RoundTripsInTheYearWritten(PnrFormat format, Bearer bearer)
         {
-            var options = OptionsFor(format, MidYear.ClockIn(ConverterTesting.WrittenYear));
+            var options = OptionsFor(format, ConverterTesting.WrittenClock);
 
             await ConverterTesting.AssertRoundTrips<SwedishOfficialId>(Person(bearer), options, options)
                 .ConfigureAwait(false);
@@ -129,7 +129,7 @@ public class SwedishOfficialIdJsonConverterTests
             var id = OrganisationId.Parse(SoleTraders.Number(kind).Long);
 
             await ConverterTesting.AssertWrites<SwedishOfficialId>(
-                id, OptionsFor(format, MidYear.ClockIn(ConverterTesting.WrittenYear)), id.ToRoundTripString())
+                id, OptionsFor(format, ConverterTesting.WrittenClock), id.ToRoundTripString())
                 .ConfigureAwait(false);
         }
 
@@ -140,7 +140,7 @@ public class SwedishOfficialIdJsonConverterTests
             var id = OrganisationId.Parse(LegalPersonNumbers.Aktiebolag.Digits);
 
             await ConverterTesting.AssertWrites<SwedishOfficialId>(
-                id, OptionsFor(format, MidYear.ClockIn(ConverterTesting.WrittenYear)), id.ToRoundTripString())
+                id, OptionsFor(format, ConverterTesting.WrittenClock), id.ToRoundTripString())
                 .ConfigureAwait(false);
         }
     }

@@ -10,15 +10,14 @@ namespace Civitas.Id.Sweden.Json.Converters;
 /// Serializes and deserializes <see cref="CoordinationId"/> values as strings in a chosen <see cref="PnrFormat"/>:
 /// <see cref="PnrFormat.LongFormat"/> by default. Reading accepts every form.
 /// </summary>
-/// <remarks>
 /// <inheritdoc cref="CivitasIdSwedenJsonConverters" path="/remarks"/>
-/// </remarks>
 [PublicAPI]
 public sealed class CoordinationIdJsonConverter : JsonConverter<CoordinationId>
 {
     private static readonly Func<string, TimeProvider, CoordinationId> ParseText = CoordinationId.Parse;
 
     private readonly PersonFormat _format;
+    private readonly Func<CoordinationId, string> _text;
 
     /// <summary>Creates a converter that writes <see cref="PnrFormat.LongFormat"/>, read against the system clock.</summary>
     public CoordinationIdJsonConverter()
@@ -38,6 +37,7 @@ public sealed class CoordinationIdJsonConverter : JsonConverter<CoordinationId>
     internal CoordinationIdJsonConverter(PersonFormat format)
     {
         _format = format;
+        _text = format.TextOf;
     }
 
     /// <inheritdoc />
@@ -46,14 +46,12 @@ public sealed class CoordinationIdJsonConverter : JsonConverter<CoordinationId>
     /// <inheritdoc />
     public override CoordinationId Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-        return _format.Read(ref reader, ParseText, nameof(CoordinationId));
+        return _format.Read(ref reader, ParseText);
     }
 
     /// <inheritdoc />
     public override void Write(Utf8JsonWriter writer, CoordinationId value, JsonSerializerOptions options)
     {
-        ArgumentNullException.ThrowIfNull(writer);
-        ArgumentNullException.ThrowIfNull(value);
-        writer.WriteStringValue(_format.Write(value));
+        PersonFormat.Write(writer, value, _text);
     }
 }
