@@ -10,10 +10,10 @@ namespace Civitas.Id.Sweden.Json.Tests.Converters;
 /// <summary>How a test writes a number it parses: public, because test methods take it.</summary>
 public enum WrittenForm
 {
-    /// <summary>The twelve digits.</summary>
+    /// <summary>The digits alone.</summary>
     Digits,
 
-    /// <summary>The twelve digits with a hyphen before the serial.</summary>
+    /// <summary>The digits with a hyphen before the last four.</summary>
     Hyphenated
 }
 
@@ -62,10 +62,17 @@ internal static class ConverterTesting
     ];
 
     /// <summary><paramref name="number" /> written in <paramref name="form" />.</summary>
-    public static string Written(OfficialNumber number, WrittenForm form) => form switch
+    public static string Written(OfficialNumber number, WrittenForm form) =>
+        Pick(form, number.Long, number.LongWithHyphen);
+
+    /// <summary><paramref name="number" /> written in <paramref name="form" />.</summary>
+    public static string Written(LegalPersonNumber number, WrittenForm form) =>
+        Pick(form, number.Digits, number.WithHyphen);
+
+    private static string Pick(WrittenForm form, string digits, string hyphenated) => form switch
     {
-        WrittenForm.Digits => number.Long,
-        WrittenForm.Hyphenated => number.LongWithHyphen,
+        WrittenForm.Digits => digits,
+        WrittenForm.Hyphenated => hyphenated,
         _ => throw new ArgumentOutOfRangeException(nameof(form), form, null)
     };
 

@@ -36,6 +36,6 @@ public class CivitasIdSwedenJsonContextTests
         var id = PersonalId.Parse(OfficialNumbers.Centenarian.Long);
         var json = JsonSerializer.Serialize(id, opts);
         var round = JsonSerializer.Deserialize<PersonalId>(json, opts);
-        await Assert.That(round).IsEqualTo(id);
+        await UnprintedAssert.AreEqual(round, id).ConfigureAwait(false);
     }
 }
