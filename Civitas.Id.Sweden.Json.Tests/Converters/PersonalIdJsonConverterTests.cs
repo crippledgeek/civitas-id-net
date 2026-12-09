@@ -11,12 +11,7 @@ public class PersonalIdJsonConverterTests
 {
     private static readonly JsonSerializerOptions Opts = ConverterTesting.OptionsFor(new PersonalIdJsonConverter());
 
-    private static string LongOf(BearerAge bearer) => bearer switch
-    {
-        BearerAge.Centenarian => OfficialNumbers.Centenarian.Long,
-        BearerAge.Modern => OfficialNumbers.Modern.Long,
-        _ => throw new ArgumentOutOfRangeException(nameof(bearer), bearer, null)
-    };
+    private static string LongOf(BearerAge bearer) => ConverterTesting.Person(NumberKind.Personnummer, bearer).Long;
 
     private static JsonSerializerOptions OptionsFor(PnrFormat format, TimeProvider clock) =>
         ConverterTesting.OptionsFor(new PersonalIdJsonConverter(format, clock));

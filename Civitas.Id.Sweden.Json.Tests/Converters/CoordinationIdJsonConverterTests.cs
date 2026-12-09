@@ -10,12 +10,7 @@ public class CoordinationIdJsonConverterTests
 {
     private static readonly JsonSerializerOptions Opts = ConverterTesting.OptionsFor(new CoordinationIdJsonConverter());
 
-    private static string LongOf(BearerAge bearer) => bearer switch
-    {
-        BearerAge.Centenarian => OfficialNumbers.CentenarianSamordningsnummer.Long,
-        BearerAge.Modern => OfficialNumbers.ModernSamordningsnummer.Long,
-        _ => throw new ArgumentOutOfRangeException(nameof(bearer), bearer, null)
-    };
+    private static string LongOf(BearerAge bearer) => ConverterTesting.Person(NumberKind.Samordningsnummer, bearer).Long;
 
     private static JsonSerializerOptions OptionsFor(PnrFormat format, TimeProvider clock) =>
         ConverterTesting.OptionsFor(new CoordinationIdJsonConverter(format, clock));

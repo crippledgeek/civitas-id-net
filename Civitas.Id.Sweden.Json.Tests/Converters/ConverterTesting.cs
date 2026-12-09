@@ -27,6 +27,16 @@ public enum BearerAge
     Modern
 }
 
+/// <summary>Which kind of number a person bears: public, because test methods take it.</summary>
+public enum NumberKind
+{
+    /// <summary>A personnummer.</summary>
+    Personnummer,
+
+    /// <summary>A samordningsnummer.</summary>
+    Samordningsnummer
+}
+
 /// <summary>
 ///     What the converter test files share: the formats, the years, and the serialize-then-read steps.
 /// </summary>
@@ -60,6 +70,20 @@ internal static class ConverterTesting
         PnrFormat.ShortFormatWithStandardSeparator,
         (PnrFormat)99
     ];
+
+    /// <summary>Every kind of number paired with every bearer age.</summary>
+    public static IEnumerable<(NumberKind Kind, BearerAge Age)> KindsAndAges() =>
+        Enum.GetValues<NumberKind>().SelectMany(_ => Enum.GetValues<BearerAge>(), (kind, age) => (kind, age));
+
+    /// <summary>The number of <paramref name="kind" /> borne by a person of <paramref name="age" />.</summary>
+    public static OfficialNumber Person(NumberKind kind, BearerAge age) => (kind, age) switch
+    {
+        (NumberKind.Personnummer, BearerAge.Centenarian) => OfficialNumbers.Centenarian,
+        (NumberKind.Personnummer, BearerAge.Modern) => OfficialNumbers.Modern,
+        (NumberKind.Samordningsnummer, BearerAge.Centenarian) => OfficialNumbers.CentenarianSamordningsnummer,
+        (NumberKind.Samordningsnummer, BearerAge.Modern) => OfficialNumbers.ModernSamordningsnummer,
+        _ => throw new ArgumentOutOfRangeException(Enum.IsDefined(kind) ? nameof(age) : nameof(kind), (kind, age), null)
+    };
 
     /// <summary><paramref name="number" /> written in <paramref name="form" />.</summary>
     public static string Written(OfficialNumber number, WrittenForm form) =>

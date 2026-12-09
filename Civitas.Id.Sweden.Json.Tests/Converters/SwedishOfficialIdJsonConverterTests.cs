@@ -10,26 +10,8 @@ public class SwedishOfficialIdJsonConverterTests
 {
     private static readonly JsonSerializerOptions Opts = ConverterTesting.OptionsFor(new SwedishOfficialIdJsonConverter());
 
-    public enum Bearer
-    {
-        CentenarianPersonnummer,
-        CentenarianSamordningsnummer,
-        ModernPersonnummer,
-        ModernSamordningsnummer
-    }
-
-    private static PhysicalPersonId Person(Bearer bearer)
-    {
-        var digits = bearer switch
-        {
-            Bearer.CentenarianPersonnummer => OfficialNumbers.Centenarian.Long,
-            Bearer.CentenarianSamordningsnummer => OfficialNumbers.CentenarianSamordningsnummer.Long,
-            Bearer.ModernPersonnummer => OfficialNumbers.Modern.Long,
-            Bearer.ModernSamordningsnummer => OfficialNumbers.ModernSamordningsnummer.Long,
-            _ => throw new ArgumentOutOfRangeException(nameof(bearer), bearer, null)
-        };
-        return (PhysicalPersonId)SwedishOfficialId.ParseAny(digits);
-    }
+    private static PhysicalPersonId PersonId(NumberKind kind, BearerAge age) =>
+        (PhysicalPersonId)SwedishOfficialId.ParseAny(ConverterTesting.Person(kind, age).Long);
 
     private static JsonSerializerOptions OptionsFor(PnrFormat format, TimeProvider clock) =>
         ConverterTesting.OptionsFor(new SwedishOfficialIdJsonConverter(format, clock));
@@ -105,18 +87,19 @@ public class SwedishOfficialIdJsonConverterTests
 
     public class WrittenFormats
     {
-        public static IEnumerable<(PnrFormat Format, Bearer Item)> FormatsAndBearers() =>
-            ConverterTesting.AcceptedFormatsWith(Enum.GetValues<Bearer>());
+        public static IEnumerable<(PnrFormat Format, NumberKind Kind, BearerAge Age)> FormatsAndBearers() =>
+            ConverterTesting.AcceptedFormatsWith(ConverterTesting.KindsAndAges())
+                .Select(pair => (pair.Format, pair.Item.Kind, pair.Item.Age));
 
         public static IEnumerable<(PnrFormat Format, SoleTrader Item)> FormatsAndSoleTraders() =>
             ConverterTesting.AcceptedFormatsWith(SoleTraders.All);
 
         [Test]
         [MethodDataSource(nameof(FormatsAndBearers))]
-        public async Task WritesTheChosenFormat(PnrFormat format, Bearer bearer)
+        public async Task WritesTheChosenFormat(PnrFormat format, NumberKind kind, BearerAge age)
         {
             var clock = ConverterTesting.WrittenClock;
-            var person = Person(bearer);
+            var person = PersonId(kind, age);
 
             await ConverterTesting.AssertWrites<SwedishOfficialId>(person, OptionsFor(format, clock), person.Format(format, clock))
                 .ConfigureAwait(false);
@@ -124,11 +107,11 @@ public class SwedishOfficialIdJsonConverterTests
 
         [Test]
         [MethodDataSource(nameof(FormatsAndBearers))]
-        public async Task RoundTripsInTheYearWritten(PnrFormat format, Bearer bearer)
+        public async Task RoundTripsInTheYearWritten(PnrFormat format, NumberKind kind, BearerAge age)
         {
             var options = OptionsFor(format, ConverterTesting.WrittenClock);
 
-            await ConverterTesting.AssertRoundTrips<SwedishOfficialId>(Person(bearer), options, options)
+            await ConverterTesting.AssertRoundTrips<SwedishOfficialId>(PersonId(kind, age), options, options)
                 .ConfigureAwait(false);
         }
 
@@ -171,7 +154,7 @@ public class SwedishOfficialIdJsonConverterTests
         [Test]
         public async Task ParameterlessConstructor_WritesLongFormat()
         {
-            var id = Person(Bearer.CentenarianPersonnummer);
+            var id = PersonId(NumberKind.Personnummer, BearerAge.Centenarian);
 
             var json = JsonSerializer.Serialize<SwedishOfficialId>(id, Opts);
 
@@ -181,7 +164,7 @@ public class SwedishOfficialIdJsonConverterTests
         [Test]
         public async Task AttributeOnProperty_UsesParameterlessConstructor()
         {
-            var holder = new SwedishOfficialIdHolder { Id = Person(Bearer.CentenarianPersonnummer) };
+            var holder = new SwedishOfficialIdHolder { Id = PersonId(NumberKind.Personnummer, BearerAge.Centenarian) };
 
             var json = JsonSerializer.Serialize(holder, SwedishOfficialIdAttributeContext.Default.SwedishOfficialIdHolder);
 
