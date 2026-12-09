@@ -69,6 +69,11 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   or `-` but is right only in the year it was written. The written value grows from 10 characters to 11 with
   `ShortFormatWithSeparator`, to 12 with `LongFormat` and to 13 with `LongFormatWithSeparator`, so a column or
   check sized for 10 must change. (#98)
+- **Civitas.Id.Sweden.Json**, **Civitas.Id.Sweden.AspNetCore**: `CivitasIdSwedenJsonOptions.PersonnummerFormat` and
+  `CivitasIdSwedenAspNetCoreOptions.JsonFormat` no longer carry `[EnumDataType]`. An undefined value is now reported
+  once, with the message that names the format and the reason `CivitasIdSwedenJsonConverters.RejectionReason`
+  gives, instead of the `[EnumDataType]` message. Code that reads the attribute from these properties finds none.
+  `Civitas.Id.Sweden.Json` no longer depends on `Microsoft.Extensions.Options.DataAnnotations`. (#96)
 
 ### Added
 - **Civitas.Id.Sweden**: `SwedishOfficialId.ToRoundTripString()`, the form to store or send and read back: a
@@ -97,12 +102,12 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   the system clock in Stockholm civil time. (#96)
 
 ### Fixed
-- **Civitas.Id.Sweden.Json**, **Civitas.Id.Sweden.AspNetCore**: a person aged 100 or more no longer reads back as
-  someone born a century later through a value JSON writes in a long format, or reads back in the year it was
-  written. JSON no longer writes the short form without a separator, which caused it: registration refuses it when
-  the app starts and the converters refuse it in their constructors. Every format that remains writes the century,
-  or a separator that marks it in the year of writing. Values that 1.x wrote, and 10-digit input, are covered under
-  BREAKING CHANGES and Added. (#98)
+- **Civitas.Id.Sweden.Json**, **Civitas.Id.Sweden.AspNetCore**: a value JSON writes no longer reads a person aged 100
+  or more back as someone born a century later: a long format never does, and a separated short form does not in the
+  year it was written. JSON no longer writes the short form without a separator, which caused it: registration
+  refuses it when the app starts and the converters refuse it in their constructors. Every format that remains writes
+  the century, or a separator that marks it in the year of writing. Values that 1.x wrote, and 10-digit input, are
+  covered under BREAKING CHANGES and Added. (#98)
 
 - **Civitas.Id.Sweden.AspNetCore**: the OpenAPI pattern for `OrganisationId` allowed 10 digits only, so it
   rejected the 12-digit number the JSON converter writes for a sole trader, and input with a separator or the

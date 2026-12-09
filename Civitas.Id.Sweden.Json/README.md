@@ -32,5 +32,5 @@ options.TypeInfoResolverChain.Insert(0, SwedishIdJsonContext.Default);
 ## Documentation
 
 See the [main repository](https://github.com/crippledgeek/civitas-id-net) for full documentation,
-including format selection (`LongFormat` / `ShortFormat` / `ShortFormatWithSeparator`) and
+including format selection (`LongFormat` / `LongFormatWithSeparator` / `LongFormatWithStandardSeparator` / `ShortFormatWithSeparator`) and
 client-side `JsonSerializerContext` configuration for `HttpClient` consumers.

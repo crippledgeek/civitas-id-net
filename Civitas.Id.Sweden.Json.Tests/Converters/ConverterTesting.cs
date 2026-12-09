@@ -2,7 +2,6 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Format;
-using Civitas.Id.Sweden.Internal;
 using Civitas.Id.Sweden.Json.Converters;
 
 namespace Civitas.Id.Sweden.Json.Tests.Converters;
@@ -173,61 +172,65 @@ internal static class ConverterTesting
         await UnprintedAssert.AreEqual(read, sample.Bearer).ConfigureAwait(false);
     }
 
-    /// <summary>A bearer and the options a test file builds for a format and a clock.</summary>
-    internal sealed record CentenaryCase<T>(T Bearer, Func<PnrFormat, TimeProvider, JsonSerializerOptions> Options)
-        where T : PhysicalPersonId
+    /// <summary>
+    ///     A bearer, serialized as <typeparamref name="TWritten" />, and the options a test file builds for a format and a
+    ///     clock.
+    /// </summary>
+    internal sealed record CentenaryCase<TBearer, TWritten>(
+        TBearer Bearer, Func<PnrFormat, TimeProvider, JsonSerializerOptions> Options)
+        where TBearer : PhysicalPersonId, TWritten
+        where TWritten : SwedishOfficialId
     {
         /// <summary>Options for <paramref name="format" />, read the year before the bearer turns 100.</summary>
         public JsonSerializerOptions Before(PnrFormat format) => Options(format, ClockBeforeCentenary(Bearer));
 
         /// <summary>Options for <paramref name="format" />, read the year the bearer turns 100.</summary>
-        public JsonSerializerOptions After(PnrFormat format) => Options(format, MidYear.ClockIn(YearTurning100(Bearer)));
+        public JsonSerializerOptions After(PnrFormat format) =>
+            Options(format, MidYear.ClockIn(CentenaryYears.Turning100(Bearer)));
     }
 
-    /// <summary>The year <paramref name="bearer" /> turns 100: the year the separator becomes "+".</summary>
-    public static int YearTurning100(PhysicalPersonId bearer) => bearer.BirthDate.Year + CentenarySeparator.CentenaryAge;
-
-    /// <summary>The year before <paramref name="bearer" /> turns 100.</summary>
-    public static int YearBeforeCentenary(PhysicalPersonId bearer) => YearTurning100(bearer) - 1;
-
     /// <summary>A clock in the year before <paramref name="bearer" /> turns 100.</summary>
-    public static TimeProvider ClockBeforeCentenary(PhysicalPersonId bearer) => MidYear.ClockIn(YearBeforeCentenary(bearer));
-
-    /// <summary>A case for <paramref name="bearer" />.</summary>
-    public static CentenaryCase<T> CentenaryOf<T>(T bearer, Func<PnrFormat, TimeProvider, JsonSerializerOptions> optionsFor)
-        where T : PhysicalPersonId => new(bearer, optionsFor);
+    public static TimeProvider ClockBeforeCentenary(PhysicalPersonId bearer) =>
+        MidYear.ClockIn(CentenaryYears.Before(bearer));
 
     /// <summary>Fails unless a long format written the year before reads back equal the year the bearer turns 100.</summary>
-    public static async Task AssertLongFormatCrossesTheCentenary<T>(CentenaryCase<T> centenary)
-        where T : PhysicalPersonId
+    public static async Task AssertLongFormatCrossesTheCentenary<TBearer, TWritten>(
+        CentenaryCase<TBearer, TWritten> centenary)
+        where TBearer : PhysicalPersonId, TWritten
+        where TWritten : SwedishOfficialId
     {
-        await JsonFormats.AssertRoundTrips(
+        await JsonFormats.AssertRoundTrips<TWritten>(
             centenary.Bearer, centenary.Before(PnrFormat.LongFormat), centenary.After(PnrFormat.LongFormat))
             .ConfigureAwait(false);
     }
 
     /// <summary>Fails unless a separated short form reads back equal in the year it was written, the year before.</summary>
-    public static async Task AssertShortFormRoundTripsBeforeTheCentenary<T>(CentenaryCase<T> centenary)
-        where T : PhysicalPersonId
+    public static async Task AssertShortFormRoundTripsBeforeTheCentenary<TBearer, TWritten>(
+        CentenaryCase<TBearer, TWritten> centenary)
+        where TBearer : PhysicalPersonId, TWritten
+        where TWritten : SwedishOfficialId
     {
         var options = centenary.Before(PnrFormat.ShortFormatWithSeparator);
-        await JsonFormats.AssertRoundTrips(centenary.Bearer, options, options).ConfigureAwait(false);
+        await JsonFormats.AssertRoundTrips<TWritten>(centenary.Bearer, options, options).ConfigureAwait(false);
     }
 
     /// <summary>
     ///     Fails unless a separated short form is written with the year before's separator and reads back as another
     ///     person the year the bearer turns 100: the documented limitation.
     /// </summary>
-    public static async Task AssertShortFormDoesNotCrossTheCentenary<T>(CentenaryCase<T> centenary)
-        where T : PhysicalPersonId
+    public static async Task AssertShortFormDoesNotCrossTheCentenary<TBearer, TWritten>(
+        CentenaryCase<TBearer, TWritten> centenary)
+        where TBearer : PhysicalPersonId, TWritten
+        where TWritten : SwedishOfficialId
     {
         var written = centenary.Before(PnrFormat.ShortFormatWithSeparator);
         var expected = centenary.Bearer.Format(
-            PnrFormat.ShortFormatWithSeparator, MidYear.DateIn(YearBeforeCentenary(centenary.Bearer)));
+            PnrFormat.ShortFormatWithSeparator, MidYear.DateIn(CentenaryYears.Before(centenary.Bearer)));
 
-        await JsonFormats.AssertWrites(centenary.Bearer, written, expected).ConfigureAwait(false);
+        await JsonFormats.AssertWrites<TWritten>(centenary.Bearer, written, expected).ConfigureAwait(false);
 
-        var read = JsonFormats.RoundTrip(centenary.Bearer, written, centenary.After(PnrFormat.ShortFormatWithSeparator));
-        await Assert.That(EqualityComparer<T>.Default.Equals(read, centenary.Bearer)).IsFalse();
+        var read = JsonFormats.RoundTrip<TWritten>(
+            centenary.Bearer, written, centenary.After(PnrFormat.ShortFormatWithSeparator));
+        await Assert.That(EqualityComparer<TWritten>.Default.Equals(read, centenary.Bearer)).IsFalse();
     }
 }

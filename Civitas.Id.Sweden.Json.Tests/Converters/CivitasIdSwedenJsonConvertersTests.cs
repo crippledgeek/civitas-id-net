@@ -40,14 +40,26 @@ public class CivitasIdSwedenJsonConvertersTests
             await Assert.That(CivitasIdSwedenJsonConverters.RejectionReason(format)).IsNotNull();
         }
 
+        // The reasons are public output: RejectionReason returns them and every rejection message carries one.
         [Test]
         [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.RejectedFormats))]
         public async Task RejectionReason_IsTheCenturyForADefinedFormatAndUndefinedOtherwise(PnrFormat format)
         {
             var expected = Enum.IsDefined(format)
-                ? CivitasIdSwedenJsonConverters.CenturyReason
-                : CivitasIdSwedenJsonConverters.UndefinedReason;
+                ? "a person aged 100 or more would read back as someone born a century later"
+                : "it is not defined";
             await Assert.That(CivitasIdSwedenJsonConverters.RejectionReason(format)).IsEqualTo(expected);
+        }
+
+        // The message every constructor and Add throw for a rejected format; the exception appends the parameter and
+        // the value after it.
+        [Test]
+        [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.RejectedFormats))]
+        public async Task Rejection_MessageNamesTheFormatAndTheReason(PnrFormat format)
+        {
+            var ex = await Assert.That(() => CivitasIdSwedenJsonConverters.Add([], format))
+                .Throws<ArgumentOutOfRangeException>();
+            await Assert.That(ex!.Message).StartsWith($"JSON cannot write {format}: {JsonFormats.ReasonFor(format)}.");
         }
 
         [Test]

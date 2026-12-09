@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Civitas.Id.Sweden.Core;
+using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Json.Converters;
 
@@ -62,10 +63,10 @@ public class CoordinationIdJsonConverterTests
         }
 
         [Test]
-        public async Task ThrowsException_OnMalformed()
+        public async Task ThrowsInvalidIdNumberException_OnMalformed()
         {
             await Assert.That(() => JsonSerializer.Deserialize<CoordinationId>("\"not-a-pnr\"", Opts))
-                .ThrowsException();
+                .Throws<InvalidIdNumberException>();
         }
 
         [Test]
@@ -122,8 +123,8 @@ public class CoordinationIdJsonConverterTests
 
     public class AcrossYears
     {
-        private static readonly ConverterTesting.CentenaryCase<CoordinationId> Case =
-            ConverterTesting.CentenaryOf(CoordinationId.Parse(OfficialNumbers.CentenarianSamordningsnummer.Long), OptionsFor);
+        private static readonly ConverterTesting.CentenaryCase<CoordinationId, CoordinationId> Case =
+            new(CoordinationId.Parse(OfficialNumbers.CentenarianSamordningsnummer.Long), OptionsFor);
 
         [Test]
         public async Task LongFormat_RoundTripsIntoTheYearTheBearerTurns100()

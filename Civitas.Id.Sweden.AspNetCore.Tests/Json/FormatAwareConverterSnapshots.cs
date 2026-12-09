@@ -11,7 +11,8 @@ public sealed class FormatAwareConverterSnapshots
     [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.AcceptedFormats))]
     public async Task PersonalId_InTheConfiguredFormat(PnrFormat format)
     {
-        await using var provider = FormatAwareConverterTests.Provider(format, FormatAwareConverterTests.Clock);
+        await using var provider = FormatAwareConverterTests.Provider(
+            RegistrationOverload.Action, format, FormatAwareConverterTests.Clock);
         var json = JsonSerializer.Serialize(
             PersonalId.Parse(OfficialNumbers.Modern.Long), FormatAwareConverterTests.HttpSerializer(provider));
         await Verify(json).UseFileName($"{format}_PersonalId");

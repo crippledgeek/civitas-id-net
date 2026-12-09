@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Civitas.Id.Sweden.Core;
+using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Json.Converters;
 
 namespace Civitas.Id.Sweden.Json.Tests.Converters;
@@ -57,10 +58,10 @@ public class OrganisationIdJsonConverterTests
         }
 
         [Test]
-        public async Task ThrowsException_OnMalformed()
+        public async Task ThrowsInvalidIdNumberException_OnMalformed()
         {
             await Assert.That(() => JsonSerializer.Deserialize<OrganisationId>("\"not-an-org\"", Opts))
-                .ThrowsException();
+                .Throws<InvalidIdNumberException>();
         }
     }
 

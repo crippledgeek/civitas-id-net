@@ -18,7 +18,10 @@ internal static class ConverterInstaller
     /// </summary>
     /// <param name="serializer">The serializer options to install onto.</param>
     /// <param name="format">The format persons are written in; registration has validated it.</param>
-    /// <param name="timeProvider">The clock the separator is read against; <see langword="null"/> for the system clock.</param>
+    /// <param name="timeProvider">
+    /// The clock that decides the inferred separator written and the century of a 10-digit input read;
+    /// <see langword="null"/> for the system clock.
+    /// </param>
     public static void Install(JsonSerializerOptions serializer, PnrFormat format, TimeProvider? timeProvider)
     {
         ArgumentNullException.ThrowIfNull(serializer);

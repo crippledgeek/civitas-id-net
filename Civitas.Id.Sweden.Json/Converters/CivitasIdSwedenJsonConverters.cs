@@ -19,7 +19,9 @@ namespace Civitas.Id.Sweden.Json.Converters;
 /// value is rejected too.
 /// </para>
 /// <para>
-/// A separator format reads the clock: "+" appears from the calendar year the person turns 100. A separated
+/// <see cref="PnrFormat.LongFormatWithSeparator"/> and <see cref="PnrFormat.ShortFormatWithSeparator"/> infer their
+/// separator from the clock: "+" appears from the calendar year the person turns 100.
+/// <see cref="PnrFormat.LongFormatWithStandardSeparator"/> always writes a hyphen and reads no clock. A separated
 /// short form is accurate only for the calendar year it was written in; read in a later year, a person who has
 /// since turned 100 comes back as someone born a century later. Use a long format to avoid this. The clock is
 /// the one given, or the system clock in Stockholm civil time.
@@ -28,9 +30,9 @@ namespace Civitas.Id.Sweden.Json.Converters;
 [PublicAPI]
 public static class CivitasIdSwedenJsonConverters
 {
-    internal const string UndefinedReason = "it is not defined";
+    private const string UndefinedReason = "it is not defined";
 
-    internal const string CenturyReason =
+    private const string CenturyReason =
         "a person aged 100 or more would read back as someone born a century later";
 
     private static readonly FrozenSet<PnrFormat> Supported = FrozenSet.ToFrozenSet(

@@ -24,27 +24,6 @@ public class CivitasIdSwedenAspNetCoreOptionsTests
 
     public class Validator
     {
-        // The attribute validator checks only that the format is defined; which formats JSON can write is the
-        // registration's rule, tested through AddCivitasIdSwedenAspNetCore.
-        [Test]
-        [MatrixDataSource]
-        public async Task Accepts_EveryDefinedFormat([Matrix] PnrFormat format)
-        {
-            var v = new ValidateCivitasIdSwedenAspNetCoreOptions();
-            var result = v.Validate(name: null,
-                options: new CivitasIdSwedenAspNetCoreOptions { JsonFormat = format });
-            await Assert.That(result.Succeeded).IsTrue();
-        }
-
-        [Test]
-        public async Task Rejects_OutOfRangeEnumValue()
-        {
-            var v = new ValidateCivitasIdSwedenAspNetCoreOptions();
-            var result = v.Validate(name: null,
-                options: new CivitasIdSwedenAspNetCoreOptions { JsonFormat = (PnrFormat)999 });
-            await Assert.That(result.Failed).IsTrue();
-        }
-
         [Test]
         public async Task Rejects_EmptyProblemDetailsTypeBaseUri()
         {

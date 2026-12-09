@@ -3,7 +3,6 @@ using Civitas.Id.Sweden.Json.Options;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
 namespace Civitas.Id.Sweden.Json.Extensions;
@@ -32,10 +31,6 @@ public static class CivitasIdSwedenJsonServiceCollectionExtensions
             ArgumentNullException.ThrowIfNull(services);
             ArgumentNullException.ThrowIfNull(configure);
 
-            services.TryAddEnumerable(ServiceDescriptor.Singleton<
-                IValidateOptions<CivitasIdSwedenJsonOptions>,
-                ValidateCivitasIdSwedenJsonOptions>());
-
             services.AddOptions<CivitasIdSwedenJsonOptions>()
                 .Configure(configure)
                 .WithRules();
@@ -59,10 +54,6 @@ public static class CivitasIdSwedenJsonServiceCollectionExtensions
         {
             ArgumentNullException.ThrowIfNull(services);
             ArgumentNullException.ThrowIfNull(section);
-
-            services.TryAddEnumerable(ServiceDescriptor.Singleton<
-                IValidateOptions<CivitasIdSwedenJsonOptions>,
-                ValidateCivitasIdSwedenJsonOptions>());
 
             services.AddOptions<CivitasIdSwedenJsonOptions>()
                 .Bind(section)

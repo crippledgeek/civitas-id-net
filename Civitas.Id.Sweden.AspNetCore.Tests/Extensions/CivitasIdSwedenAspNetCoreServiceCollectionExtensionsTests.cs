@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Civitas.Id.Sweden.AspNetCore.ExceptionHandlers;
 using Civitas.Id.Sweden.AspNetCore.Extensions;
 using Civitas.Id.Sweden.AspNetCore.Options;
@@ -128,7 +127,7 @@ public class CivitasIdSwedenAspNetCoreServiceCollectionExtensionsTests
             var exception = await Assert
                 .That(() => Resolve(overload, format, DefaultBaseUri))
                 .Throws<OptionsValidationException>();
-            await Assert.That(exception!.Message).Contains($"JsonFormat {format}: {JsonFormats.ReasonFor(format)}");
+            await Assert.That(exception!.Failures).IsEquivalentTo([FailureFor(format)]);
         }
 
         [Test]
@@ -166,20 +165,12 @@ public class CivitasIdSwedenAspNetCoreServiceCollectionExtensionsTests
         public async Task HostStart_RejectsFormat([Matrix] RegistrationOverload overload)
         {
             const PnrFormat format = PnrFormat.ShortFormat;
-            using var host = new HostBuilder()
-                .ConfigureServices(services => Register(services, overload, Configured(format, DefaultBaseUri)))
-                .Build();
-
-            var start = host.StartAsync();
-            var exception = await Assert.That(() => start).Throws<AggregateException>();
-
-            await Assert.That(exception!.InnerExceptions).IsNotEmpty();
-            foreach (var inner in exception.InnerExceptions)
-            {
-                await Assert.That(inner).IsTypeOf<OptionsValidationException>();
-                await Assert.That(inner.Message).Contains($"JsonFormat {format}: {JsonFormats.ReasonFor(format)}");
-            }
+            await HostStart.AssertFailsValidation(
+                services => AspNetCoreRegistration.Register(services, overload, format), FailureFor(format));
         }
+
+        private static string FailureFor(PnrFormat format) =>
+            JsonFormats.FailureFor(nameof(CivitasIdSwedenAspNetCoreOptions.JsonFormat), format);
 
         // Resolves the options registered through one overload; resolving runs every validation rule. The base URI
         // goes in as a string because the option is one, and the trailing-slash rule reads that string.
@@ -187,36 +178,10 @@ public class CivitasIdSwedenAspNetCoreServiceCollectionExtensionsTests
             RegistrationOverload overload, PnrFormat format, string configured)
         {
             var services = new ServiceCollection();
-            Register(services, overload, Configured(format, configured));
+            var wanted = new CivitasIdSwedenAspNetCoreOptions { JsonFormat = format, ProblemDetailsTypeBaseUri = configured };
+            AspNetCoreRegistration.Register(services, overload, wanted);
             return services.BuildServiceProvider()
                 .GetRequiredService<IOptions<CivitasIdSwedenAspNetCoreOptions>>().Value;
-        }
-
-        private static CivitasIdSwedenAspNetCoreOptions Configured(PnrFormat format, string configured) =>
-            new() { JsonFormat = format, ProblemDetailsTypeBaseUri = configured };
-
-        // Registers through one overload the format and base URI of wanted. Configuration binds the format's string
-        // form: its name, or its number when it has none.
-        private static void Register(
-            IServiceCollection services, RegistrationOverload overload, CivitasIdSwedenAspNetCoreOptions wanted)
-        {
-            _ = overload switch
-            {
-                RegistrationOverload.Action => services.AddCivitasIdSwedenAspNetCore(o =>
-                {
-                    o.JsonFormat = wanted.JsonFormat;
-                    o.ProblemDetailsTypeBaseUri = wanted.ProblemDetailsTypeBaseUri;
-                }),
-                RegistrationOverload.Configuration => services.AddCivitasIdSwedenAspNetCore(
-                    new ConfigurationBuilder()
-                        .AddInMemoryCollection(new Dictionary<string, string?>
-                        {
-                            ["JsonFormat"] = wanted.JsonFormat.ToString(),
-                            ["ProblemDetailsTypeBaseUri"] = wanted.ProblemDetailsTypeBaseUri
-                        })
-                        .Build()),
-                _ => throw new UnreachableException($"Unknown overload {overload}.")
-            };
         }
     }
 

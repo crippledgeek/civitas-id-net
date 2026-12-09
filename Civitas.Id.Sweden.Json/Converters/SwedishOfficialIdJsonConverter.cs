@@ -13,7 +13,14 @@ namespace Civitas.Id.Sweden.Json.Converters;
 /// default; an <see cref="OrganisationId"/> is written as <see cref="SwedishOfficialId.ToRoundTripString"/>
 /// whatever the format. Reading accepts every form.
 /// </summary>
-/// <inheritdoc cref="CivitasIdSwedenJsonConverters" path="/remarks"/>
+/// <remarks>
+/// <inheritdoc cref="CivitasIdSwedenJsonConverters" path="/remarks/*"/>
+/// <para>
+/// A sole trader's <see cref="OrganisationId"/> reads back as the bearer's <see cref="PersonalId"/> or
+/// <see cref="CoordinationId"/>: its round-trip string is the bearer's number, and no string can say it was an
+/// organisation number as well.
+/// </para>
+/// </remarks>
 [PublicAPI]
 public sealed class SwedishOfficialIdJsonConverter : JsonConverter<SwedishOfficialId>
 {

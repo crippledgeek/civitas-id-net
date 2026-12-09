@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Text.Json;
-using Civitas.Id.Sweden.AspNetCore.Extensions;
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Format;
 using Microsoft.Extensions.Options;
@@ -35,31 +34,31 @@ public sealed class FormatAwareConverterTests
         sp.GetRequiredService<IOptions<MvcJsonOptions>>().Value.JsonSerializerOptions;
 
     [Test]
-    [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.AcceptedFormats))]
-    public async Task HttpJsonOptions_WriteTheConfiguredFormat(PnrFormat format)
+    [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.AcceptedThroughEachOverload))]
+    public async Task HttpJsonOptions_WriteTheConfiguredFormat(RegistrationOverload overload, PnrFormat format)
     {
-        await AssertWritesTheConfiguredFormat(format, SerializerOf(JsonSurface.Http));
+        await AssertWritesTheConfiguredFormat(overload, format, SerializerOf(JsonSurface.Http));
     }
 
     [Test]
-    [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.AcceptedFormats))]
-    public async Task MvcJsonOptions_WriteTheConfiguredFormat(PnrFormat format)
+    [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.AcceptedThroughEachOverload))]
+    public async Task MvcJsonOptions_WriteTheConfiguredFormat(RegistrationOverload overload, PnrFormat format)
     {
-        await AssertWritesTheConfiguredFormat(format, SerializerOf(JsonSurface.Mvc));
+        await AssertWritesTheConfiguredFormat(overload, format, SerializerOf(JsonSurface.Mvc));
     }
 
     [Test]
     [MatrixDataSource]
-    public async Task RegisteredTimeProvider_DecidesTheSeparatorYear([Matrix] JsonSurface surface)
+    public async Task RegisteredTimeProvider_DecidesTheSeparatorYear(
+        [Matrix] RegistrationOverload overload, [Matrix] JsonSurface surface)
     {
-        // The bearer turns 100 in 1995, the year the separator becomes "+".
         const PnrFormat format = PnrFormat.ShortFormatWithSeparator;
-        const int yearBefore = 1994;
-        const int yearTurning100 = 1995;
         var bearer = PersonalId.Parse(OfficialNumbers.HundredIn1995.Long);
+        var yearBefore = CentenaryYears.Before(bearer);
+        var yearTurning100 = CentenaryYears.Turning100(bearer);
 
-        await using var beforeProvider = Provider(format, MidYear.ClockIn(yearBefore));
-        await using var afterProvider = Provider(format, MidYear.ClockIn(yearTurning100));
+        await using var beforeProvider = Provider(overload, format, MidYear.ClockIn(yearBefore));
+        await using var afterProvider = Provider(overload, format, MidYear.ClockIn(yearTurning100));
         var serializerOf = SerializerOf(surface);
         var writtenBefore = JsonFormats.Written(bearer, serializerOf(beforeProvider));
         var writtenAfter = JsonFormats.Written(bearer, serializerOf(afterProvider));
@@ -72,14 +71,15 @@ public sealed class FormatAwareConverterTests
     }
 
     [Test]
-    public async Task NoTimeProvider_UsesTheSystemClock()
+    [MatrixDataSource]
+    public async Task NoTimeProvider_UsesTheSystemClock([Matrix] RegistrationOverload overload)
     {
         // Pins that the setups resolve, and write against the system clock, with no TimeProvider registered. A long
         // format for a modern bearer reads the same in every year, so the year boundary cannot flake it.
         const PnrFormat format = PnrFormat.LongFormatWithSeparator;
         var bearer = PersonalId.Parse(OfficialNumbers.Modern.Long);
 
-        await using var provider = Provider(format, null);
+        await using var provider = Provider(overload, format, null);
 
         await JsonFormats.AssertWrites(bearer, HttpSerializer(provider), bearer.Format(format)).ConfigureAwait(false);
     }
@@ -94,9 +94,9 @@ public sealed class FormatAwareConverterTests
     // Writes a centenarian personnummer and samordningsnummer, whose separator the clock decides, and a sole trader,
     // whose round-trip string the format does not touch, and reads each back.
     private static async Task AssertWritesTheConfiguredFormat(
-        PnrFormat format, Func<IServiceProvider, JsonSerializerOptions> serializerOf)
+        RegistrationOverload overload, PnrFormat format, Func<IServiceProvider, JsonSerializerOptions> serializerOf)
     {
-        await using var provider = Provider(format, Clock);
+        await using var provider = Provider(overload, format, Clock);
         var options = serializerOf(provider);
         var personnummer = PersonalId.Parse(OfficialNumbers.Centenarian.Long);
         var samordningsnummer = CoordinationId.Parse(OfficialNumbers.CentenarianSamordningsnummer.Long);
@@ -114,15 +114,16 @@ public sealed class FormatAwareConverterTests
     }
 
     /// <summary>
-    ///     The services <c>AddCivitasIdSwedenAspNetCore</c> registers for <paramref name="format" />, with
-    ///     <paramref name="clock" /> registered as the <see cref="TimeProvider" /> when it is not null.
+    ///     The services <c>AddCivitasIdSwedenAspNetCore</c> registers through <paramref name="overload" /> for
+    ///     <paramref name="format" />, with <paramref name="clock" /> registered as the <see cref="TimeProvider" /> when
+    ///     it is not null.
     /// </summary>
-    internal static ServiceProvider Provider(PnrFormat format, TimeProvider? clock)
+    internal static ServiceProvider Provider(RegistrationOverload overload, PnrFormat format, TimeProvider? clock)
     {
         var services = new ServiceCollection();
         if (clock is not null)
             services.AddSingleton(clock);
-        services.AddCivitasIdSwedenAspNetCore(o => o.JsonFormat = format);
+        AspNetCoreRegistration.Register(services, overload, format);
         return services.BuildServiceProvider();
     }
 }

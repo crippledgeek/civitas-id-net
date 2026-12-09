@@ -14,10 +14,11 @@ public sealed class CivitasIdSwedenAspNetCoreOptions
     /// Defaults to <see cref="PnrFormat.LongFormat"/>.
     /// Registration fails at startup for a format JSON cannot write, with a message naming the format and the reason
     /// <see cref="CivitasIdSwedenJsonConverters.RejectionReason"/> gives.
-    /// For a separator format, a <see cref="TimeProvider"/> registered in DI decides the year the separator is
-    /// read against; without one, the system clock in Stockholm civil time does.
+    /// A <see cref="TimeProvider"/> registered in DI decides two things: the year the inferred separator of
+    /// <see cref="PnrFormat.LongFormatWithSeparator"/> and <see cref="PnrFormat.ShortFormatWithSeparator"/> is
+    /// written against, and the century of a 10-digit value read, whatever the format. Without one, the system clock
+    /// in Stockholm civil time decides both.
     /// </summary>
-    [EnumDataType(typeof(PnrFormat))]
     public PnrFormat JsonFormat { get; set; } = PnrFormat.LongFormat;
 
     /// <summary>

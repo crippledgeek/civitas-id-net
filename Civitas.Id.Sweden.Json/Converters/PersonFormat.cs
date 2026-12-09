@@ -5,12 +5,22 @@ namespace Civitas.Id.Sweden.Json.Converters;
 
 /// <summary>
 /// How the person converters write: a supported <see cref="PnrFormat"/> and the clock that format reads.
-/// The one place that validates the format and defaults the clock.
+/// The one place that validates the format and defaults the clock: <see cref="For"/> is the only way to make one.
 /// </summary>
-/// <param name="Format">A format <see cref="CivitasIdSwedenJsonConverters.IsSupported"/> accepts.</param>
-/// <param name="Clock">The clock the separator and century are read against.</param>
-internal readonly record struct PersonFormat(PnrFormat Format, TimeProvider Clock)
+internal sealed record PersonFormat
 {
+    private PersonFormat(PnrFormat format, TimeProvider clock)
+    {
+        Format = format;
+        Clock = clock;
+    }
+
+    /// <summary>A format <see cref="CivitasIdSwedenJsonConverters.IsSupported"/> accepts.</summary>
+    private PnrFormat Format { get; }
+
+    /// <summary>The clock the separator and century are read against.</summary>
+    private TimeProvider Clock { get; }
+
     /// <summary>Validates <paramref name="format"/>; a <see langword="null"/> clock becomes the system clock.</summary>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="format"/> is not supported.</exception>
     public static PersonFormat For(PnrFormat format, TimeProvider? clock)

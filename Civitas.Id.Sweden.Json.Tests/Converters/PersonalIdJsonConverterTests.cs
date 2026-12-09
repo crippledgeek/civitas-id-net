@@ -63,10 +63,10 @@ public class PersonalIdJsonConverterTests
         }
 
         [Test]
-        public async Task ThrowsException_OnMalformed()
+        public async Task ThrowsInvalidIdNumberException_OnMalformed()
         {
             await Assert.That(() => JsonSerializer.Deserialize<PersonalId>("\"not-a-pnr\"", Opts))
-                .ThrowsException();
+                .Throws<InvalidIdNumberException>();
         }
 
         [Test]
@@ -137,8 +137,8 @@ public class PersonalIdJsonConverterTests
 
     public class AcrossYears
     {
-        private static readonly ConverterTesting.CentenaryCase<PersonalId> Case =
-            ConverterTesting.CentenaryOf(PersonalId.Parse(OfficialNumbers.HundredIn1995.Long), OptionsFor);
+        private static readonly ConverterTesting.CentenaryCase<PersonalId, PersonalId> Case =
+            new(PersonalId.Parse(OfficialNumbers.HundredIn1995.Long), OptionsFor);
 
         [Test]
         public async Task LongFormat_RoundTripsIntoTheYearTheBearerTurns100()

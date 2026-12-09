@@ -10,6 +10,9 @@ namespace Civitas.Id.Sweden.Tests.Helpers;
 /// </summary>
 internal static class JsonFormats
 {
+    /// <summary>A value no <see cref="PnrFormat" /> member has.</summary>
+    private const PnrFormat Undefined = (PnrFormat)99;
+
     /// <summary>The four formats JSON accepts.</summary>
     public static IEnumerable<PnrFormat> AcceptedFormats() =>
     [
@@ -24,13 +27,19 @@ internal static class JsonFormats
     [
         PnrFormat.ShortFormat,
         PnrFormat.ShortFormatWithStandardSeparator,
-        (PnrFormat)99
+        Undefined
     ];
 
     /// <summary>The reason JSON gives for rejecting <paramref name="format" />, which must be rejected.</summary>
     public static string ReasonFor(PnrFormat format) =>
         CivitasIdSwedenJsonConverters.RejectionReason(format)
         ?? throw new ArgumentOutOfRangeException(nameof(format), format, "JSON accepts this format.");
+
+    /// <summary>
+    ///     The failure registration reports when the option named <paramref name="option" /> holds
+    ///     <paramref name="format" />, which must be rejected.
+    /// </summary>
+    public static string FailureFor(string option, PnrFormat format) => $"{option} {format}: {ReasonFor(format)}";
 
     /// <summary>Every accepted format paired with every item of <paramref name="items" />.</summary>
     public static IEnumerable<(PnrFormat Format, T Item)> AcceptedFormatsWith<T>(IEnumerable<T> items) =>

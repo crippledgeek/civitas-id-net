@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Civitas.Id.Sweden.Core;
+using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Json.Converters;
 
@@ -60,10 +61,10 @@ public class SwedishOfficialIdJsonConverterTests
         }
 
         [Test]
-        public async Task ThrowsException_OnMalformed()
+        public async Task ThrowsInvalidIdNumberException_OnMalformed()
         {
             await Assert.That(() => JsonSerializer.Deserialize<SwedishOfficialId>("\"not-an-id\"", Opts))
-                .ThrowsException();
+                .Throws<InvalidIdNumberException>();
         }
     }
 
@@ -156,6 +157,30 @@ public class SwedishOfficialIdJsonConverterTests
             await JsonFormats.AssertRoundTrips<SwedishOfficialId>(
                 ConverterTesting.BornInTheNineteenHundreds(kind), options, options)
                 .ConfigureAwait(false);
+        }
+    }
+
+    public class AcrossYears
+    {
+        private static readonly ConverterTesting.CentenaryCase<PersonalId, SwedishOfficialId> Case =
+            new(PersonalId.Parse(OfficialNumbers.HundredIn1995.Long), OptionsFor);
+
+        [Test]
+        public async Task LongFormat_RoundTripsIntoTheYearTheBearerTurns100()
+        {
+            await ConverterTesting.AssertLongFormatCrossesTheCentenary(Case).ConfigureAwait(false);
+        }
+
+        [Test]
+        public async Task ShortFormatWithSeparator_RoundTripsInTheYearBeforeTheBearerTurns100()
+        {
+            await ConverterTesting.AssertShortFormRoundTripsBeforeTheCentenary(Case).ConfigureAwait(false);
+        }
+
+        [Test]
+        public async Task ShortFormatWithSeparator_DoesNotRoundTripIntoTheYearTheBearerTurns100()
+        {
+            await ConverterTesting.AssertShortFormDoesNotCrossTheCentenary(Case).ConfigureAwait(false);
         }
     }
 

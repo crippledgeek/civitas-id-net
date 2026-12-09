@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Json.Converters;
 using JetBrains.Annotations;
@@ -15,6 +14,5 @@ public sealed class CivitasIdSwedenJsonOptions
     /// Registration fails at startup for a format JSON cannot write, with a message naming the format and the reason
     /// <see cref="CivitasIdSwedenJsonConverters.RejectionReason"/> gives.
     /// </summary>
-    [EnumDataType(typeof(PnrFormat))]
     public PnrFormat PersonnummerFormat { get; set; } = PnrFormat.LongFormat;
 }
