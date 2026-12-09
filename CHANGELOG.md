@@ -46,8 +46,8 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   `OrganisationId` that version 1.x wrote through a JSON converter or a type converter is 10 digits, and the
   century cannot be recovered from it. `OrganisationIdJsonConverter` and `OrganisationIdTypeConverter` throw on
   such a value. The `SwedishOfficialId` JSON converters and `SwedishOfficialIdTypeConverter` read it as a
-  `PersonalId` or `CoordinationId`, and for a bearer aged 100 or more that is another person, born a century later,
-  with no error. Find these values and rewrite them from a source that knows the century before upgrading. The EF
+  `PersonalId` or `CoordinationId`, and for a bearer who turns 100 in or before the year the value is read, that is
+  another person, born a century later, with no error. Find these values and rewrite them from a source that knows the century before upgrading. The EF
   Core and Dapper packages already stored 12 digits. (#95)
 - **Civitas.Id.Sweden.Json**: removed `CivitasIdSwedenJsonOptions.OrganisationIdLongFormat`. No converter read it;
   the form is now always the one above. Remove it from code and configuration. (#95)
@@ -56,9 +56,9 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
 - **Civitas.Id.Sweden**: `SwedishOfficialId.ToRoundTripString()`, the form to store or send and read back: a
   person's 12 digits, and for an `OrganisationId` the form `OrganisationId.Parse` reads back as an equal value,
   10 digits for a legal person and the bearer's 12 for a sole trader. `SwedishOfficialIdLongFormatJsonConverter`
-  writes it for every value. `OrganisationIdJsonConverter`, `SwedishOfficialIdShortFormatJsonConverter`,
-  `OrganisationIdTypeConverter`, `SwedishOfficialIdTypeConverter`, the EF Core `OrganisationIdConverter` and the
-  Dapper `OrganisationIdHandler` write it for an `OrganisationId`. The short-format converters still write a
+  and `SwedishOfficialIdTypeConverter` write it for every value. `OrganisationIdJsonConverter`,
+  `SwedishOfficialIdShortFormatJsonConverter`, `OrganisationIdTypeConverter`, the EF Core `OrganisationIdConverter`
+  and the Dapper `OrganisationIdHandler` write it for an `OrganisationId`. The short-format converters still write a
   person's short form. (#95)
 
 ### Fixed
