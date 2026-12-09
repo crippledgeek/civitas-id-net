@@ -11,7 +11,7 @@ public class SwedishOfficialIdJsonConverterTests
     private static readonly JsonSerializerOptions Opts = ConverterTesting.OptionsFor(new SwedishOfficialIdJsonConverter());
 
     private static PhysicalPersonId PersonId(NumberKind kind, BearerAge age) =>
-        (PhysicalPersonId)SwedishOfficialId.ParseAny(ConverterTesting.Person(kind, age).Long);
+        ConverterTesting.BearerOf(ConverterTesting.Person(kind, age));
 
     private static JsonSerializerOptions OptionsFor(PnrFormat format, TimeProvider clock) =>
         ConverterTesting.OptionsFor(new SwedishOfficialIdJsonConverter(format, clock));

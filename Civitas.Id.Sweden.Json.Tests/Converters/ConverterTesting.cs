@@ -107,8 +107,11 @@ internal static class ConverterTesting
         _ => throw new ArgumentOutOfRangeException(Enum.IsDefined(kind) ? nameof(era) : nameof(kind), (kind, era), null)
     };
 
-    private static ShortDigits FromFile(OfficialNumber number) =>
-        new(number.Short, (PhysicalPersonId)SwedishOfficialId.ParseAny(number.Long));
+    /// <summary>The person a pinned <paramref name="number" /> belongs to, parsed from its published 12 digits.</summary>
+    public static PhysicalPersonId BearerOf(OfficialNumber number) =>
+        (PhysicalPersonId)SwedishOfficialId.ParseAny(number.Long);
+
+    private static ShortDigits FromFile(OfficialNumber number) => new(number.Short, BearerOf(number));
 
     // No pinned set holds a personnummer born 1926-1999, so a generated bearer's digits come from Format.
     private static ShortDigits Formatted(PhysicalPersonId bearer) =>
