@@ -94,16 +94,6 @@ internal static class ConverterTesting
         return options;
     }
 
-    /// <summary>Serializes <paramref name="id" /> and reads the text back with <paramref name="read" />.</summary>
-    public static T? RoundTrip<T>(T id, JsonSerializerOptions write, JsonSerializerOptions read) =>
-        JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(id, write), read);
-
-    /// <summary>Fails unless <paramref name="id" /> written with <paramref name="write" /> reads back equal.</summary>
-    public static async Task AssertRoundTrips<T>(T id, JsonSerializerOptions write, JsonSerializerOptions read)
-    {
-        await UnprintedAssert.AreEqual(RoundTrip(id, write, read), id).ConfigureAwait(false);
-    }
-
     /// <summary>Fails unless constructing a converter, or adding the converters, rejects <paramref name="format" />.</summary>
     public static async Task AssertRejected(Action construct, PnrFormat format)
     {
@@ -153,7 +143,7 @@ internal static class ConverterTesting
     public static async Task AssertLongFormatCrossesTheCentenary<T>(CentenaryCase<T> centenary)
         where T : PhysicalPersonId
     {
-        await AssertRoundTrips(
+        await JsonFormats.AssertRoundTrips(
             centenary.Bearer, centenary.Before(PnrFormat.LongFormat), centenary.After(PnrFormat.LongFormat))
             .ConfigureAwait(false);
     }
@@ -163,7 +153,7 @@ internal static class ConverterTesting
         where T : PhysicalPersonId
     {
         var options = centenary.Before(PnrFormat.ShortFormatWithSeparator);
-        await AssertRoundTrips(centenary.Bearer, options, options).ConfigureAwait(false);
+        await JsonFormats.AssertRoundTrips(centenary.Bearer, options, options).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -179,7 +169,7 @@ internal static class ConverterTesting
 
         await JsonFormats.AssertWrites(centenary.Bearer, written, expected).ConfigureAwait(false);
 
-        var read = RoundTrip(centenary.Bearer, written, centenary.After(PnrFormat.ShortFormatWithSeparator));
+        var read = JsonFormats.RoundTrip(centenary.Bearer, written, centenary.After(PnrFormat.ShortFormatWithSeparator));
         await Assert.That(EqualityComparer<T>.Default.Equals(read, centenary.Bearer)).IsFalse();
     }
 }

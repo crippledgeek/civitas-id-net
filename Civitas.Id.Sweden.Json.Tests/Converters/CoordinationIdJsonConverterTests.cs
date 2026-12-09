@@ -96,7 +96,7 @@ public class CoordinationIdJsonConverterTests
         {
             var options = OptionsFor(format, ConverterTesting.WrittenClock);
 
-            await ConverterTesting.AssertRoundTrips(CoordinationId.Parse(LongOf(bearer)), options, options)
+            await JsonFormats.AssertRoundTrips(CoordinationId.Parse(LongOf(bearer)), options, options)
                 .ConfigureAwait(false);
         }
     }

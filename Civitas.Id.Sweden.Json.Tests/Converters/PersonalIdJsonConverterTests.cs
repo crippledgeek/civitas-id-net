@@ -111,7 +111,7 @@ public class PersonalIdJsonConverterTests
         {
             var options = OptionsFor(format, ConverterTesting.WrittenClock);
 
-            await ConverterTesting.AssertRoundTrips(PersonalId.Parse(LongOf(bearer)), options, options)
+            await JsonFormats.AssertRoundTrips(PersonalId.Parse(LongOf(bearer)), options, options)
                 .ConfigureAwait(false);
         }
     }

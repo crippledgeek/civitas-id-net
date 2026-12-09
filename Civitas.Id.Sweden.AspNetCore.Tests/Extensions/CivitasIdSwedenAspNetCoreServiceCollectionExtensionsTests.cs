@@ -160,32 +160,65 @@ public class CivitasIdSwedenAspNetCoreServiceCollectionExtensionsTests
             await Assert.That(exception!.Message).Contains("ProblemDetailsTypeBaseUri must be an absolute https or http URI");
         }
 
-        // Resolves the options registered through one overload; resolving runs every validation rule. Configuration
-        // binds the format's string form: its name, or its number when it has none. The base URI goes in
-        // as a string because the option is one, and the trailing-slash rule reads that string.
+        // What a user sees when a host starts with a rejected format: the bridge into the Json options reads these
+        // options first, so every failure is this package's JsonFormat rule.
+        [Test]
+        [MatrixDataSource]
+        public async Task HostStart_RejectsFormat([Matrix] RegistrationOverload overload)
+        {
+            const PnrFormat format = PnrFormat.ShortFormat;
+            using var host = new HostBuilder()
+                .ConfigureServices(services => Register(services, overload, Configured(format, DefaultBaseUri)))
+                .Build();
+
+            var start = host.StartAsync();
+            var exception = await Assert.That(() => start).Throws<AggregateException>();
+
+            await Assert.That(exception!.InnerExceptions).IsNotEmpty();
+            foreach (var inner in exception.InnerExceptions)
+            {
+                await Assert.That(inner).IsTypeOf<OptionsValidationException>();
+                await Assert.That(inner.Message).Contains("JsonFormat ");
+                await Assert.That(inner.Message).Contains(format.ToString());
+            }
+        }
+
+        // Resolves the options registered through one overload; resolving runs every validation rule. The base URI
+        // goes in as a string because the option is one, and the trailing-slash rule reads that string.
         private static CivitasIdSwedenAspNetCoreOptions Resolve(
             RegistrationOverload overload, PnrFormat format, string configured)
         {
             var services = new ServiceCollection();
+            Register(services, overload, Configured(format, configured));
+            return services.BuildServiceProvider()
+                .GetRequiredService<IOptions<CivitasIdSwedenAspNetCoreOptions>>().Value;
+        }
+
+        private static CivitasIdSwedenAspNetCoreOptions Configured(PnrFormat format, string configured) =>
+            new() { JsonFormat = format, ProblemDetailsTypeBaseUri = configured };
+
+        // Registers through one overload the format and base URI of wanted. Configuration binds the format's string
+        // form: its name, or its number when it has none.
+        private static void Register(
+            IServiceCollection services, RegistrationOverload overload, CivitasIdSwedenAspNetCoreOptions wanted)
+        {
             _ = overload switch
             {
                 RegistrationOverload.Action => services.AddCivitasIdSwedenAspNetCore(o =>
                 {
-                    o.JsonFormat = format;
-                    o.ProblemDetailsTypeBaseUri = configured;
+                    o.JsonFormat = wanted.JsonFormat;
+                    o.ProblemDetailsTypeBaseUri = wanted.ProblemDetailsTypeBaseUri;
                 }),
                 RegistrationOverload.Configuration => services.AddCivitasIdSwedenAspNetCore(
                     new ConfigurationBuilder()
                         .AddInMemoryCollection(new Dictionary<string, string?>
                         {
-                            ["JsonFormat"] = format.ToString(),
-                            ["ProblemDetailsTypeBaseUri"] = configured
+                            ["JsonFormat"] = wanted.JsonFormat.ToString(),
+                            ["ProblemDetailsTypeBaseUri"] = wanted.ProblemDetailsTypeBaseUri
                         })
                         .Build()),
                 _ => throw new UnreachableException($"Unknown overload {overload}.")
             };
-            return services.BuildServiceProvider()
-                .GetRequiredService<IOptions<CivitasIdSwedenAspNetCoreOptions>>().Value;
         }
     }
 

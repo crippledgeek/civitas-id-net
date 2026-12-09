@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using Civitas.Id.Sweden.AspNetCore.Extensions;
 using Civitas.Id.Sweden.Core;
@@ -20,7 +21,11 @@ public sealed class FormatAwareConverterTests
         Mvc
     }
 
-    /// <summary>The registered clock: a fixed year, so that no test reads the real clock by accident.</summary>
+    /// <summary>
+    ///     The registered clock, which pins the expected output to one year. It does not tell the registered clock from
+    ///     the real one: the centenarians written here get the same separator under both.
+    ///     <c>RegisteredTimeProvider_DecidesTheSeparatorYear</c> pins the pass-through.
+    /// </summary>
     internal static readonly TimeProvider Clock = MidYear.ClockIn(2026);
 
     internal static readonly Func<IServiceProvider, JsonSerializerOptions> HttpSerializer = static sp =>
@@ -69,7 +74,8 @@ public sealed class FormatAwareConverterTests
     [Test]
     public async Task NoTimeProvider_UsesTheSystemClock()
     {
-        // A long format for a modern bearer reads the same in every year, so the year boundary cannot flake it.
+        // Pins that the setups resolve, and write against the system clock, with no TimeProvider registered. A long
+        // format for a modern bearer reads the same in every year, so the year boundary cannot flake it.
         const PnrFormat format = PnrFormat.LongFormatWithSeparator;
         var bearer = PersonalId.Parse(OfficialNumbers.Modern.Long);
 
@@ -82,7 +88,7 @@ public sealed class FormatAwareConverterTests
     {
         JsonSurface.Http => HttpSerializer,
         JsonSurface.Mvc => MvcSerializer,
-        _ => throw new ArgumentOutOfRangeException(nameof(surface), surface, null)
+        _ => throw new UnreachableException($"Unknown surface {surface}.")
     };
 
     // Writes a centenarian personnummer and samordningsnummer, whose separator the clock decides, and a sole trader,
@@ -104,8 +110,7 @@ public sealed class FormatAwareConverterTests
     private static async Task AssertWritesAndReadsBack<T>(T id, JsonSerializerOptions options, string expected)
     {
         await JsonFormats.AssertWrites(id, options, expected).ConfigureAwait(false);
-        var read = JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(id, options), options);
-        await UnprintedAssert.AreEqual(read, id).ConfigureAwait(false);
+        await JsonFormats.AssertRoundTrips(id, options, options).ConfigureAwait(false);
     }
 
     /// <summary>

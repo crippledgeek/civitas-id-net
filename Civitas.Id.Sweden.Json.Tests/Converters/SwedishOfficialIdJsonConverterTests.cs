@@ -111,7 +111,7 @@ public class SwedishOfficialIdJsonConverterTests
         {
             var options = OptionsFor(format, ConverterTesting.WrittenClock);
 
-            await ConverterTesting.AssertRoundTrips<SwedishOfficialId>(PersonId(kind, age), options, options)
+            await JsonFormats.AssertRoundTrips<SwedishOfficialId>(PersonId(kind, age), options, options)
                 .ConfigureAwait(false);
         }
 

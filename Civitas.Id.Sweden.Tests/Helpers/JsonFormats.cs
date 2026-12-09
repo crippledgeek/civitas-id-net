@@ -5,7 +5,7 @@ namespace Civitas.Id.Sweden.Tests.Helpers;
 
 /// <summary>
 ///     What the Json and AspNetCore test projects share about JSON: the formats it accepts and rejects, through each
-///     registration overload, and the check of what a value is written as.
+///     registration overload, and the checks of what a value is written as and what it reads back as.
 /// </summary>
 internal static class JsonFormats
 {
@@ -49,6 +49,16 @@ internal static class JsonFormats
     public static async Task AssertWrites<T>(T id, JsonSerializerOptions options, string expected)
     {
         await UnprintedAssert.AreEqual(Written(id, options), expected).ConfigureAwait(false);
+    }
+
+    /// <summary>Serializes <paramref name="id" /> and reads the text back with <paramref name="read" />.</summary>
+    public static T? RoundTrip<T>(T id, JsonSerializerOptions write, JsonSerializerOptions read) =>
+        JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(id, write), read);
+
+    /// <summary>Fails unless <paramref name="id" /> written with <paramref name="write" /> reads back equal.</summary>
+    public static async Task AssertRoundTrips<T>(T id, JsonSerializerOptions write, JsonSerializerOptions read)
+    {
+        await UnprintedAssert.AreEqual(RoundTrip(id, write, read), id).ConfigureAwait(false);
     }
 
     private static IEnumerable<(RegistrationOverload Overload, PnrFormat Format)> ThroughEachOverload(
