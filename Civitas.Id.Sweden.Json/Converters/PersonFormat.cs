@@ -15,9 +15,9 @@ internal readonly record struct PersonFormat(PnrFormat Format, TimeProvider Cloc
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="format"/> is not supported.</exception>
     public static PersonFormat For(PnrFormat format, TimeProvider? clock)
     {
-        return CivitasIdSwedenJsonConverters.IsSupported(format)
-            ? new PersonFormat(format, clock ?? TimeProvider.System)
-            : throw CivitasIdSwedenJsonConverters.Reject(format);
+        return CivitasIdSwedenJsonConverters.RejectionReason(format) is { } reason
+            ? throw CivitasIdSwedenJsonConverters.Reject(format, reason)
+            : new PersonFormat(format, clock ?? TimeProvider.System);
     }
 
     /// <summary>The JSON text of <paramref name="id"/> in this format.</summary>

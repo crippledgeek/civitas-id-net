@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using Civitas.Id.Sweden.Format;
-using Civitas.Id.Sweden.Json.Converters;
 using Civitas.Id.Sweden.Json.Extensions;
 using Civitas.Id.Sweden.Json.Options;
 using Microsoft.Extensions.Configuration;
@@ -60,9 +59,7 @@ public class CivitasIdSwedenJsonServiceCollectionExtensionsTests
             var exception = await Assert
                 .That(() => Resolve(overload, format))
                 .Throws<OptionsValidationException>();
-            await Assert.That(exception!.Message).Contains("PersonnummerFormat ");
-            await Assert.That(exception.Message).Contains(format.ToString());
-            await Assert.That(exception.Message).Contains(CivitasIdSwedenJsonConverters.Rejection(format));
+            await Assert.That(exception!.Message).Contains($"PersonnummerFormat {format}: {JsonFormats.ReasonFor(format)}");
         }
 
         // Resolves the options registered through one overload; resolving runs every validation rule. Configuration

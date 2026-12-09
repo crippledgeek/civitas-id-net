@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Civitas.Id.Sweden.Format;
+using Civitas.Id.Sweden.Json.Converters;
 
 namespace Civitas.Id.Sweden.Tests.Helpers;
 
@@ -25,6 +26,11 @@ internal static class JsonFormats
         PnrFormat.ShortFormatWithStandardSeparator,
         (PnrFormat)99
     ];
+
+    /// <summary>The reason JSON gives for rejecting <paramref name="format" />, which must be rejected.</summary>
+    public static string ReasonFor(PnrFormat format) =>
+        CivitasIdSwedenJsonConverters.RejectionReason(format)
+        ?? throw new ArgumentOutOfRangeException(nameof(format), format, "JSON accepts this format.");
 
     /// <summary>Every accepted format paired with every item of <paramref name="items" />.</summary>
     public static IEnumerable<(PnrFormat Format, T Item)> AcceptedFormatsWith<T>(IEnumerable<T> items) =>

@@ -12,9 +12,9 @@ public sealed class CivitasIdSwedenAspNetCoreOptions
     /// <summary>
     /// The format used when serializing Swedish ID numbers to JSON.
     /// Defaults to <see cref="PnrFormat.LongFormat"/>.
-    /// Registration fails at startup for a format <see cref="CivitasIdSwedenJsonConverters.IsSupported"/> rejects:
-    /// <see cref="PnrFormat.ShortFormat"/>, <see cref="PnrFormat.ShortFormatWithStandardSeparator"/> or an undefined
-    /// value. For a separator format, a <see cref="TimeProvider"/> registered in DI decides the year the separator is
+    /// Registration fails at startup for a format JSON cannot write, with a message naming the format and the reason
+    /// <see cref="CivitasIdSwedenJsonConverters.RejectionReason"/> gives.
+    /// For a separator format, a <see cref="TimeProvider"/> registered in DI decides the year the separator is
     /// read against; without one, the system clock in Stockholm civil time does.
     /// </summary>
     [EnumDataType(typeof(PnrFormat))]

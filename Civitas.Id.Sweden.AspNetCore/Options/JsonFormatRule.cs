@@ -4,12 +4,14 @@ using Microsoft.Extensions.Options;
 namespace Civitas.Id.Sweden.AspNetCore.Options;
 
 /// <summary>
-/// Fails <see cref="CivitasIdSwedenAspNetCoreOptions"/> whose <see cref="CivitasIdSwedenAspNetCoreOptions.JsonFormat"/>
-/// <see cref="CivitasIdSwedenJsonConverters.IsSupported"/> rejects, naming the format. A rule of its own rather than
-/// <c>OptionsBuilder.Validate</c>, whose failure message is fixed and so cannot name the format. Its message is the
-/// only one a user sees for a rejected format: the bridge that copies this format into the Json package's
-/// <c>PersonnummerFormat</c> reads these options first, so the failure stops it before the Json package's own rule,
-/// which carries the reason, can run.
+/// Fails <see cref="CivitasIdSwedenAspNetCoreOptions"/> whose
+/// <see cref="CivitasIdSwedenAspNetCoreOptions.JsonFormat"/> JSON cannot write, with the message <c>"JsonFormat
+/// {format}: {reason}"</c>, the reason being <see cref="CivitasIdSwedenJsonConverters.RejectionReason"/>. Plumbing
+/// only: which formats are rejected, and why, is the Json package's. A class of its own because
+/// <c>OptionsBuilder.Validate</c> and <c>ValidateOptions&lt;T&gt;</c> take a fixed failure message. Its message is
+/// the one a user sees for a rejected format: the bridge that copies this format into the Json package's
+/// <c>PersonnummerFormat</c> reads these options first, so this failure stops it before the Json package's rule
+/// runs.
 /// </summary>
 /// <param name="optionsName">The name of the options instance the rule applies to.</param>
 internal sealed class JsonFormatRule(string optionsName) : IValidateOptions<CivitasIdSwedenAspNetCoreOptions>
@@ -22,9 +24,8 @@ internal sealed class JsonFormatRule(string optionsName) : IValidateOptions<Civi
             return ValidateOptionsResult.Skip;
 
         var format = options.JsonFormat;
-        return CivitasIdSwedenJsonConverters.IsSupported(format)
-            ? ValidateOptionsResult.Success
-            : ValidateOptionsResult.Fail(
-                $"JsonFormat {format} is not a format JSON can write; see CivitasIdSwedenJsonConverters.IsSupported.");
+        return CivitasIdSwedenJsonConverters.RejectionReason(format) is { } reason
+            ? ValidateOptionsResult.Fail($"{nameof(CivitasIdSwedenAspNetCoreOptions.JsonFormat)} {format}: {reason}")
+            : ValidateOptionsResult.Success;
     }
 }

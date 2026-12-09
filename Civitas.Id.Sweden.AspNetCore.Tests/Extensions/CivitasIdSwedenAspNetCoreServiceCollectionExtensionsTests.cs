@@ -128,8 +128,7 @@ public class CivitasIdSwedenAspNetCoreServiceCollectionExtensionsTests
             var exception = await Assert
                 .That(() => Resolve(overload, format, DefaultBaseUri))
                 .Throws<OptionsValidationException>();
-            await Assert.That(exception!.Message).Contains("JsonFormat ");
-            await Assert.That(exception.Message).Contains(format.ToString());
+            await Assert.That(exception!.Message).Contains($"JsonFormat {format}: {JsonFormats.ReasonFor(format)}");
         }
 
         [Test]
@@ -178,8 +177,7 @@ public class CivitasIdSwedenAspNetCoreServiceCollectionExtensionsTests
             foreach (var inner in exception.InnerExceptions)
             {
                 await Assert.That(inner).IsTypeOf<OptionsValidationException>();
-                await Assert.That(inner.Message).Contains("JsonFormat ");
-                await Assert.That(inner.Message).Contains(format.ToString());
+                await Assert.That(inner.Message).Contains($"JsonFormat {format}: {JsonFormats.ReasonFor(format)}");
             }
         }
 

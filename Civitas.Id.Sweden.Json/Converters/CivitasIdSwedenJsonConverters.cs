@@ -41,15 +41,30 @@ public static class CivitasIdSwedenJsonConverters
         PnrFormat.ShortFormatWithSeparator
     ]);
 
-    private static readonly Func<PnrFormat, bool> SupportRule = Supported.Contains;
-
     /// <summary>The name of the parameter that carries the format, as reported by a rejection.</summary>
     internal const string FormatParameterName = "format";
 
     /// <summary>Whether JSON can write <paramref name="format"/> with the century or a separator that marks it.</summary>
     /// <param name="format">The format to test.</param>
     /// <returns><see langword="true"/> for the four accepted formats only.</returns>
-    public static bool IsSupported(PnrFormat format) => SupportRule(format);
+    public static bool IsSupported(PnrFormat format) => RejectionReason(format) is null;
+
+    /// <summary>
+    /// Why JSON cannot write <paramref name="format"/>, or <see langword="null"/> when it can. The one source of
+    /// which formats JSON writes and why the others are rejected: <see cref="IsSupported"/>, the converters'
+    /// constructors, <see cref="Add"/> and registration all report it.
+    /// </summary>
+    /// <param name="format">The format to test.</param>
+    /// <returns>
+    /// <see langword="null"/> for the four accepted formats; for <see cref="PnrFormat.ShortFormat"/> and
+    /// <see cref="PnrFormat.ShortFormatWithStandardSeparator"/>, that the century is lost; for an undefined value,
+    /// that it is not defined.
+    /// </returns>
+    [Pure]
+    public static string? RejectionReason(PnrFormat format) =>
+        Supported.Contains(format) ? null
+        : Enum.IsDefined(format) ? CenturyReason
+        : UndefinedReason;
 
     /// <summary>
     /// Adds the converters for <see cref="Core.PersonalId"/>, <see cref="Core.CoordinationId"/>,
@@ -77,14 +92,7 @@ public static class CivitasIdSwedenJsonConverters
         converters.Add(new SwedishOfficialIdJsonConverter(person));
     }
 
-    /// <summary>The rejection for an unsupported <paramref name="format"/>, with the reason.</summary>
-    internal static ArgumentOutOfRangeException Reject(PnrFormat format) =>
-        new(FormatParameterName, format, Rejection(format));
-
-    /// <summary>Why JSON cannot write the unsupported <paramref name="format"/>: the one wording of a rejection.</summary>
-    internal static string Rejection(PnrFormat format)
-    {
-        var reason = Enum.IsDefined(format) ? CenturyReason : UndefinedReason;
-        return $"JSON cannot write {format}: {reason}.";
-    }
+    /// <summary>The rejection for <paramref name="format"/>, which JSON cannot write for <paramref name="reason"/>.</summary>
+    internal static ArgumentOutOfRangeException Reject(PnrFormat format, string reason) =>
+        new(FormatParameterName, format, $"JSON cannot write {format}: {reason}.");
 }

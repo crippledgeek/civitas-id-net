@@ -12,9 +12,8 @@ public sealed class CivitasIdSwedenJsonOptions
     /// <summary>
     /// The format used when serializing personnummer / samordningsnummer.
     /// Defaults to <see cref="PnrFormat.LongFormat"/>.
-    /// Registration fails at startup for a format <see cref="CivitasIdSwedenJsonConverters.IsSupported"/> rejects:
-    /// <see cref="PnrFormat.ShortFormat"/>, <see cref="PnrFormat.ShortFormatWithStandardSeparator"/> or an undefined
-    /// value.
+    /// Registration fails at startup for a format JSON cannot write, with a message naming the format and the reason
+    /// <see cref="CivitasIdSwedenJsonConverters.RejectionReason"/> gives.
     /// </summary>
     [EnumDataType(typeof(PnrFormat))]
     public PnrFormat PersonnummerFormat { get; set; } = PnrFormat.LongFormat;

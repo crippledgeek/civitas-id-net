@@ -24,6 +24,33 @@ public class CivitasIdSwedenJsonConvertersTests
         }
     }
 
+    public class RejectionReason
+    {
+        [Test]
+        [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.AcceptedFormats))]
+        public async Task RejectionReason_IsNullForAnAcceptedFormat(PnrFormat format)
+        {
+            await Assert.That(CivitasIdSwedenJsonConverters.RejectionReason(format)).IsNull();
+        }
+
+        [Test]
+        [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.RejectedFormats))]
+        public async Task RejectionReason_IsGivenForARejectedFormat(PnrFormat format)
+        {
+            await Assert.That(CivitasIdSwedenJsonConverters.RejectionReason(format)).IsNotNull();
+        }
+
+        [Test]
+        public async Task RejectionReason_DiffersBetweenADroppedCenturyAndAnUndefinedValue()
+        {
+            var rejected = JsonFormats.RejectedFormats().ToLookup(static format => Enum.IsDefined(format), JsonFormats.ReasonFor);
+
+            await Assert.That(rejected[true]).IsNotEmpty();
+            await Assert.That(rejected[false]).IsNotEmpty();
+            await Assert.That(rejected[true].Intersect(rejected[false], StringComparer.Ordinal)).IsEmpty();
+        }
+    }
+
     public class Add
     {
         [Test]
