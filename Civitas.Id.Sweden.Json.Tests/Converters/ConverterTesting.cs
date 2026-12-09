@@ -27,6 +27,24 @@ public enum BearerAge
     Modern
 }
 
+/// <summary>
+///     Which century a short form's two-digit year resolves to in <see cref="ConverterTesting.WrittenClock" />'s year:
+///     public, because test methods take it.
+/// </summary>
+public enum Era
+{
+    /// <summary>Born in 2000: the two-digit year lies at or below the clock's, so it resolves to the 2000s.</summary>
+    ThisCentury,
+
+    /// <summary>Born in 1981: the two-digit year lies above the clock's, so it resolves to the 1900s.</summary>
+    NineteenHundreds
+}
+
+/// <summary>A short form with no separator and the person it is the number of.</summary>
+/// <param name="Digits">The ten digits, raw parser input.</param>
+/// <param name="Bearer">The person the digits read back as.</param>
+internal sealed record ShortDigits(string Digits, PhysicalPersonId Bearer);
+
 /// <summary>Which kind of number a person bears: public, because test methods take it.</summary>
 public enum NumberKind
 {
@@ -72,12 +90,29 @@ internal static class ConverterTesting
     ///     A person of <paramref name="kind" /> born in the 1900s and under 100 in <see cref="WrittenClock" />'s year: a
     ///     short form whose two-digit year lies after that year's, so it reads back in the previous century.
     /// </summary>
-    public static PhysicalPersonId BornInTheNineteenHundreds(NumberKind kind) => kind switch
+    public static PhysicalPersonId BornInTheNineteenHundreds(NumberKind kind) =>
+        ShortDigitsOf(kind, Era.NineteenHundreds).Bearer;
+
+    /// <summary>
+    ///     The short form of a person of <paramref name="kind" /> born in <paramref name="era" />, sliced from the pinned
+    ///     file wherever one holds the number.
+    /// </summary>
+    public static ShortDigits ShortDigitsOf(NumberKind kind, Era era) => (kind, era) switch
     {
-        NumberKind.Personnummer => GeneratedNumbers.Person(GeneratedNumbers.TwentiethCentury),
-        NumberKind.Samordningsnummer => CoordinationId.Parse(OfficialNumbers.TwentiethCenturySamordningsnummer.Long),
-        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null)
+        (_, Era.ThisCentury) => FromFile(Person(kind, BearerAge.Modern)),
+        (NumberKind.Samordningsnummer, Era.NineteenHundreds) =>
+            FromFile(OfficialNumbers.TwentiethCenturySamordningsnummer),
+        (NumberKind.Personnummer, Era.NineteenHundreds) =>
+            Formatted(GeneratedNumbers.Person(GeneratedNumbers.TwentiethCentury)),
+        _ => throw new ArgumentOutOfRangeException(Enum.IsDefined(kind) ? nameof(era) : nameof(kind), (kind, era), null)
     };
+
+    private static ShortDigits FromFile(OfficialNumber number) =>
+        new(number.Short, (PhysicalPersonId)SwedishOfficialId.ParseAny(number.Long));
+
+    // No pinned set holds a personnummer born 1926-1999, so a generated bearer's digits come from Format.
+    private static ShortDigits Formatted(PhysicalPersonId bearer) =>
+        new(bearer.Format(PnrFormat.ShortFormat, WrittenClock), bearer);
 
     /// <summary><paramref name="number" /> written in <paramref name="form" />.</summary>
     public static string Written(OfficialNumber number, WrittenForm form) =>
@@ -122,16 +157,17 @@ internal static class ConverterTesting
     }
 
     /// <summary>
-    ///     Fails unless <paramref name="digits" />, a short form with no separator, reads back as
-    ///     <paramref name="bearer" /> in <see cref="WrittenClock" />'s year: a form JSON reads but never writes.
+    ///     Fails unless <paramref name="sample" />'s digits, a short form with no separator, read back as a
+    ///     <typeparamref name="T" /> equal to its bearer in <see cref="WrittenClock" />'s year: a form JSON reads but never
+    ///     writes.
     /// </summary>
     public static async Task AssertReadsShortFormatDigits<T>(
-        string digits, T bearer, Func<PnrFormat, TimeProvider, JsonSerializerOptions> optionsFor)
-        where T : PhysicalPersonId
+        ShortDigits sample, Func<PnrFormat, TimeProvider, JsonSerializerOptions> optionsFor)
+        where T : SwedishOfficialId
     {
-        var json = JsonSerializer.Serialize(digits);
-        var read = JsonSerializer.Deserialize<T>(json, optionsFor(PnrFormat.LongFormat, WrittenClock));
-        await UnprintedAssert.AreEqual(read, bearer).ConfigureAwait(false);
+        var json = JsonSerializer.Serialize(sample.Digits);
+        SwedishOfficialId? read = JsonSerializer.Deserialize<T>(json, optionsFor(PnrFormat.LongFormat, WrittenClock));
+        await UnprintedAssert.AreEqual(read, sample.Bearer).ConfigureAwait(false);
     }
 
     /// <summary>A bearer and the options a test file builds for a format and a clock.</summary>

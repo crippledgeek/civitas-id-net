@@ -45,6 +45,15 @@ public class SwedishOfficialIdJsonConverterTests
         }
 
         [Test]
+        [MatrixDataSource]
+        public async Task ParsesShortFormatDigits(NumberKind kind, Era era)
+        {
+            await ConverterTesting.AssertReadsShortFormatDigits<SwedishOfficialId>(
+                ConverterTesting.ShortDigitsOf(kind, era), OptionsFor)
+                .ConfigureAwait(false);
+        }
+
+        [Test]
         public async Task ThrowsJsonException_OnNull()
         {
             await ConverterTesting.AssertNullRejected<SwedishOfficialId>(Opts).ConfigureAwait(false);

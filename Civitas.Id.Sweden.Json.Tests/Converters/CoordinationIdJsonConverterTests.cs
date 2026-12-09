@@ -47,10 +47,11 @@ public class CoordinationIdJsonConverterTests
         }
 
         [Test]
-        public async Task ParsesShortFormatDigits_OfTheNineteenHundreds()
+        [MatrixDataSource]
+        public async Task ParsesShortFormatDigits(Era era)
         {
-            await ConverterTesting.AssertReadsShortFormatDigits(
-                OfficialNumbers.TwentiethCenturySamordningsnummer.Short, NineteenHundreds, OptionsFor)
+            await ConverterTesting.AssertReadsShortFormatDigits<CoordinationId>(
+                ConverterTesting.ShortDigitsOf(NumberKind.Samordningsnummer, era), OptionsFor)
                 .ConfigureAwait(false);
         }
 

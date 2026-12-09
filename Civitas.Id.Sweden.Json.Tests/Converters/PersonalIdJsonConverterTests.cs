@@ -48,21 +48,12 @@ public class PersonalIdJsonConverterTests
         }
 
         [Test]
-        public async Task ParsesShortFormatDigits_OfThisCentury()
+        [MatrixDataSource]
+        public async Task ParsesShortFormatDigits(Era era)
         {
-            var modern = ConverterTesting.Person(NumberKind.Personnummer, BearerAge.Modern);
-
-            await ConverterTesting.AssertReadsShortFormatDigits(modern.Short, PersonalId.Parse(modern.Long), OptionsFor)
+            await ConverterTesting.AssertReadsShortFormatDigits<PersonalId>(
+                ConverterTesting.ShortDigitsOf(NumberKind.Personnummer, era), OptionsFor)
                 .ConfigureAwait(false);
-        }
-
-        [Test]
-        public async Task ParsesShortFormatDigits_OfTheNineteenHundreds()
-        {
-            // No pinned set holds a personnummer born 1926-1999, so the generated bearer's digits come from Format.
-            var digits = NineteenHundreds.Format(PnrFormat.ShortFormat, ConverterTesting.WrittenClock);
-
-            await ConverterTesting.AssertReadsShortFormatDigits(digits, NineteenHundreds, OptionsFor).ConfigureAwait(false);
         }
 
         [Test]
