@@ -70,9 +70,10 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   `ShortFormatWithSeparator`, to 12 with `LongFormat` and to 13 with `LongFormatWithSeparator`, so a column or
   check sized for 10 must change. (#98)
 - **Civitas.Id.Sweden.Json**, **Civitas.Id.Sweden.AspNetCore**: `CivitasIdSwedenJsonOptions.PersonnummerFormat` and
-  `CivitasIdSwedenAspNetCoreOptions.JsonFormat` no longer carry `[EnumDataType]`. An undefined value is now reported
-  once, with the message that names the format and the reason `CivitasIdSwedenJsonConverters.RejectionReason`
-  gives. Code that reads the attribute from these properties finds none.
+  `CivitasIdSwedenAspNetCoreOptions.JsonFormat` no longer carry `[EnumDataType]`. An undefined value now fails with
+  one validation failure per options type instead of two, with the message that names the format and the reason
+  `CivitasIdSwedenJsonConverters.RejectionReason` gives. Code that reads the attribute from these properties finds
+  none.
   `Civitas.Id.Sweden.Json` no longer depends on `Microsoft.Extensions.Options.DataAnnotations`. (#96)
 
 ### Added

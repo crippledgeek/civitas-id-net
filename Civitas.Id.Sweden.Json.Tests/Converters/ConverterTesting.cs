@@ -146,7 +146,7 @@ internal static class ConverterTesting
     public static async Task AssertRejected(Action construct, PnrFormat format)
     {
         var ex = await Assert.That(construct).Throws<ArgumentOutOfRangeException>();
-        await Assert.That(ex!.ParamName).IsEqualTo("format");
+        await Assert.That(ex!.ParamName).IsEqualTo(CivitasIdSwedenJsonConverters.FormatParameterName);
         await Assert.That(ex.Message).Contains(format.ToString());
         await Assert.That(ex.Message).Contains(JsonFormats.ReasonFor(format));
     }
