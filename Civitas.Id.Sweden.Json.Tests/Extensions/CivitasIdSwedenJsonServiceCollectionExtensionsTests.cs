@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Civitas.Id.Sweden.Format;
+using Civitas.Id.Sweden.Json.Converters;
 using Civitas.Id.Sweden.Json.Extensions;
 using Civitas.Id.Sweden.Json.Options;
 using Microsoft.Extensions.Configuration;
@@ -45,26 +46,27 @@ public class CivitasIdSwedenJsonServiceCollectionExtensionsTests
     public class OptionsValidation
     {
         [Test]
-        [MatrixDataSource]
-        public async Task Accepts_FormatsJsonCanWrite(
-            [Matrix] RegistrationOverload overload,
-            [Matrix(PnrFormat.LongFormat, PnrFormat.ShortFormat)] PnrFormat format)
+        [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.AcceptedThroughEachOverload))]
+        public async Task Accepts_Format(RegistrationOverload overload, PnrFormat format)
         {
             var opts = Resolve(overload, format);
             await Assert.That(opts.PersonnummerFormat).IsEqualTo(format);
         }
 
         [Test]
-        [MatrixDataSource]
-        public async Task Rejects_ShortFormatWithSeparator([Matrix] RegistrationOverload overload)
+        [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.RejectedThroughEachOverload))]
+        public async Task Rejects_Format(RegistrationOverload overload, PnrFormat format)
         {
             var exception = await Assert
-                .That(() => Resolve(overload, PnrFormat.ShortFormatWithSeparator))
+                .That(() => Resolve(overload, format))
                 .Throws<OptionsValidationException>();
-            await Assert.That(exception!.Message).Contains("PersonnummerFormat must be LongFormat or ShortFormat.");
+            await Assert.That(exception!.Message).Contains("PersonnummerFormat ");
+            await Assert.That(exception.Message).Contains(format.ToString());
+            await Assert.That(exception.Message).Contains(CivitasIdSwedenJsonConverters.Rejection(format));
         }
 
-        // Resolves the options registered through one overload; resolving runs every validation rule.
+        // Resolves the options registered through one overload; resolving runs every validation rule. Configuration
+        // binds the format's string form: its name, or its number when it has none.
         private static CivitasIdSwedenJsonOptions Resolve(RegistrationOverload overload, PnrFormat format)
         {
             var services = new ServiceCollection();

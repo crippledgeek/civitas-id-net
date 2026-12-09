@@ -50,30 +50,9 @@ internal static class ConverterTesting
     /// <summary>The formats' clock: the middle of <see cref="WrittenYear" />.</summary>
     public static readonly TimeProvider WrittenClock = MidYear.ClockIn(WrittenYear);
 
-    /// <summary>The four formats JSON accepts.</summary>
-    public static IEnumerable<PnrFormat> AcceptedFormats() =>
-    [
-        PnrFormat.LongFormat,
-        PnrFormat.LongFormatWithSeparator,
-        PnrFormat.LongFormatWithStandardSeparator,
-        PnrFormat.ShortFormatWithSeparator
-    ];
-
-    /// <summary>Every accepted format paired with every item of <paramref name="items" />.</summary>
-    public static IEnumerable<(PnrFormat Format, T Item)> AcceptedFormatsWith<T>(IEnumerable<T> items) =>
-        AcceptedFormats().SelectMany(_ => items, (format, item) => (format, item));
-
-    /// <summary>The two short forms and an undefined value, which JSON rejects.</summary>
-    public static IEnumerable<PnrFormat> RejectedFormats() =>
-    [
-        PnrFormat.ShortFormat,
-        PnrFormat.ShortFormatWithStandardSeparator,
-        (PnrFormat)99
-    ];
-
     /// <summary>Every accepted format paired with every bearer age.</summary>
     public static IEnumerable<(PnrFormat Format, BearerAge Age)> FormatsAndAges() =>
-        AcceptedFormatsWith(Enum.GetValues<BearerAge>());
+        JsonFormats.AcceptedFormatsWith(Enum.GetValues<BearerAge>());
 
     /// <summary>Every kind of number paired with every bearer age.</summary>
     public static IEnumerable<(NumberKind Kind, BearerAge Age)> KindsAndAges() =>
@@ -118,14 +97,6 @@ internal static class ConverterTesting
     /// <summary>Serializes <paramref name="id" /> and reads the text back with <paramref name="read" />.</summary>
     public static T? RoundTrip<T>(T id, JsonSerializerOptions write, JsonSerializerOptions read) =>
         JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(id, write), read);
-
-    /// <summary>Fails unless <paramref name="id" /> serializes to the string <paramref name="expected" />.</summary>
-    public static async Task AssertWrites<T>(T id, JsonSerializerOptions options, string expected)
-    {
-        // A "+" is written as +, which is the same JSON string once read.
-        var written = JsonSerializer.Deserialize<string>(JsonSerializer.Serialize(id, options));
-        await UnprintedAssert.AreEqual(written, expected).ConfigureAwait(false);
-    }
 
     /// <summary>Fails unless <paramref name="id" /> written with <paramref name="write" /> reads back equal.</summary>
     public static async Task AssertRoundTrips<T>(T id, JsonSerializerOptions write, JsonSerializerOptions read)
@@ -206,7 +177,7 @@ internal static class ConverterTesting
         var expected = centenary.Bearer.Format(
             PnrFormat.ShortFormatWithSeparator, MidYear.DateIn(YearBeforeCentenary(centenary.Bearer)));
 
-        await AssertWrites(centenary.Bearer, written, expected).ConfigureAwait(false);
+        await JsonFormats.AssertWrites(centenary.Bearer, written, expected).ConfigureAwait(false);
 
         var read = RoundTrip(centenary.Bearer, written, centenary.After(PnrFormat.ShortFormatWithSeparator));
         await Assert.That(EqualityComparer<T>.Default.Equals(read, centenary.Bearer)).IsFalse();

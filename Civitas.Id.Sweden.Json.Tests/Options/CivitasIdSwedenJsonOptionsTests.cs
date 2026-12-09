@@ -17,21 +17,15 @@ public class CivitasIdSwedenJsonOptionsTests
 
     public class Validator
     {
+        // The attribute validator checks only that the format is defined; which formats JSON can write is the
+        // registration's rule, tested through AddCivitasIdSwedenJson.
         [Test]
-        public async Task Accepts_LongFormat()
+        [MatrixDataSource]
+        public async Task Accepts_EveryDefinedFormat([Matrix] PnrFormat format)
         {
             var v = new ValidateCivitasIdSwedenJsonOptions();
             var result = v.Validate(name: null,
-                options: new CivitasIdSwedenJsonOptions { PersonnummerFormat = PnrFormat.LongFormat });
-            await Assert.That(result.Succeeded).IsTrue();
-        }
-
-        [Test]
-        public async Task Accepts_ShortFormat()
-        {
-            var v = new ValidateCivitasIdSwedenJsonOptions();
-            var result = v.Validate(name: null,
-                options: new CivitasIdSwedenJsonOptions { PersonnummerFormat = PnrFormat.ShortFormat });
+                options: new CivitasIdSwedenJsonOptions { PersonnummerFormat = format });
             await Assert.That(result.Succeeded).IsTrue();
         }
 

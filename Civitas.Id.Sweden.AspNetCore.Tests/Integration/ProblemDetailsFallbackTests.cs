@@ -167,10 +167,11 @@ public class ProblemDetailsFallbackTests
         var response = await ThrowAsync(accept, services =>
         {
             Customize(c => c.ProblemDetails.Extensions[AppKey] = id)(services);
-            services.Configure<CivitasIdSwedenAspNetCoreOptions>(static o => o.JsonFormat = PnrFormat.ShortFormat);
+            services.Configure<CivitasIdSwedenAspNetCoreOptions>(static o => o.JsonFormat = PnrFormat.LongFormatWithSeparator);
         });
 
-        await Assert.That(response.Json[AppKey]?.GetValue<string>()).IsEqualTo(id.ShortFormat());
+        await UnprintedAssert.AreEqual(
+            response.Json[AppKey]?.GetValue<string>(), OfficialNumbers.Modern.LongWithHyphen).ConfigureAwait(false);
     }
 
     [Test]

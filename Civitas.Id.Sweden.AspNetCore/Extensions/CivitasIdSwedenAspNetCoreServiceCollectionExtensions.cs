@@ -2,7 +2,6 @@ using System.Diagnostics.CodeAnalysis;
 using Civitas.Id.Sweden.AspNetCore.ExceptionHandlers;
 using Civitas.Id.Sweden.AspNetCore.Json;
 using Civitas.Id.Sweden.AspNetCore.Options;
-using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Json.Extensions;
 using Civitas.Id.Sweden.Json.Options;
 using JetBrains.Annotations;
@@ -28,6 +27,15 @@ namespace Civitas.Id.Sweden.AspNetCore.Extensions;
 [PublicAPI]
 public static class CivitasIdSwedenAspNetCoreServiceCollectionExtensions
 {
+    private const string ProblemDetailsTypeBaseUriMessage =
+        "ProblemDetailsTypeBaseUri must be an absolute https or http URI ending with '/' and must not contain user info.";
+
+    private static readonly Func<CivitasIdSwedenAspNetCoreOptions, bool> ProblemDetailsTypeBaseUriRule = static o =>
+        Uri.TryCreate(o.ProblemDetailsTypeBaseUri, UriKind.Absolute, out var uri)
+        && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
+        && string.IsNullOrEmpty(uri.UserInfo)
+        && o.ProblemDetailsTypeBaseUri.EndsWith('/');
+
     /// <summary>
     /// Adds Civitas.Id.Sweden ASP.NET Core integration with default options.
     /// </summary>
@@ -82,15 +90,7 @@ public static class CivitasIdSwedenAspNetCoreServiceCollectionExtensions
 
         services.AddOptions<CivitasIdSwedenAspNetCoreOptions>()
             .Configure(configure)
-            .Validate(static o => o.JsonFormat is PnrFormat.LongFormat or PnrFormat.ShortFormat,
-                "JsonFormat must be LongFormat or ShortFormat.")
-            .Validate(static o =>
-                    Uri.TryCreate(o.ProblemDetailsTypeBaseUri, UriKind.Absolute, out var uri)
-                    && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
-                    && string.IsNullOrEmpty(uri.UserInfo)
-                    && o.ProblemDetailsTypeBaseUri.EndsWith('/'),
-                "ProblemDetailsTypeBaseUri must be an absolute https or http URI ending with '/' and must not contain user info.")
-            .ValidateOnStart();
+            .WithRules();
 
         return services;
     }
@@ -133,17 +133,24 @@ public static class CivitasIdSwedenAspNetCoreServiceCollectionExtensions
 
         services.AddOptions<CivitasIdSwedenAspNetCoreOptions>()
             .Bind(section)
-            .Validate(static o => o.JsonFormat is PnrFormat.LongFormat or PnrFormat.ShortFormat,
-                "JsonFormat must be LongFormat or ShortFormat.")
-            .Validate(static o =>
-                    Uri.TryCreate(o.ProblemDetailsTypeBaseUri, UriKind.Absolute, out var uri)
-                    && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
-                    && string.IsNullOrEmpty(uri.UserInfo)
-                    && o.ProblemDetailsTypeBaseUri.EndsWith('/'),
-                "ProblemDetailsTypeBaseUri must be an absolute https or http URI ending with '/' and must not contain user info.")
-            .ValidateOnStart();
+            .WithRules();
 
         return services;
+    }
+
+    /// <summary>
+    /// Applies the rules every registration validates: <see cref="CivitasIdSwedenAspNetCoreOptions.JsonFormat"/> is a
+    /// format JSON can write, and <see cref="CivitasIdSwedenAspNetCoreOptions.ProblemDetailsTypeBaseUri"/> is a base
+    /// URI the <c>type</c> fragments can be appended to. They run at startup.
+    /// </summary>
+    private static OptionsBuilder<CivitasIdSwedenAspNetCoreOptions> WithRules(
+        this OptionsBuilder<CivitasIdSwedenAspNetCoreOptions> builder)
+    {
+        builder.Services.AddSingleton<IValidateOptions<CivitasIdSwedenAspNetCoreOptions>>(
+            new JsonFormatRule(builder.Name));
+        return builder
+            .Validate(ProblemDetailsTypeBaseUriRule, ProblemDetailsTypeBaseUriMessage)
+            .ValidateOnStart();
     }
 
     private static void RegisterInfrastructure(IServiceCollection services)

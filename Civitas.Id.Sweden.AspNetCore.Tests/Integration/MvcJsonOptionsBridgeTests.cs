@@ -80,14 +80,14 @@ public sealed class MvcJsonOptionsBridgeTests
     }
 
     [Test]
-    public async Task ShortFormat_AppliesAcrossBothSurfaces()
+    public async Task ConfiguredFormat_AppliesAcrossBothSurfaces()
     {
         using var host = await new HostBuilder()
             .ConfigureWebHost(web => web
                 .UseTestServer()
                 .ConfigureServices(s =>
                 {
-                    s.AddCivitasIdSwedenAspNetCore(o => o.JsonFormat = PnrFormat.ShortFormat);
+                    s.AddCivitasIdSwedenAspNetCore(o => o.JsonFormat = PnrFormat.LongFormatWithSeparator);
                     s.AddControllers().AddApplicationPart(typeof(MvcJsonOptionsBridgeTests).Assembly);
                 })
                 .Configure(app => app.UseRouting().UseEndpoints(e =>
@@ -98,17 +98,17 @@ public sealed class MvcJsonOptionsBridgeTests
             .StartAsync();
         var client = host.GetTestClient();
 
-        // MVC body deserializes 12-digit input and re-emits ShortFormat (10-digit).
+        // MVC body deserializes 12-digit input and re-emits the configured format, hyphenated.
         var requestBody = $$"""{"id":"{{OfficialNumbers.Modern.Long}}"}""";
         using var content = JsonContent(requestBody);
         var mvcResp = await client.PostAsync(new Uri("/mvc-bridge-test", UriKind.Relative), content);
         mvcResp.EnsureSuccessStatusCode();
         var mvcBody = await mvcResp.Content.ReadAsStringAsync();
-        await Assert.That(mvcBody).IsEqualTo($$"""{"id":"{{OfficialNumbers.Modern.Short}}"}""");
+        await UnprintedAssert.AreEqual(mvcBody, $$"""{"id":"{{OfficialNumbers.Modern.LongWithHyphen}}"}""").ConfigureAwait(false);
 
-        // Minimal API emits same ShortFormat — proves the SAME PnrFormat option drives both surfaces.
+        // Minimal API emits the same format — proves the SAME PnrFormat option drives both surfaces.
         var minimalBody = await client.GetStringAsync(new Uri("/minimal-bridge-test", UriKind.Relative));
-        await Assert.That(minimalBody).IsEqualTo($"\"{OfficialNumbers.Modern.Short}\"");
+        await UnprintedAssert.AreEqual(minimalBody, $"\"{OfficialNumbers.Modern.LongWithHyphen}\"").ConfigureAwait(false);
     }
 
     /// <summary>DTO used by <see cref="MvcBridgeTestController"/> to exercise the [FromBody] formatter path.</summary>

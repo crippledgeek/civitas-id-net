@@ -86,7 +86,7 @@ public class CoordinationIdJsonConverterTests
             var clock = ConverterTesting.WrittenClock;
             var id = CoordinationId.Parse(LongOf(bearer));
 
-            await ConverterTesting.AssertWrites(id, OptionsFor(format, clock), id.Format(format, clock))
+            await JsonFormats.AssertWrites(id, OptionsFor(format, clock), id.Format(format, clock))
                 .ConfigureAwait(false);
         }
 
@@ -128,7 +128,7 @@ public class CoordinationIdJsonConverterTests
     public class Rejections
     {
         [Test]
-        [MethodDataSource(typeof(ConverterTesting), nameof(ConverterTesting.RejectedFormats))]
+        [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.RejectedFormats))]
         public async Task Constructor_RejectsFormat(PnrFormat format)
         {
             await ConverterTesting.AssertRejected(() => _ = new CoordinationIdJsonConverter(format), format)

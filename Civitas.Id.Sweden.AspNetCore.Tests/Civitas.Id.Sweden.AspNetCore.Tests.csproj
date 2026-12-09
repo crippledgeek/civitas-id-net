@@ -11,7 +11,7 @@
     <AnalysisMode>All</AnalysisMode>
     <AnalysisLevel>latest</AnalysisLevel>
     <!-- The fewest tests a run may count: a little below the number the project runs. -->
-    <MinimumExpectedTests>255</MinimumExpectedTests>
+    <MinimumExpectedTests>280</MinimumExpectedTests>
     <!-- CA2007: ConfigureAwait is unnecessary in test code (no synchronization context). -->
     <NoWarn>$(NoWarn);CA1707;CA1515;CA1034;CA1052;CA2007</NoWarn>
     <!-- Required for the AspNetCore OpenAPI XML-comment source generator
@@ -20,7 +20,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <OfficialTestDataSource Include="RegistrationOverload;RepositoryRoot;SoleTrader;SoleTraders;UnprintedAssert" />
+    <OfficialTestDataSource Include="JsonFormats;MidYear;RegistrationOverload;RepositoryRoot;SoleTrader;SoleTraders;UnprintedAssert" />
   </ItemGroup>
 
   <Import Project="..\Civitas.Id.Sweden.Tests\OfficialTestData.props" />
@@ -29,6 +29,7 @@
     <PackageReference Include="TUnit" />
     <PackageReference Include="Verify.TUnit" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <PackageReference Include="TngTech.ArchUnitNET" />
     <PackageReference Include="TngTech.ArchUnitNET.TUnit" />
   </ItemGroup>

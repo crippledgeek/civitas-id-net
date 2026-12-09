@@ -78,10 +78,13 @@ public static class CivitasIdSwedenJsonConverters
     }
 
     /// <summary>The rejection for an unsupported <paramref name="format"/>, with the reason.</summary>
-    internal static ArgumentOutOfRangeException Reject(PnrFormat format)
+    internal static ArgumentOutOfRangeException Reject(PnrFormat format) =>
+        new(FormatParameterName, format, Rejection(format));
+
+    /// <summary>Why JSON cannot write the unsupported <paramref name="format"/>: the one wording of a rejection.</summary>
+    internal static string Rejection(PnrFormat format)
     {
         var reason = Enum.IsDefined(format) ? CenturyReason : UndefinedReason;
-        return new ArgumentOutOfRangeException(
-            FormatParameterName, format, $"JSON cannot write {format}: {reason}.");
+        return $"JSON cannot write {format}: {reason}.";
     }
 }

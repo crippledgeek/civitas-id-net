@@ -2,68 +2,122 @@ using System.Text.Json;
 using Civitas.Id.Sweden.AspNetCore.Extensions;
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Format;
-using Microsoft.AspNetCore.Http.Json;
 using Microsoft.Extensions.Options;
+using HttpJsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
+using MvcJsonOptions = Microsoft.AspNetCore.Mvc.JsonOptions;
 
 namespace Civitas.Id.Sweden.AspNetCore.Tests.Json;
 
 public sealed class FormatAwareConverterTests
 {
-    [Test]
-    public async Task ShortFormat_Option_Produces_ShortFormat_Wire_Output()
+    /// <summary>Which ASP.NET Core JSON options a test serializes with: public, because test methods take it.</summary>
+    public enum JsonSurface
     {
-        var services = new ServiceCollection();
-        services.AddCivitasIdSwedenAspNetCore(o => o.JsonFormat = PnrFormat.ShortFormat);
-        var sp = services.BuildServiceProvider();
-        var opts = sp.GetRequiredService<IOptions<JsonOptions>>().Value;
-        var personalId = PersonalId.Parse(OfficialNumbers.Modern.Long, DateOnly.FromDateTime(DateTime.UtcNow));
-        var json = JsonSerializer.Serialize(personalId, opts.SerializerOptions);
-        await Assert.That(json).IsEqualTo($"\"{OfficialNumbers.Modern.Short}\"");
+        /// <summary><c>Microsoft.AspNetCore.Http.Json.JsonOptions</c>, read by minimal APIs.</summary>
+        Http,
+
+        /// <summary><c>Microsoft.AspNetCore.Mvc.JsonOptions</c>, read by MVC controllers.</summary>
+        Mvc
+    }
+
+    /// <summary>The registered clock: a fixed year, so that no test reads the real clock by accident.</summary>
+    internal static readonly TimeProvider Clock = MidYear.ClockIn(2026);
+
+    internal static readonly Func<IServiceProvider, JsonSerializerOptions> HttpSerializer = static sp =>
+        sp.GetRequiredService<IOptions<HttpJsonOptions>>().Value.SerializerOptions;
+
+    private static readonly Func<IServiceProvider, JsonSerializerOptions> MvcSerializer = static sp =>
+        sp.GetRequiredService<IOptions<MvcJsonOptions>>().Value.JsonSerializerOptions;
+
+    [Test]
+    [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.AcceptedFormats))]
+    public async Task HttpJsonOptions_WriteTheConfiguredFormat(PnrFormat format)
+    {
+        await AssertWritesTheConfiguredFormat(format, SerializerOf(JsonSurface.Http));
     }
 
     [Test]
-    public async Task DefaultConfig_NoJsonFormatSet_Produces_LongFormat()
+    [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.AcceptedFormats))]
+    public async Task MvcJsonOptions_WriteTheConfiguredFormat(PnrFormat format)
     {
-        var services = new ServiceCollection();
-        services.AddCivitasIdSwedenAspNetCore();
-        var sp = services.BuildServiceProvider();
-        var opts = sp.GetRequiredService<IOptions<JsonOptions>>().Value;
-        var personalId = PersonalId.Parse(OfficialNumbers.Modern.Long);
-        var json = JsonSerializer.Serialize(personalId, opts.SerializerOptions);
-        await Assert.That(json).IsEqualTo($"\"{OfficialNumbers.Modern.Long}\"");
+        await AssertWritesTheConfiguredFormat(format, SerializerOf(JsonSurface.Mvc));
     }
 
     [Test]
-    public async Task ShortFormat_Deserializes_12Digit_Input()
+    [MatrixDataSource]
+    public async Task RegisteredTimeProvider_DecidesTheSeparatorYear([Matrix] JsonSurface surface)
     {
-        var services = new ServiceCollection();
-        services.AddCivitasIdSwedenAspNetCore(o => o.JsonFormat = PnrFormat.ShortFormat);
-        var sp = services.BuildServiceProvider();
-        var opts = sp.GetRequiredService<IOptions<JsonOptions>>().Value;
-        var parsed = JsonSerializer.Deserialize<PersonalId>($"\"{OfficialNumbers.Modern.Long}\"", opts.SerializerOptions);
-        await Assert.That(parsed).IsNotNull();
-        await Assert.That(parsed!.LongFormat()).IsEqualTo(OfficialNumbers.Modern.Long);
+        // The bearer turns 100 in 1995, the year the separator becomes "+".
+        const PnrFormat format = PnrFormat.ShortFormatWithSeparator;
+        const int yearBefore = 1994;
+        const int yearTurning100 = 1995;
+        var bearer = PersonalId.Parse(OfficialNumbers.HundredIn1995.Long);
+
+        await using var beforeProvider = Provider(format, MidYear.ClockIn(yearBefore));
+        await using var afterProvider = Provider(format, MidYear.ClockIn(yearTurning100));
+        var serializerOf = SerializerOf(surface);
+        var writtenBefore = JsonFormats.Written(bearer, serializerOf(beforeProvider));
+        var writtenAfter = JsonFormats.Written(bearer, serializerOf(afterProvider));
+
+        await Assert.That(string.Equals(writtenBefore, writtenAfter, StringComparison.Ordinal)).IsFalse();
+        await UnprintedAssert.AreEqual(writtenBefore, bearer.Format(format, MidYear.DateIn(yearBefore)))
+            .ConfigureAwait(false);
+        await UnprintedAssert.AreEqual(writtenAfter, bearer.Format(format, MidYear.DateIn(yearTurning100)))
+            .ConfigureAwait(false);
     }
 
     [Test]
-    public async Task LongFormat_RoundTrip_AllFourTypes()
+    public async Task NoTimeProvider_UsesTheSystemClock()
+    {
+        // A long format for a modern bearer reads the same in every year, so the year boundary cannot flake it.
+        const PnrFormat format = PnrFormat.LongFormatWithSeparator;
+        var bearer = PersonalId.Parse(OfficialNumbers.Modern.Long);
+
+        await using var provider = Provider(format, null);
+
+        await JsonFormats.AssertWrites(bearer, HttpSerializer(provider), bearer.Format(format)).ConfigureAwait(false);
+    }
+
+    private static Func<IServiceProvider, JsonSerializerOptions> SerializerOf(JsonSurface surface) => surface switch
+    {
+        JsonSurface.Http => HttpSerializer,
+        JsonSurface.Mvc => MvcSerializer,
+        _ => throw new ArgumentOutOfRangeException(nameof(surface), surface, null)
+    };
+
+    // Writes a centenarian personnummer and samordningsnummer, whose separator the clock decides, and a sole trader,
+    // whose round-trip string the format does not touch, and reads each back.
+    private static async Task AssertWritesTheConfiguredFormat(
+        PnrFormat format, Func<IServiceProvider, JsonSerializerOptions> serializerOf)
+    {
+        await using var provider = Provider(format, Clock);
+        var options = serializerOf(provider);
+        var personnummer = PersonalId.Parse(OfficialNumbers.Centenarian.Long);
+        var samordningsnummer = CoordinationId.Parse(OfficialNumbers.CentenarianSamordningsnummer.Long);
+        var soleTrader = OrganisationId.Parse(SoleTraders.Number(SoleTrader.CentenarianPersonnummer).Long);
+
+        await AssertWritesAndReadsBack(personnummer, options, personnummer.Format(format, Clock));
+        await AssertWritesAndReadsBack(samordningsnummer, options, samordningsnummer.Format(format, Clock));
+        await AssertWritesAndReadsBack(soleTrader, options, soleTrader.ToRoundTripString());
+    }
+
+    private static async Task AssertWritesAndReadsBack<T>(T id, JsonSerializerOptions options, string expected)
+    {
+        await JsonFormats.AssertWrites(id, options, expected).ConfigureAwait(false);
+        var read = JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(id, options), options);
+        await UnprintedAssert.AreEqual(read, id).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    ///     The services <c>AddCivitasIdSwedenAspNetCore</c> registers for <paramref name="format" />, with
+    ///     <paramref name="clock" /> registered as the <see cref="TimeProvider" /> when it is not null.
+    /// </summary>
+    internal static ServiceProvider Provider(PnrFormat format, TimeProvider? clock)
     {
         var services = new ServiceCollection();
-        services.AddCivitasIdSwedenAspNetCore();
-        var sp = services.BuildServiceProvider();
-        var opts = sp.GetRequiredService<IOptions<JsonOptions>>().Value;
-
-        // A PersonalId, a CoordinationId and an OrganisationId (Aktiebolag).
-        string[] inputs =
-        [
-            OfficialNumbers.Modern.Long, OfficialNumbers.CentenarianSamordningsnummer.Long, LegalPersonNumbers.Aktiebolag.Digits
-        ];
-        foreach (var raw in inputs)
-        {
-            var parsed = SwedishOfficialId.ParseAny(raw);
-            var json = JsonSerializer.Serialize(parsed, parsed.GetType(), opts.SerializerOptions);
-            var back = (SwedishOfficialId)JsonSerializer.Deserialize(json, parsed.GetType(), opts.SerializerOptions)!;
-            await Assert.That(back).IsEqualTo(parsed);
-        }
+        if (clock is not null)
+            services.AddSingleton(clock);
+        services.AddCivitasIdSwedenAspNetCore(o => o.JsonFormat = format);
+        return services.BuildServiceProvider();
     }
 }

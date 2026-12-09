@@ -10,14 +10,14 @@ public class CivitasIdSwedenJsonConvertersTests
     public class IsSupported
     {
         [Test]
-        [MethodDataSource(typeof(ConverterTesting), nameof(ConverterTesting.AcceptedFormats))]
+        [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.AcceptedFormats))]
         public async Task IsSupported_AcceptsTheFourFormats(PnrFormat format)
         {
             await Assert.That(CivitasIdSwedenJsonConverters.IsSupported(format)).IsTrue();
         }
 
         [Test]
-        [MethodDataSource(typeof(ConverterTesting), nameof(ConverterTesting.RejectedFormats))]
+        [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.RejectedFormats))]
         public async Task IsSupported_RejectsShortFormatShortFormatWithStandardSeparatorAndUndefined(PnrFormat format)
         {
             await Assert.That(CivitasIdSwedenJsonConverters.IsSupported(format)).IsFalse();
@@ -44,7 +44,7 @@ public class CivitasIdSwedenJsonConvertersTests
         }
 
         [Test]
-        [MethodDataSource(typeof(ConverterTesting), nameof(ConverterTesting.AcceptedFormats))]
+        [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.AcceptedFormats))]
         public async Task Add_PassesTheFormatAndTheClockToThePersonalIdConverter(PnrFormat format)
         {
             var id = PersonalId.Parse(OfficialNumbers.HundredIn1995.Long);
@@ -53,7 +53,7 @@ public class CivitasIdSwedenJsonConvertersTests
         }
 
         [Test]
-        [MethodDataSource(typeof(ConverterTesting), nameof(ConverterTesting.AcceptedFormats))]
+        [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.AcceptedFormats))]
         public async Task Add_PassesTheFormatAndTheClockToTheCoordinationIdConverter(PnrFormat format)
         {
             var id = CoordinationId.Parse(OfficialNumbers.CentenarianSamordningsnummer.Long);
@@ -62,7 +62,7 @@ public class CivitasIdSwedenJsonConvertersTests
         }
 
         [Test]
-        [MethodDataSource(typeof(ConverterTesting), nameof(ConverterTesting.AcceptedFormats))]
+        [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.AcceptedFormats))]
         public async Task Add_PassesTheFormatAndTheClockToTheSwedishOfficialIdConverter(PnrFormat format)
         {
             PhysicalPersonId person = PersonalId.Parse(OfficialNumbers.HundredIn1995.Long);
@@ -78,12 +78,12 @@ public class CivitasIdSwedenJsonConvertersTests
         {
             var clock = ConverterTesting.ClockBeforeCentenary(bearer);
 
-            await ConverterTesting.AssertWrites(id, ConverterTesting.OptionsFromAdd(format, clock), bearer.Format(format, clock))
+            await JsonFormats.AssertWrites(id, ConverterTesting.OptionsFromAdd(format, clock), bearer.Format(format, clock))
                 .ConfigureAwait(false);
         }
 
         [Test]
-        [MethodDataSource(typeof(ConverterTesting), nameof(ConverterTesting.RejectedFormats))]
+        [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.RejectedFormats))]
         public async Task Add_RejectedFormat_ThrowsAndAddsNothing(PnrFormat format)
         {
             List<JsonConverter> converters = [];

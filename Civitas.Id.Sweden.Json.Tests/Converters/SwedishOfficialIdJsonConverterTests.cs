@@ -88,11 +88,11 @@ public class SwedishOfficialIdJsonConverterTests
     public class WrittenFormats
     {
         public static IEnumerable<(PnrFormat Format, NumberKind Kind, BearerAge Age)> FormatsAndBearers() =>
-            ConverterTesting.AcceptedFormatsWith(ConverterTesting.KindsAndAges())
+            JsonFormats.AcceptedFormatsWith(ConverterTesting.KindsAndAges())
                 .Select(pair => (pair.Format, pair.Item.Kind, pair.Item.Age));
 
         public static IEnumerable<(PnrFormat Format, SoleTrader Item)> FormatsAndSoleTraders() =>
-            ConverterTesting.AcceptedFormatsWith(SoleTraders.All);
+            JsonFormats.AcceptedFormatsWith(SoleTraders.All);
 
         [Test]
         [MethodDataSource(nameof(FormatsAndBearers))]
@@ -101,7 +101,7 @@ public class SwedishOfficialIdJsonConverterTests
             var clock = ConverterTesting.WrittenClock;
             var person = PersonId(kind, age);
 
-            await ConverterTesting.AssertWrites<SwedishOfficialId>(person, OptionsFor(format, clock), person.Format(format, clock))
+            await JsonFormats.AssertWrites<SwedishOfficialId>(person, OptionsFor(format, clock), person.Format(format, clock))
                 .ConfigureAwait(false);
         }
 
@@ -121,18 +121,18 @@ public class SwedishOfficialIdJsonConverterTests
         {
             var id = OrganisationId.Parse(SoleTraders.Number(kind).Long);
 
-            await ConverterTesting.AssertWrites<SwedishOfficialId>(
+            await JsonFormats.AssertWrites<SwedishOfficialId>(
                 id, OptionsFor(format, ConverterTesting.WrittenClock), id.ToRoundTripString())
                 .ConfigureAwait(false);
         }
 
         [Test]
-        [MethodDataSource(typeof(ConverterTesting), nameof(ConverterTesting.AcceptedFormats))]
+        [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.AcceptedFormats))]
         public async Task WritesLegalPersonAsRoundTripString_InEveryFormat(PnrFormat format)
         {
             var id = OrganisationId.Parse(LegalPersonNumbers.Aktiebolag.Digits);
 
-            await ConverterTesting.AssertWrites<SwedishOfficialId>(
+            await JsonFormats.AssertWrites<SwedishOfficialId>(
                 id, OptionsFor(format, ConverterTesting.WrittenClock), id.ToRoundTripString())
                 .ConfigureAwait(false);
         }
@@ -141,7 +141,7 @@ public class SwedishOfficialIdJsonConverterTests
     public class Rejections
     {
         [Test]
-        [MethodDataSource(typeof(ConverterTesting), nameof(ConverterTesting.RejectedFormats))]
+        [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.RejectedFormats))]
         public async Task Constructor_RejectsFormat(PnrFormat format)
         {
             await ConverterTesting.AssertRejected(() => _ = new SwedishOfficialIdJsonConverter(format), format)
