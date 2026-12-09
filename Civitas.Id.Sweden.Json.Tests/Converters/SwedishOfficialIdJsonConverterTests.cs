@@ -62,7 +62,7 @@ public class SwedishOfficialIdJsonConverterTests
         }
 
         [Test]
-        public async Task WritesLongFormat_ForOrganisationId()
+        public async Task WritesTenDigits_ForLegalPerson()
         {
             SwedishOfficialId id = OrganisationId.Parse(LegalPersonNumbers.Aktiebolag.Digits);
             var json = JsonSerializer.Serialize(id, Opts);

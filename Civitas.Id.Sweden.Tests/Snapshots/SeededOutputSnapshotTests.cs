@@ -70,7 +70,7 @@ public sealed class SeededOutputSnapshotTests
     /// <summary>The twelve-digit form where there is one: a sole trader's ten digits drop the century.</summary>
     private static string Canonical(SwedishOfficialId id)
     {
-        return (id as OrganisationId)?.ToPhysicalPersonId()?.LongFormat() ?? id.LongFormat();
+        return id.ToRoundTripString();
     }
 
     private static IEnumerable<Method> PersonMethodsOf(string faker, Func<int, IPersonIdFaker<PhysicalPersonId>> create)

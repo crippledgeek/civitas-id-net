@@ -323,4 +323,39 @@ public class SwedishOfficialIdTests
             await Assert.That(SwedishOfficialId.CountryCode).IsEqualTo("SE");
         }
     }
+
+    public class RoundTripString
+    {
+        [Test]
+        public async Task PersonalId_IsTheTwelveDigitLongFormat()
+        {
+            SwedishOfficialId id = PersonalId.Parse(ValidPersonalId);
+            await Assert.That(id.ToRoundTripString()).IsEqualTo(ValidPersonalId);
+        }
+
+        [Test]
+        public async Task CoordinationId_IsTheTwelveDigitLongFormat()
+        {
+            SwedishOfficialId id = CoordinationId.Parse(ValidCoordinationId);
+            await Assert.That(id.ToRoundTripString()).IsEqualTo(ValidCoordinationId);
+        }
+
+        [Test]
+        [MethodDataSource(typeof(SoleTraders), nameof(SoleTraders.All))]
+        public async Task SoleTraderThroughTheBase_IsTheBearersTwelveDigitNumber(SoleTrader kind)
+        {
+            var number = SoleTraders.Number(kind);
+            SwedishOfficialId id = OrganisationId.Parse(number.Long);
+            await UnprintedAssert.AreEqual(id.ToRoundTripString(), number.Long).ConfigureAwait(false);
+        }
+
+        [Test]
+        [MethodDataSource(typeof(SoleTraders), nameof(SoleTraders.All))]
+        public async Task SoleTrader_ParsesAnyBackToTheSamePerson(SoleTrader kind)
+        {
+            var original = OrganisationId.Parse(SoleTraders.Number(kind).Long);
+            var read = SwedishOfficialId.ParseAny(original.ToRoundTripString());
+            await UnprintedAssert.AreEqual(read, original.ToPhysicalPersonId()).ConfigureAwait(false);
+        }
+    }
 }

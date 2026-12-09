@@ -136,7 +136,7 @@ public class OrganisationIdHandlerTests
         public async Task SetValue_PeOrgNrPrefixedInput_StripsLegalPersonPrefix()
         {
             var p = NewParameter();
-            OrganisationIdHandler.Default.SetValue(p, OrganisationId.Parse("16" + LegalAktiebolag));
+            OrganisationIdHandler.Default.SetValue(p, OrganisationId.Parse(LegalPersonNumbers.Aktiebolag.WithSixteenPrefix));
 
             await Assert.That(p.Value).IsEqualTo(LegalAktiebolag);
         }

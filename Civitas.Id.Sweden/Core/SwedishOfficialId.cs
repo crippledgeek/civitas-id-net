@@ -26,6 +26,23 @@ public abstract record SwedishOfficialId
     /// <summary>Returns the canonical 10-digit string representation.</summary>
     public abstract string ShortFormat();
 
+    /// <summary>
+    ///     Returns the form to store or send and read back: the 12-digit number for a person, which does not
+    ///     depend on the date it is written, and for an <see cref="OrganisationId" /> the form its
+    ///     <see cref="OrganisationId.Parse(string)" /> reads back as an equal value.
+    /// </summary>
+    /// <remarks>
+    ///     Through <see cref="ParseAny(string)" />, a sole trader's (Enskild firma) value reads back as the bearer's
+    ///     <see cref="PersonalId" /> or <see cref="CoordinationId" />: the string cannot say it was an organisation
+    ///     number as well.
+    /// </remarks>
+    /// <returns>The round-trip form.</returns>
+    [Pure]
+    public virtual string ToRoundTripString()
+    {
+        return LongFormat();
+    }
+
     /// <summary>Returns the ID formatted according to <paramref name="format" />.</summary>
     /// <param name="format">The desired output format.</param>
     public abstract string Format(PnrFormat format);

@@ -427,8 +427,6 @@ public class OrganisationIdTests
 
     public class RoundTripString
     {
-        public static IEnumerable<SoleTrader> SoleTraderKinds() => SoleTraders.All;
-
         [Test]
         public async Task LegalPerson_IsTheTenDigitNumber()
         {
@@ -451,7 +449,7 @@ public class OrganisationIdTests
         }
 
         [Test]
-        [MethodDataSource(nameof(SoleTraderKinds))]
+        [MethodDataSource(typeof(SoleTraders), nameof(SoleTraders.All))]
         public async Task SoleTrader_IsTheBearersTwelveDigitNumber(SoleTrader kind)
         {
             var number = SoleTraders.Number(kind);
@@ -460,7 +458,7 @@ public class OrganisationIdTests
         }
 
         [Test]
-        [MethodDataSource(nameof(SoleTraderKinds))]
+        [MethodDataSource(typeof(SoleTraders), nameof(SoleTraders.All))]
         public async Task SoleTrader_FromSeparatedInput_IsTheBearersTwelveDigitNumber(SoleTrader kind)
         {
             var number = SoleTraders.Number(kind);
@@ -469,7 +467,7 @@ public class OrganisationIdTests
         }
 
         [Test]
-        [MethodDataSource(nameof(SoleTraderKinds))]
+        [MethodDataSource(typeof(SoleTraders), nameof(SoleTraders.All))]
         public async Task SoleTrader_ParsesBackToAnEqualValue(SoleTrader kind)
         {
             var original = OrganisationId.Parse(SoleTraders.Number(kind).Long);
@@ -478,7 +476,7 @@ public class OrganisationIdTests
         }
 
         [Test]
-        [MethodDataSource(nameof(SoleTraderKinds))]
+        [MethodDataSource(typeof(SoleTraders), nameof(SoleTraders.All))]
         public async Task SoleTrader_IsThePhysicalPersonIdsLongFormat(SoleTrader kind)
         {
             var id = OrganisationId.Parse(SoleTraders.Number(kind).Long);

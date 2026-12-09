@@ -36,14 +36,20 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   and the `SwedishOfficialId` converters read a centenarian's back as another person, born a century later.
   Legal persons are still written in 10 digits. Through the `SwedishOfficialId` converters a sole trader reads
   back as the bearer's `PersonalId` or `CoordinationId`, since no string can say it was an organisation number
-  as well. (#95)
+  as well. A schema, a check or a column that allows 10 digits only, such as `varchar(10)`, must now allow 12
+  for sole traders. (#95)
+- **Civitas.Id.Sweden**: `OrganisationIdTypeConverter` and `SwedishOfficialIdTypeConverter` now write a sole
+  trader's `OrganisationId` as the bearer's 12-digit number, for the same reason: `OrganisationIdTypeConverter`
+  could not read its 10-digit output back, and `SwedishOfficialIdTypeConverter` read a centenarian's back as
+  another person. (#95)
 - **Civitas.Id.Sweden.Json**: removed `CivitasIdSwedenJsonOptions.OrganisationIdLongFormat`. No converter read it;
   the form is now always the one above. Remove it from code and configuration. (#95)
 
 ### Added
-- **Civitas.Id.Sweden**: `OrganisationId.ToRoundTripString()`, the form `OrganisationId.Parse` reads back as an
-  equal value: the 10-digit number for a legal person, the bearer's 12-digit number for a sole trader. The JSON
-  converters, the EF Core `OrganisationIdConverter` and the Dapper `OrganisationIdHandler` all write it. (#95)
+- **Civitas.Id.Sweden**: `SwedishOfficialId.ToRoundTripString()`, the form to store or send and read back: a
+  person's 12 digits, and for an `OrganisationId` the form `OrganisationId.Parse` reads back as an equal value,
+  10 digits for a legal person and the bearer's 12 for a sole trader. The JSON converters, the type converters,
+  the EF Core `OrganisationIdConverter` and the Dapper `OrganisationIdHandler` all write it. (#95)
 
 ### Fixed
 - **Civitas.Id.Sweden.AspNetCore**: the OpenAPI pattern for `OrganisationId` allowed 10 digits only, so it

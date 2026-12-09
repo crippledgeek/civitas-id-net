@@ -65,9 +65,9 @@ public class SwedishOfficialIdShortFormatJsonConverterTests
         }
 
         [Test]
-        public async Task WritesLongFormat_ForOrganisationId()
+        public async Task WritesTenDigits_ForLegalPerson()
         {
-            // OrganisationId has no ShortFormat axis; always written as 10-digit LongFormat.
+            // OrganisationId has no short form; a legal person's round-trip form is its 10 digits.
             SwedishOfficialId id = OrganisationId.Parse(LegalPersonNumbers.Aktiebolag.Digits);
             var json = JsonSerializer.Serialize(id, Opts);
             await Assert.That(json).IsEqualTo($"\"{LegalPersonNumbers.Aktiebolag.Digits}\"");
@@ -81,7 +81,7 @@ public class SwedishOfficialIdShortFormatJsonConverterTests
             yield return OfficialNumbers.Modern.Long; // PersonalId — modern, round-trips via 10-digit ShortFormat
             yield return OfficialNumbers.TwentiethCenturySamordningsnummer.Long;
             yield return OfficialNumbers.ModernSamordningsnummer.Long; // CoordinationId — modern, round-trips
-            yield return LegalPersonNumbers.Aktiebolag.Digits; // OrganisationId — always 10-digit LongFormat, always round-trips
+            yield return LegalPersonNumbers.Aktiebolag.Digits; // OrganisationId, legal person — written in 10 digits
         }
 
         [Test]

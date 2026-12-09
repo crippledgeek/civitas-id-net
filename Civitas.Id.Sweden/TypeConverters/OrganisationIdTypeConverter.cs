@@ -11,11 +11,9 @@ namespace Civitas.Id.Sweden.TypeConverters;
 ///     (IConfiguration, designer host, third-party serializers).
 /// </summary>
 /// <remarks>
-///     Per Lag (1974:174) §4, organisationsnummer is always 10 digits.
-///     <see cref="OrganisationId.LongFormat" /> emits the 10-digit form
-///     for both legal persons and Enskild firma; the 12-digit personnummer
-///     view of Enskild firma is reached via
-///     <see cref="OrganisationId.ToPhysicalPersonId" />.
+///     Writes <see cref="OrganisationId.ToRoundTripString" />: the 10-digit number for a legal person and
+///     the bearer's 12-digit number for a sole trader (Enskild firma), whose 10-digit form drops the century
+///     and cannot be read back.
 /// </remarks>
 [PublicAPI]
 public sealed class OrganisationIdTypeConverter : TypeConverter
@@ -42,6 +40,6 @@ public sealed class OrganisationIdTypeConverter : TypeConverter
         ITypeDescriptorContext? context, CultureInfo? culture,
         object? value, Type destinationType)
         => destinationType == typeof(string) && value is OrganisationId id
-            ? id.LongFormat()
+            ? id.ToRoundTripString()
             : base.ConvertTo(context, culture, value, destinationType);
 }

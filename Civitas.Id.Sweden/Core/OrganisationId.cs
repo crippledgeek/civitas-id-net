@@ -223,7 +223,7 @@ public sealed record OrganisationId : SwedishOfficialId,
     /// </remarks>
     /// <returns>The 10-digit or the 12-digit form.</returns>
     [Pure]
-    public string ToRoundTripString()
+    public override string ToRoundTripString()
     {
         return BearerTwelveDigits ?? _tenDigits;
     }
