@@ -58,19 +58,13 @@ public sealed class SeededOutputSnapshotTests
         var snapshot = new StringBuilder();
         foreach (var (name, run) in Methods)
         {
-            var ids = Enumerable.Range(0, Seeds).SelectMany(run).Select(Canonical).ToList();
+            var ids = Enumerable.Range(0, Seeds).SelectMany(run).Select(id => id.ToRoundTripString()).ToList();
             await Assert.That(ids.Count).IsGreaterThanOrEqualTo(Seeds * CallsPerSeed);
             var hash = FixtureFiles.Sha256Hex(Encoding.ASCII.GetBytes(string.Join('\n', ids)));
             snapshot.AppendLine(CultureInfo.InvariantCulture, $"{name} = {hash}");
         }
 
         await Verify(snapshot.ToString()).UseDirectory("VerifiedSnapshots");
-    }
-
-    /// <summary>The twelve-digit form where there is one: a sole trader's ten digits drop the century.</summary>
-    private static string Canonical(SwedishOfficialId id)
-    {
-        return id.ToRoundTripString();
     }
 
     private static IEnumerable<Method> PersonMethodsOf(string faker, Func<int, IPersonIdFaker<PhysicalPersonId>> create)

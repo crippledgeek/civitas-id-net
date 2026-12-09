@@ -330,14 +330,14 @@ public class SwedishOfficialIdTests
         public async Task PersonalId_IsTheTwelveDigitLongFormat()
         {
             SwedishOfficialId id = PersonalId.Parse(ValidPersonalId);
-            await Assert.That(id.ToRoundTripString()).IsEqualTo(ValidPersonalId);
+            await UnprintedAssert.AreEqual(id.ToRoundTripString(), ValidPersonalId).ConfigureAwait(false);
         }
 
         [Test]
         public async Task CoordinationId_IsTheTwelveDigitLongFormat()
         {
             SwedishOfficialId id = CoordinationId.Parse(ValidCoordinationId);
-            await Assert.That(id.ToRoundTripString()).IsEqualTo(ValidCoordinationId);
+            await UnprintedAssert.AreEqual(id.ToRoundTripString(), ValidCoordinationId).ConfigureAwait(false);
         }
 
         [Test]

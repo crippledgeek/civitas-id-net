@@ -54,7 +54,7 @@ public class SwedishIdSchemaTransformerTests
         }
 
         [Test]
-        public async Task OrganisationId_PatternMatchesWhatTheConverterWritesForALegalPerson()
+        public async Task OrganisationId_PatternMatchesWhatToRoundTripStringWritesForALegalPerson()
         {
             var written = OrganisationId.Parse(LegalPersonNumbers.Aktiebolag.Digits).ToRoundTripString();
             await Assert.That(Matches(written)).IsTrue();
@@ -62,9 +62,9 @@ public class SwedishIdSchemaTransformerTests
 
         [Test]
         [MethodDataSource(typeof(SoleTraders), nameof(SoleTraders.All))]
-        public async Task OrganisationId_PatternMatchesWhatTheConverterWritesForASoleTrader(SoleTrader kind)
+        public async Task OrganisationId_PatternMatchesWhatToRoundTripStringWritesForASoleTrader(SoleTrader kind)
         {
-            // The converter writes a sole trader's 12-digit number (#95); a 10-digit-only pattern rejected it.
+            // The serialisers write a sole trader's 12-digit number (#95); a 10-digit-only pattern rejected it.
             var written = OrganisationId.Parse(SoleTraders.Number(kind).Long).ToRoundTripString();
             await Assert.That(Matches(written)).IsTrue();
         }

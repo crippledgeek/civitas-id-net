@@ -42,14 +42,24 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   trader's `OrganisationId` as the bearer's 12-digit number, for the same reason: `OrganisationIdTypeConverter`
   could not read its 10-digit output back, and `SwedishOfficialIdTypeConverter` read a centenarian's back as
   another person. (#95)
+- **Civitas.Id.Sweden**, **Civitas.Id.Sweden.Json**: values that 1.x wrote stay as they were. A sole trader's
+  `OrganisationId` that version 1.x wrote through a JSON converter or a type converter is 10 digits, and the
+  century cannot be recovered from it. `OrganisationIdJsonConverter` and `OrganisationIdTypeConverter` throw on
+  such a value. The `SwedishOfficialId` JSON converters and `SwedishOfficialIdTypeConverter` read it as a
+  `PersonalId` or `CoordinationId`, and for a bearer aged 100 or more that is another person, born a century later,
+  with no error. Find these values and rewrite them from a source that knows the century before upgrading. The EF
+  Core and Dapper packages already stored 12 digits. (#95)
 - **Civitas.Id.Sweden.Json**: removed `CivitasIdSwedenJsonOptions.OrganisationIdLongFormat`. No converter read it;
   the form is now always the one above. Remove it from code and configuration. (#95)
 
 ### Added
 - **Civitas.Id.Sweden**: `SwedishOfficialId.ToRoundTripString()`, the form to store or send and read back: a
   person's 12 digits, and for an `OrganisationId` the form `OrganisationId.Parse` reads back as an equal value,
-  10 digits for a legal person and the bearer's 12 for a sole trader. The JSON converters, the type converters,
-  the EF Core `OrganisationIdConverter` and the Dapper `OrganisationIdHandler` all write it. (#95)
+  10 digits for a legal person and the bearer's 12 for a sole trader. `SwedishOfficialIdLongFormatJsonConverter`
+  writes it for every value. `OrganisationIdJsonConverter`, `SwedishOfficialIdShortFormatJsonConverter`,
+  `OrganisationIdTypeConverter`, `SwedishOfficialIdTypeConverter`, the EF Core `OrganisationIdConverter` and the
+  Dapper `OrganisationIdHandler` write it for an `OrganisationId`. The short-format converters still write a
+  person's short form. (#95)
 
 ### Fixed
 - **Civitas.Id.Sweden.AspNetCore**: the OpenAPI pattern for `OrganisationId` allowed 10 digits only, so it
