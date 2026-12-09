@@ -13,13 +13,6 @@ public class CivitasIdSwedenJsonOptionsTests
             var opts = new CivitasIdSwedenJsonOptions();
             await Assert.That(opts.PersonnummerFormat).IsEqualTo(PnrFormat.LongFormat);
         }
-
-        [Test]
-        public async Task OrganisationIdLongFormat_DefaultsTo_True()
-        {
-            var opts = new CivitasIdSwedenJsonOptions();
-            await Assert.That(opts.OrganisationIdLongFormat).IsTrue();
-        }
     }
 
     public class Validator

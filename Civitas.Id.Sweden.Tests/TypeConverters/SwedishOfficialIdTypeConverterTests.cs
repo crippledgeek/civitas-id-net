@@ -113,7 +113,30 @@ public class SwedishOfficialIdTypeConverterTests
         }
 
         [Test]
-        public async Task ReturnsLongFormat_ForOrganisationId()
+        [MethodDataSource(typeof(SoleTraders), nameof(SoleTraders.All))]
+        public async Task ReturnsTheBearersTwelveDigitNumber_ForSoleTrader(SoleTrader kind)
+        {
+            var sut = new SwedishOfficialIdTypeConverter();
+            var number = SoleTraders.Number(kind);
+            SwedishOfficialId id = OrganisationId.Parse(number.Long);
+            var result = sut.ConvertTo(null, CultureInfo.InvariantCulture, id, typeof(string));
+            await UnprintedAssert.AreEqual(result, number.Long).ConfigureAwait(false);
+        }
+
+        [Test]
+        [MethodDataSource(typeof(SoleTraders), nameof(SoleTraders.All))]
+        public async Task ReadsSoleTraderBackAsTheSamePerson(SoleTrader kind)
+        {
+            // The 10-digit form read a centenarian back as someone born a century later (#95).
+            var sut = new SwedishOfficialIdTypeConverter();
+            var original = OrganisationId.Parse(SoleTraders.Number(kind).Long);
+            var written = sut.ConvertTo(null, CultureInfo.InvariantCulture, original, typeof(string))!;
+            var read = sut.ConvertFrom(null, CultureInfo.InvariantCulture, written);
+            await UnprintedAssert.AreEqual(read, original.ToPhysicalPersonId()).ConfigureAwait(false);
+        }
+
+        [Test]
+        public async Task ReturnsTenDigits_ForLegalPerson()
         {
             var sut = new SwedishOfficialIdTypeConverter();
             SwedishOfficialId id = OrganisationId.Parse(LegalPersonNumbers.Aktiebolag.Digits);

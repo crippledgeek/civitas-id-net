@@ -12,9 +12,14 @@ namespace Civitas.Id.Sweden.Json.Converters;
 /// values from canonical strings and writes them using the
 /// <see cref="PnrFormat.ShortFormat"/> wire form for
 /// <see cref="PersonalId"/> / <see cref="CoordinationId"/>.
-/// <see cref="OrganisationId"/> has no ShortFormat axis and is always
-/// written as its 10-digit LongFormat.
+/// <see cref="OrganisationId"/> has no short form and is written as
+/// <see cref="OrganisationId.ToRoundTripString"/>.
 /// </summary>
+/// <remarks>
+/// A sole trader's (Enskild firma) <see cref="OrganisationId"/> is written as the bearer's 12-digit number, so
+/// it reads back as that person's <see cref="PersonalId"/> or <see cref="CoordinationId"/>: no string says it
+/// was an organisation number as well.
+/// </remarks>
 [PublicAPI]
 public sealed class SwedishOfficialIdShortFormatJsonConverter : JsonConverter<SwedishOfficialId>
 {
@@ -38,7 +43,7 @@ public sealed class SwedishOfficialIdShortFormatJsonConverter : JsonConverter<Sw
         {
             PersonalId p => p.Format(PnrFormat.ShortFormat),
             CoordinationId c => c.Format(PnrFormat.ShortFormat),
-            OrganisationId o => o.LongFormat(),
+            OrganisationId o => o.ToRoundTripString(),
             _ => throw new UnreachableException($"Unhandled SwedishOfficialId subtype: {value.GetType()}")
         });
     }

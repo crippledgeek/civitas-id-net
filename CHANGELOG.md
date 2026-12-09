@@ -30,8 +30,41 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   with `[Display(Name = ...)]` under MVC, minimal APIs or `Validator`, and a `ValidationContext` with no
   `MemberName`, which gave "value" and now gives its display name, by default the type name. Error keys in
   ProblemDetails responses are unchanged. (#57)
+- **Civitas.Id.Sweden.Json**: a sole trader's (Enskild firma) `OrganisationId` is now written as the bearer's
+  12-digit personnummer or samordningsnummer, by `OrganisationIdJsonConverter` and by both `SwedishOfficialId`
+  converters. The 10-digit form they wrote drops the century: `OrganisationIdJsonConverter` could not read it back,
+  and the `SwedishOfficialId` converters read a centenarian's back as another person, born a century later.
+  Legal persons are still written in 10 digits. Through the `SwedishOfficialId` converters a sole trader reads
+  back as the bearer's `PersonalId` or `CoordinationId`, since no string can say it was an organisation number
+  as well. A schema, a check or a column that allows 10 digits only, such as `varchar(10)`, must now allow 12
+  for sole traders. (#95)
+- **Civitas.Id.Sweden**: `OrganisationIdTypeConverter` and `SwedishOfficialIdTypeConverter` now write a sole
+  trader's `OrganisationId` as the bearer's 12-digit number, for the same reason: `OrganisationIdTypeConverter`
+  could not read its 10-digit output back, and `SwedishOfficialIdTypeConverter` read a centenarian's back as
+  another person. (#95)
+- **Civitas.Id.Sweden**, **Civitas.Id.Sweden.Json**: values that 1.x wrote stay as they were. A sole trader's
+  `OrganisationId` that version 1.x wrote through a JSON converter or a type converter is 10 digits, and the
+  century cannot be recovered from it. `OrganisationIdJsonConverter` and `OrganisationIdTypeConverter` throw on
+  such a value. The `SwedishOfficialId` JSON converters and `SwedishOfficialIdTypeConverter` read it as a
+  `PersonalId` or `CoordinationId`, and for a bearer who turns 100 in or before the year the value is read, that is
+  another person, born a century later, with no error. Find these values and rewrite them from a source that knows
+  the century before upgrading. The EF Core and Dapper packages already stored 12 digits. (#95)
+- **Civitas.Id.Sweden.Json**: removed `CivitasIdSwedenJsonOptions.OrganisationIdLongFormat`. No converter read it;
+  the form is now always the one above. Remove it from code and configuration. (#95)
+
+### Added
+- **Civitas.Id.Sweden**: `SwedishOfficialId.ToRoundTripString()`, the form to store or send and read back: a
+  person's 12 digits, and for an `OrganisationId` the form `OrganisationId.Parse` reads back as an equal value,
+  10 digits for a legal person and the bearer's 12 for a sole trader. `SwedishOfficialIdLongFormatJsonConverter`
+  and `SwedishOfficialIdTypeConverter` write it for every value. `OrganisationIdJsonConverter`,
+  `SwedishOfficialIdShortFormatJsonConverter`, `OrganisationIdTypeConverter`, the EF Core `OrganisationIdConverter`
+  and the Dapper `OrganisationIdHandler` write it for an `OrganisationId`. The short-format converters still write a
+  person's short form. (#95)
 
 ### Fixed
+- **Civitas.Id.Sweden.AspNetCore**: the OpenAPI pattern for `OrganisationId` allowed 10 digits only, so it
+  rejected the 12-digit number the JSON converter writes for a sole trader, and input with a separator or the
+  "16" prefix, which the parser accepts. It now allows 10 or 12 digits with an optional separator. (#95)
 - **Civitas.Id.Sweden**: the inferred separator of `PnrFormat.LongFormatWithSeparator` and
   `PnrFormat.ShortFormatWithSeparator` (`"LI"`, `"SI"`) is now `+` from 1 January of the year the person turns 100,
   for personnummer, samordningsnummer and a sole trader's organisation number: as folkbokföringslag (1991:481) 18 §

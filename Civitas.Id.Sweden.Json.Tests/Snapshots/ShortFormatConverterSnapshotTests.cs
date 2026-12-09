@@ -70,7 +70,7 @@ public sealed class ShortFormatConverterSnapshotTests
 
     /// <summary>
     ///     c) SwedishOfficialIdShortFormatJsonConverter polymorphic dispatch:
-    ///     PersonalId and CoordinationId use ShortFormat; OrganisationId uses LongFormat.
+    ///     PersonalId and CoordinationId use ShortFormat; a legal person's OrganisationId is written in 10 digits.
     /// </summary>
     [Test]
     public Task SwedishOfficialId_ShortFormat_PolymorphicDispatch()
@@ -94,7 +94,7 @@ public sealed class ShortFormatConverterSnapshotTests
 
         var legalOrg = OrganisationId.Parse(LegalPersonNumbers.Aktiebolag.Digits);
         asBase = legalOrg;
-        sb.AppendLine("OrganisationId/LegalPerson (via base type, always LongFormat):");
+        sb.AppendLine("OrganisationId/LegalPerson (via base type, 10 digits):");
         sb.AppendLine(CultureInfo.InvariantCulture, $"  LongFormat (canonical) = {legalOrg.LongFormat()}");
         sb.AppendLine(CultureInfo.InvariantCulture, $"  JSON wire form         = {JsonSerializer.Serialize(asBase, opts)}");
         sb.AppendLine();

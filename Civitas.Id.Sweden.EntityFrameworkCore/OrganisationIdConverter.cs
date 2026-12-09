@@ -17,12 +17,10 @@ namespace Civitas.Id.Sweden.EntityFrameworkCore;
 ///         (the full personnummer / samordningsnummer form that preserves century).
 ///     </para>
 ///     <para>
-///         Encode logic: delegates to <see cref="Encode"/>, which calls
-///         <see cref="OrganisationId.ToPhysicalPersonId"/> exactly once per row on Save.
-///         For Enskild firma the 12-digit form is used so that the century is preserved and
-///         the value round-trips through <see cref="OrganisationId.Parse(string)"/>.
-///         A naive <c>LongFormat()</c>-only encode would produce a 10-digit form that
-///         drops the century and cannot be re-parsed.
+///         Writes <see cref="OrganisationId.ToRoundTripString"/>. For Enskild firma that is the
+///         12-digit form, so the century is preserved and the value round-trips through
+///         <see cref="OrganisationId.Parse(string)"/>; the 10-digit <c>LongFormat()</c> drops
+///         the century and cannot be re-parsed.
 ///         Decodes via <see cref="OrganisationId.Parse(string)"/>, which accepts both
 ///         10-digit legal-person and 12-digit Enskild firma forms without branching.
 ///     </para>
@@ -37,20 +35,9 @@ public sealed class OrganisationIdConverter : ValueConverter<OrganisationId, str
     /// <summary>Initialises a new instance of the <see cref="OrganisationIdConverter"/> class.</summary>
     public OrganisationIdConverter()
         : base(
-            id => Encode(id),
+            id => id.ToRoundTripString(),
             s => OrganisationId.Parse(s),
             new ConverterMappingHints(size: 12, unicode: false))
     {
-    }
-
-    /// <summary>
-    ///     Encodes an <see cref="OrganisationId"/> to its canonical storage string.
-    ///     Calls <see cref="OrganisationId.ToPhysicalPersonId"/> exactly once.
-    /// </summary>
-    [Pure]
-    internal static string Encode(OrganisationId id)
-    {
-        var physical = id.ToPhysicalPersonId();
-        return physical is not null ? physical.LongFormat() : id.LongFormat();
     }
 }

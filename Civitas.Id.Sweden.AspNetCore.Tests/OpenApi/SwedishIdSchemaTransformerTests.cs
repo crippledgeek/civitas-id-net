@@ -1,5 +1,8 @@
+using System.Text.RegularExpressions;
 using Civitas.Id.Sweden.AspNetCore.OpenApi;
 using Civitas.Id.Sweden.Core;
+using Civitas.Id.Sweden.Fakers;
+using Civitas.Id.Sweden.Fakers.Internal;
 using Microsoft.OpenApi;
 
 namespace Civitas.Id.Sweden.AspNetCore.Tests.OpenApi;
@@ -12,6 +15,9 @@ namespace Civitas.Id.Sweden.AspNetCore.Tests.OpenApi;
 /// </summary>
 public class SwedishIdSchemaTransformerTests
 {
+    // Any seed: the tests assert the generated text's length before using it.
+    private const int Seed = 1;
+
     public class ApplyMetadata
     {
         [Test]
@@ -45,7 +51,77 @@ public class SwedishIdSchemaTransformerTests
 
             await Assert.That(schema.Type).IsEqualTo(JsonSchemaType.String);
             await Assert.That(schema.Format).IsEqualTo("organisationsnummer");
-            await Assert.That(schema.Pattern).IsEqualTo(@"^\d{10}$");
+        }
+
+        [Test]
+        public async Task OrganisationId_PatternMatchesWhatToRoundTripStringWritesForALegalPerson()
+        {
+            var written = OrganisationId.Parse(LegalPersonNumbers.Aktiebolag.Digits).ToRoundTripString();
+            await Assert.That(Matches(written)).IsTrue();
+        }
+
+        [Test]
+        [MethodDataSource(typeof(SoleTraders), nameof(SoleTraders.All))]
+        public async Task OrganisationId_PatternMatchesWhatToRoundTripStringWritesForASoleTrader(SoleTrader kind)
+        {
+            // The serialisers write a sole trader's 12-digit number (#95); a 10-digit-only pattern rejected it.
+            var written = OrganisationId.Parse(SoleTraders.Number(kind).Long).ToRoundTripString();
+            await Assert.That(Matches(written)).IsTrue();
+        }
+
+        [Test]
+        public async Task OrganisationId_PatternMatchesALegalPersonWithAHyphen()
+        {
+            await Assert.That(Matches(LegalPersonNumbers.Aktiebolag.WithHyphen)).IsTrue();
+        }
+
+        [Test]
+        public async Task OrganisationId_PatternMatchesALegalPersonWithTheSixteenPrefix()
+        {
+            await Assert.That(Matches(LegalPersonNumbers.Aktiebolag.WithSixteenPrefix)).IsTrue();
+        }
+
+        [Test]
+        [MethodDataSource(typeof(SoleTraders), nameof(SoleTraders.All))]
+        public async Task OrganisationId_PatternMatchesASoleTraderWithAHyphen(SoleTrader kind)
+        {
+            await Assert.That(Matches(SoleTraders.Number(kind).LongWithHyphen)).IsTrue();
+        }
+
+        [Test]
+        public async Task OrganisationId_PatternRejectsNineDigits()
+        {
+            var text = new OrganisationIdFaker(Seed).Generate(IdDefect.TooShort).Text;
+            await Assert.That(text.Length).IsEqualTo(9);
+            await Assert.That(Matches(text)).IsFalse();
+        }
+
+        [Test]
+        public async Task OrganisationId_PatternRejectsElevenDigits()
+        {
+            var text = new OrganisationIdFaker(Seed).Generate(IdDefect.TooLong).Text;
+            await Assert.That(text.Length).IsEqualTo(11);
+            await Assert.That(Matches(text)).IsFalse();
+        }
+
+        [Test]
+        public async Task OrganisationId_PatternRejectsThirteenDigits()
+        {
+            var text = new PersonalIdFaker(Seed).Generate(IdDefect.TooLong).Text;
+            await Assert.That(text.Length).IsEqualTo(13);
+            await Assert.That(Matches(text)).IsFalse();
+        }
+
+        private static bool Matches(string text)
+        {
+            return Regex.IsMatch(text, OrganisationIdPattern());
+        }
+
+        private static string OrganisationIdPattern()
+        {
+            var schema = new OpenApiSchema();
+            SwedishIdSchemaTransformer.ApplyMetadata(schema, typeof(OrganisationId));
+            return schema.Pattern!;
         }
 
         [Test]

@@ -11,6 +11,11 @@ namespace Civitas.Id.Sweden.TypeConverters;
 ///     from their canonical string form via
 ///     <see cref="SwedishOfficialId.TryParseAny(string?, out SwedishOfficialId?)" />.
 /// </summary>
+/// <remarks>
+///     Writes <see cref="SwedishOfficialId.ToRoundTripString" />. A sole trader's (Enskild firma)
+///     <see cref="OrganisationId" /> is written as the bearer's 12-digit number, so it reads back as that
+///     person's <see cref="PersonalId" /> or <see cref="CoordinationId" />.
+/// </remarks>
 [PublicAPI]
 public sealed class SwedishOfficialIdTypeConverter : TypeConverter
 {
@@ -36,6 +41,6 @@ public sealed class SwedishOfficialIdTypeConverter : TypeConverter
         ITypeDescriptorContext? context, CultureInfo? culture,
         object? value, Type destinationType)
         => destinationType == typeof(string) && value is SwedishOfficialId id
-            ? id.LongFormat()
+            ? id.ToRoundTripString()
             : base.ConvertTo(context, culture, value, destinationType);
 }

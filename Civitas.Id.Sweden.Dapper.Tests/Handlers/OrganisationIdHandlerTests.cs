@@ -104,58 +104,41 @@ public class OrganisationIdHandlerTests
         }
     }
 
-    public class EncodeRegression
+    public class RoundTrip
     {
-        // Regression guard for the naive implementation that uses id.LongFormat()
-        // unconditionally — that would drop the century for Enskild firma and
-        // OrganisationId.Parse would fail to re-parse the encoded value.
-        // See spec D2.
-        [Test]
-        public async Task Encode_EnskildFirma_Returns12DigitFormPreservingCentury()
+        // A sole trader's 10-digit form drops the century and cannot be parsed back; the
+        // handler writes OrganisationId.ToRoundTripString so every stored value reads back.
+        private static OrganisationId? WriteThenRead(OrganisationId original)
         {
-            var id = OrganisationId.Parse(EnskildFirma12);
-            var encoded = OrganisationIdHandler.Encode(id);
-
-            await Assert.That(encoded).IsEqualTo(EnskildFirma12);
-            await Assert.That(encoded.Length).IsEqualTo(12);
+            var p = NewParameter();
+            OrganisationIdHandler.Default.SetValue(p, original);
+            return OrganisationIdHandler.Default.Parse(p.Value!);
         }
 
         [Test]
-        public async Task Encode_LegalPerson_Returns10DigitForm()
-        {
-            var id = OrganisationId.Parse(LegalAktiebolag);
-            var encoded = OrganisationIdHandler.Encode(id);
-
-            await Assert.That(encoded).IsEqualTo(LegalAktiebolag);
-            await Assert.That(encoded.Length).IsEqualTo(10);
-        }
-
-        [Test]
-        public async Task Encode_RoundTripsThroughOrganisationIdParse_LegalPerson()
+        public async Task LegalPerson_ReadsBackEqual()
         {
             var original = OrganisationId.Parse(LegalAktiebolag);
-            var roundTripped = OrganisationId.Parse(OrganisationIdHandler.Encode(original));
 
-            await Assert.That(roundTripped).IsEqualTo(original);
+            await Assert.That(WriteThenRead(original)).IsEqualTo(original);
         }
 
         [Test]
-        public async Task Encode_RoundTripsThroughOrganisationIdParse_EnskildFirma()
+        public async Task EnskildFirma_ReadsBackEqual()
         {
             var original = OrganisationId.Parse(EnskildFirma12);
-            var roundTripped = OrganisationId.Parse(OrganisationIdHandler.Encode(original));
 
-            await Assert.That(roundTripped).IsEqualTo(original);
+            await Assert.That(WriteThenRead(original)).IsEqualTo(original);
         }
 
         // Verifies PeOrgNr "16NNNNNNNNNN" input is NOT reintroduced on output.
         [Test]
-        public async Task Encode_PeOrgNrPrefixedInput_StripsLegalPersonPrefix()
+        public async Task SetValue_PeOrgNrPrefixedInput_StripsLegalPersonPrefix()
         {
-            var id = OrganisationId.Parse("16" + LegalAktiebolag);
-            var encoded = OrganisationIdHandler.Encode(id);
+            var p = NewParameter();
+            OrganisationIdHandler.Default.SetValue(p, OrganisationId.Parse(LegalPersonNumbers.Aktiebolag.WithSixteenPrefix));
 
-            await Assert.That(encoded).IsEqualTo(LegalAktiebolag);
+            await Assert.That(p.Value).IsEqualTo(LegalAktiebolag);
         }
     }
 

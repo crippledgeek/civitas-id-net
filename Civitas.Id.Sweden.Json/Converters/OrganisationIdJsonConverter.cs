@@ -6,8 +6,9 @@ using JetBrains.Annotations;
 namespace Civitas.Id.Sweden.Json.Converters;
 
 /// <summary>
-/// Serializes and deserializes <see cref="OrganisationId"/> values as 10-digit
-/// canonical strings (LongFormat).
+/// Serializes and deserializes <see cref="OrganisationId"/> values as
+/// <see cref="OrganisationId.ToRoundTripString"/>: the 10-digit number for a legal person,
+/// the bearer's 12-digit personnummer or samordningsnummer for a sole trader (Enskild firma).
 /// </summary>
 [PublicAPI]
 public sealed class OrganisationIdJsonConverter : JsonConverter<OrganisationId>
@@ -28,6 +29,6 @@ public sealed class OrganisationIdJsonConverter : JsonConverter<OrganisationId>
     {
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(value);
-        writer.WriteStringValue(value.LongFormat());
+        writer.WriteStringValue(value.ToRoundTripString());
     }
 }
