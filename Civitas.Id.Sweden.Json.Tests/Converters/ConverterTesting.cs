@@ -68,6 +68,17 @@ internal static class ConverterTesting
         _ => throw new ArgumentOutOfRangeException(Enum.IsDefined(kind) ? nameof(age) : nameof(kind), (kind, age), null)
     };
 
+    /// <summary>
+    ///     A person of <paramref name="kind" /> born in the 1900s and under 100 in <see cref="WrittenClock" />'s year: a
+    ///     short form whose two-digit year lies after that year's, so it reads back in the previous century.
+    /// </summary>
+    public static PhysicalPersonId BornInTheNineteenHundreds(NumberKind kind) => kind switch
+    {
+        NumberKind.Personnummer => GeneratedNumbers.Person(GeneratedNumbers.TwentiethCentury),
+        NumberKind.Samordningsnummer => CoordinationId.Parse(OfficialNumbers.TwentiethCenturySamordningsnummer.Long),
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null)
+    };
+
     /// <summary><paramref name="number" /> written in <paramref name="form" />.</summary>
     public static string Written(OfficialNumber number, WrittenForm form) =>
         Pick(form, number.Long, number.LongWithHyphen);
@@ -108,6 +119,19 @@ internal static class ConverterTesting
     {
         var ex = await Assert.That(() => { _ = JsonSerializer.Deserialize<T>("null", options); }).Throws<JsonException>();
         await Assert.That(ex!.Message).IsEqualTo($"{typeof(T).Name} is null");
+    }
+
+    /// <summary>
+    ///     Fails unless <paramref name="digits" />, a short form with no separator, reads back as
+    ///     <paramref name="bearer" /> in <see cref="WrittenClock" />'s year: a form JSON reads but never writes.
+    /// </summary>
+    public static async Task AssertReadsShortFormatDigits<T>(
+        string digits, T bearer, Func<PnrFormat, TimeProvider, JsonSerializerOptions> optionsFor)
+        where T : PhysicalPersonId
+    {
+        var json = JsonSerializer.Serialize(digits);
+        var read = JsonSerializer.Deserialize<T>(json, optionsFor(PnrFormat.LongFormat, WrittenClock));
+        await UnprintedAssert.AreEqual(read, bearer).ConfigureAwait(false);
     }
 
     /// <summary>A bearer and the options a test file builds for a format and a clock.</summary>

@@ -11,6 +11,9 @@ public class PersonalIdJsonConverterTests
 {
     private static readonly JsonSerializerOptions Opts = ConverterTesting.OptionsFor(new PersonalIdJsonConverter());
 
+    private static readonly PersonalId NineteenHundreds =
+        (PersonalId)ConverterTesting.BornInTheNineteenHundreds(NumberKind.Personnummer);
+
     private static string LongOf(BearerAge bearer) => ConverterTesting.Person(NumberKind.Personnummer, bearer).Long;
 
     private static JsonSerializerOptions OptionsFor(PnrFormat format, TimeProvider clock) =>
@@ -42,6 +45,24 @@ public class PersonalIdJsonConverterTests
         {
             var id = JsonSerializer.Deserialize<PersonalId>($"\"{OfficialNumbers.Centenarian.ShortWithHyphen}\"", Opts);
             await Assert.That(id).IsNotNull();
+        }
+
+        [Test]
+        public async Task ParsesShortFormatDigits_OfThisCentury()
+        {
+            var modern = ConverterTesting.Person(NumberKind.Personnummer, BearerAge.Modern);
+
+            await ConverterTesting.AssertReadsShortFormatDigits(modern.Short, PersonalId.Parse(modern.Long), OptionsFor)
+                .ConfigureAwait(false);
+        }
+
+        [Test]
+        public async Task ParsesShortFormatDigits_OfTheNineteenHundreds()
+        {
+            // No pinned set holds a personnummer born 1926-1999, so the generated bearer's digits come from Format.
+            var digits = NineteenHundreds.Format(PnrFormat.ShortFormat, ConverterTesting.WrittenClock);
+
+            await ConverterTesting.AssertReadsShortFormatDigits(digits, NineteenHundreds, OptionsFor).ConfigureAwait(false);
         }
 
         [Test]
@@ -89,6 +110,13 @@ public class PersonalIdJsonConverterTests
             var json = JsonSerializer.Serialize(original, Opts);
             var roundTripped = JsonSerializer.Deserialize<PersonalId>(json, Opts);
             await UnprintedAssert.AreEqual(roundTripped, original).ConfigureAwait(false);
+        }
+
+        [Test]
+        public async Task ShortFormatWithSeparator_RoundTripsPersonOfTheNineteenHundreds()
+        {
+            var options = OptionsFor(PnrFormat.ShortFormatWithSeparator, ConverterTesting.WrittenClock);
+            await JsonFormats.AssertRoundTrips(NineteenHundreds, options, options).ConfigureAwait(false);
         }
     }
 

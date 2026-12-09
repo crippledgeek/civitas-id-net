@@ -16,50 +16,26 @@ public class BirthYearFloorTests
     }
 
     [Test]
-    public async Task PersonalIdLongFormat_EarlyYears_AreRejectedAsAWrongCheckDigitIs()
+    public async Task PersonalId_EarlyYears_AreRejectedAsAWrongCheckDigitIs()
     {
         await BirthYearFloorAssert
-            .HoldsAsync(Reading(new PersonalIdLongFormatJsonConverter()), [BirthYearCases.Personnummer])
+            .HoldsAsync(Reading(new PersonalIdJsonConverter()), [BirthYearCases.Personnummer])
             .ConfigureAwait(false);
     }
 
     [Test]
-    public async Task PersonalIdShortFormat_EarlyYears_AreRejectedAsAWrongCheckDigitIs()
+    public async Task CoordinationId_EarlyYears_AreRejectedAsAWrongCheckDigitIs()
     {
         await BirthYearFloorAssert
-            .HoldsAsync(Reading(new PersonalIdShortFormatJsonConverter()), [BirthYearCases.Personnummer])
+            .HoldsAsync(Reading(new CoordinationIdJsonConverter()), [BirthYearCases.Samordningsnummer])
             .ConfigureAwait(false);
     }
 
     [Test]
-    public async Task CoordinationIdLongFormat_EarlyYears_AreRejectedAsAWrongCheckDigitIs()
+    public async Task SwedishOfficialId_EarlyYears_AreRejectedAsAWrongCheckDigitIs()
     {
         await BirthYearFloorAssert
-            .HoldsAsync(Reading(new CoordinationIdLongFormatJsonConverter()), [BirthYearCases.Samordningsnummer])
-            .ConfigureAwait(false);
-    }
-
-    [Test]
-    public async Task CoordinationIdShortFormat_EarlyYears_AreRejectedAsAWrongCheckDigitIs()
-    {
-        await BirthYearFloorAssert
-            .HoldsAsync(Reading(new CoordinationIdShortFormatJsonConverter()), [BirthYearCases.Samordningsnummer])
-            .ConfigureAwait(false);
-    }
-
-    [Test]
-    public async Task SwedishOfficialIdLongFormat_EarlyYears_AreRejectedAsAWrongCheckDigitIs()
-    {
-        await BirthYearFloorAssert
-            .HoldsAsync(Reading(new SwedishOfficialIdLongFormatJsonConverter()), BirthYearCases.All)
-            .ConfigureAwait(false);
-    }
-
-    [Test]
-    public async Task SwedishOfficialIdShortFormat_EarlyYears_AreRejectedAsAWrongCheckDigitIs()
-    {
-        await BirthYearFloorAssert
-            .HoldsAsync(Reading(new SwedishOfficialIdShortFormatJsonConverter()), BirthYearCases.All)
+            .HoldsAsync(Reading(new SwedishOfficialIdJsonConverter()), BirthYearCases.All)
             .ConfigureAwait(false);
     }
 

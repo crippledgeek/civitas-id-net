@@ -91,9 +91,6 @@ public class SwedishOfficialIdJsonConverterTests
             JsonFormats.AcceptedFormatsWith(ConverterTesting.KindsAndAges())
                 .Select(pair => (pair.Format, pair.Item.Kind, pair.Item.Age));
 
-        public static IEnumerable<(PnrFormat Format, SoleTrader Item)> FormatsAndSoleTraders() =>
-            JsonFormats.AcceptedFormatsWith(SoleTraders.All);
-
         [Test]
         [MethodDataSource(nameof(FormatsAndBearers))]
         public async Task WritesTheChosenFormat(PnrFormat format, NumberKind kind, BearerAge age)
@@ -116,17 +113,6 @@ public class SwedishOfficialIdJsonConverterTests
         }
 
         [Test]
-        [MethodDataSource(nameof(FormatsAndSoleTraders))]
-        public async Task WritesOrganisationIdAsRoundTripString_InEveryFormat(PnrFormat format, SoleTrader kind)
-        {
-            var id = OrganisationId.Parse(SoleTraders.Number(kind).Long);
-
-            await JsonFormats.AssertWrites<SwedishOfficialId>(
-                id, OptionsFor(format, ConverterTesting.WrittenClock), id.ToRoundTripString())
-                .ConfigureAwait(false);
-        }
-
-        [Test]
         [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.AcceptedFormats))]
         public async Task WritesLegalPersonAsRoundTripString_InEveryFormat(PnrFormat format)
         {
@@ -134,6 +120,32 @@ public class SwedishOfficialIdJsonConverterTests
 
             await JsonFormats.AssertWrites<SwedishOfficialId>(
                 id, OptionsFor(format, ConverterTesting.WrittenClock), id.ToRoundTripString())
+                .ConfigureAwait(false);
+        }
+    }
+
+    public class RoundTrip
+    {
+        [Test]
+        [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.AcceptedFormats))]
+        public async Task RoundTripsLegalPerson_InEveryFormat(PnrFormat format)
+        {
+            var options = OptionsFor(format, ConverterTesting.WrittenClock);
+
+            await JsonFormats.AssertRoundTrips<SwedishOfficialId>(
+                OrganisationId.Parse(LegalPersonNumbers.Aktiebolag.Digits), options, options)
+                .ConfigureAwait(false);
+        }
+
+        [Test]
+        [Arguments(NumberKind.Personnummer)]
+        [Arguments(NumberKind.Samordningsnummer)]
+        public async Task ShortFormatWithSeparator_RoundTripsPersonOfTheNineteenHundreds(NumberKind kind)
+        {
+            var options = OptionsFor(PnrFormat.ShortFormatWithSeparator, ConverterTesting.WrittenClock);
+
+            await JsonFormats.AssertRoundTrips<SwedishOfficialId>(
+                ConverterTesting.BornInTheNineteenHundreds(kind), options, options)
                 .ConfigureAwait(false);
         }
     }

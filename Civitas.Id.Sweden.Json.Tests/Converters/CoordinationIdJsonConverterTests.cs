@@ -10,6 +10,9 @@ public class CoordinationIdJsonConverterTests
 {
     private static readonly JsonSerializerOptions Opts = ConverterTesting.OptionsFor(new CoordinationIdJsonConverter());
 
+    private static readonly CoordinationId NineteenHundreds =
+        (CoordinationId)ConverterTesting.BornInTheNineteenHundreds(NumberKind.Samordningsnummer);
+
     private static string LongOf(BearerAge bearer) => ConverterTesting.Person(NumberKind.Samordningsnummer, bearer).Long;
 
     private static JsonSerializerOptions OptionsFor(PnrFormat format, TimeProvider clock) =>
@@ -44,6 +47,14 @@ public class CoordinationIdJsonConverterTests
         }
 
         [Test]
+        public async Task ParsesShortFormatDigits_OfTheNineteenHundreds()
+        {
+            await ConverterTesting.AssertReadsShortFormatDigits(
+                OfficialNumbers.TwentiethCenturySamordningsnummer.Short, NineteenHundreds, OptionsFor)
+                .ConfigureAwait(false);
+        }
+
+        [Test]
         public async Task ThrowsJsonException_OnNull()
         {
             await ConverterTesting.AssertNullRejected<CoordinationId>(Opts).ConfigureAwait(false);
@@ -74,6 +85,13 @@ public class CoordinationIdJsonConverterTests
             var json = JsonSerializer.Serialize(original, Opts);
             var roundTripped = JsonSerializer.Deserialize<CoordinationId>(json, Opts);
             await UnprintedAssert.AreEqual(roundTripped, original).ConfigureAwait(false);
+        }
+
+        [Test]
+        public async Task ShortFormatWithSeparator_RoundTripsPersonOfTheNineteenHundreds()
+        {
+            var options = OptionsFor(PnrFormat.ShortFormatWithSeparator, ConverterTesting.WrittenClock);
+            await JsonFormats.AssertRoundTrips(NineteenHundreds, options, options).ConfigureAwait(false);
         }
     }
 
