@@ -7,6 +7,26 @@ using Civitas.Id.Sweden.Json.Converters;
 
 namespace Civitas.Id.Sweden.Json.Tests.Converters;
 
+/// <summary>How a test writes a number it parses: public, because test methods take it.</summary>
+public enum WrittenForm
+{
+    /// <summary>The twelve digits.</summary>
+    Digits,
+
+    /// <summary>The twelve digits with a hyphen before the serial.</summary>
+    Hyphenated
+}
+
+/// <summary>Which bearer of one kind of number a test writes: public, because test methods take it.</summary>
+public enum BearerAge
+{
+    /// <summary>A bearer who has turned 100.</summary>
+    Centenarian,
+
+    /// <summary>A bearer born recently.</summary>
+    Modern
+}
+
 /// <summary>
 ///     What the converter test files share: the formats, the years, and the serialize-then-read steps.
 /// </summary>
@@ -40,6 +60,14 @@ internal static class ConverterTesting
         PnrFormat.ShortFormatWithStandardSeparator,
         (PnrFormat)99
     ];
+
+    /// <summary><paramref name="number" /> written in <paramref name="form" />.</summary>
+    public static string Written(OfficialNumber number, WrittenForm form) => form switch
+    {
+        WrittenForm.Digits => number.Long,
+        WrittenForm.Hyphenated => number.LongWithHyphen,
+        _ => throw new ArgumentOutOfRangeException(nameof(form), form, null)
+    };
 
     /// <summary>Options holding only <paramref name="converter" />.</summary>
     public static JsonSerializerOptions OptionsFor(JsonConverter converter) => new() { Converters = { converter } };
@@ -77,6 +105,13 @@ internal static class ConverterTesting
         await Assert.That(ex!.ParamName).IsEqualTo("format");
         await Assert.That(ex.Message).Contains(format.ToString());
         await Assert.That(ex.Message).Contains(ReasonFor(format));
+    }
+
+    /// <summary>Fails unless reading a JSON null as <typeparamref name="T" /> throws the converters' null message.</summary>
+    public static async Task AssertNullRejected<T>(JsonSerializerOptions options)
+    {
+        var ex = await Assert.That(() => { _ = JsonSerializer.Deserialize<T>("null", options); }).Throws<JsonException>();
+        await Assert.That(ex!.Message).IsEqualTo($"{typeof(T).Name} is null");
     }
 
     private static string ReasonFor(PnrFormat format) =>

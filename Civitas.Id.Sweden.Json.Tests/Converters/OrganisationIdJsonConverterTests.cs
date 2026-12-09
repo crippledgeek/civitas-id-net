@@ -53,8 +53,7 @@ public class OrganisationIdJsonConverterTests
         [Test]
         public async Task ThrowsJsonException_OnNull()
         {
-            await Assert.That(() => JsonSerializer.Deserialize<OrganisationId>("null", Opts))
-                .Throws<JsonException>();
+            await ConverterTesting.AssertNullRejected<OrganisationId>(Opts).ConfigureAwait(false);
         }
 
         [Test]

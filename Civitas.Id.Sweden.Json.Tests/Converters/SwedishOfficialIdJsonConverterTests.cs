@@ -65,8 +65,7 @@ public class SwedishOfficialIdJsonConverterTests
         [Test]
         public async Task ThrowsJsonException_OnNull()
         {
-            await Assert.That(() => JsonSerializer.Deserialize<SwedishOfficialId>("null", Opts))
-                .Throws<JsonException>();
+            await ConverterTesting.AssertNullRejected<SwedishOfficialId>(Opts).ConfigureAwait(false);
         }
 
         [Test]

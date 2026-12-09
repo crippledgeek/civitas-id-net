@@ -10,16 +10,10 @@ public class CoordinationIdJsonConverterTests
 {
     private static readonly JsonSerializerOptions Opts = ConverterTesting.OptionsFor(new CoordinationIdJsonConverter());
 
-    public enum Bearer
+    private static string LongOf(BearerAge bearer) => bearer switch
     {
-        Centenarian,
-        Modern
-    }
-
-    private static string LongOf(Bearer bearer) => bearer switch
-    {
-        Bearer.Centenarian => OfficialNumbers.CentenarianSamordningsnummer.Long,
-        Bearer.Modern => OfficialNumbers.ModernSamordningsnummer.Long,
+        BearerAge.Centenarian => OfficialNumbers.CentenarianSamordningsnummer.Long,
+        BearerAge.Modern => OfficialNumbers.ModernSamordningsnummer.Long,
         _ => throw new ArgumentOutOfRangeException(nameof(bearer), bearer, null)
     };
 
@@ -57,8 +51,7 @@ public class CoordinationIdJsonConverterTests
         [Test]
         public async Task ThrowsJsonException_OnNull()
         {
-            await Assert.That(() => JsonSerializer.Deserialize<CoordinationId>("null", Opts))
-                .Throws<JsonException>();
+            await ConverterTesting.AssertNullRejected<CoordinationId>(Opts).ConfigureAwait(false);
         }
 
         [Test]
@@ -77,21 +70,12 @@ public class CoordinationIdJsonConverterTests
 
     public class RoundTrip
     {
-        public enum WrittenForm
-        {
-            Digits,
-            Hyphenated
-        }
-
         [Test]
         [Arguments(WrittenForm.Digits)]
         [Arguments(WrittenForm.Hyphenated)]
         public async Task RoundTrips(WrittenForm form)
         {
-            var input = form == WrittenForm.Digits
-                ? OfficialNumbers.CentenarianSamordningsnummer.Long
-                : OfficialNumbers.CentenarianSamordningsnummer.LongWithHyphen;
-            var original = CoordinationId.Parse(input);
+            var original = CoordinationId.Parse(ConverterTesting.Written(OfficialNumbers.CentenarianSamordningsnummer, form));
             var json = JsonSerializer.Serialize(original, Opts);
             var roundTripped = JsonSerializer.Deserialize<CoordinationId>(json, Opts);
             await UnprintedAssert.AreEqual(roundTripped, original).ConfigureAwait(false);
@@ -100,12 +84,12 @@ public class CoordinationIdJsonConverterTests
 
     public class WrittenFormats
     {
-        public static IEnumerable<(PnrFormat Format, Bearer Item)> FormatsAndBearers() =>
-            ConverterTesting.AcceptedFormatsWith(Enum.GetValues<Bearer>());
+        public static IEnumerable<(PnrFormat Format, BearerAge Item)> FormatsAndBearers() =>
+            ConverterTesting.AcceptedFormatsWith(Enum.GetValues<BearerAge>());
 
         [Test]
         [MethodDataSource(nameof(FormatsAndBearers))]
-        public async Task WritesTheChosenFormat(PnrFormat format, Bearer bearer)
+        public async Task WritesTheChosenFormat(PnrFormat format, BearerAge bearer)
         {
             var clock = ConverterTesting.WrittenClock;
             var id = CoordinationId.Parse(LongOf(bearer));
@@ -116,7 +100,7 @@ public class CoordinationIdJsonConverterTests
 
         [Test]
         [MethodDataSource(nameof(FormatsAndBearers))]
-        public async Task RoundTripsInTheYearWritten(PnrFormat format, Bearer bearer)
+        public async Task RoundTripsInTheYearWritten(PnrFormat format, BearerAge bearer)
         {
             var options = OptionsFor(format, ConverterTesting.WrittenClock);
 

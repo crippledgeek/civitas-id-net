@@ -11,16 +11,10 @@ public class PersonalIdJsonConverterTests
 {
     private static readonly JsonSerializerOptions Opts = ConverterTesting.OptionsFor(new PersonalIdJsonConverter());
 
-    public enum Bearer
+    private static string LongOf(BearerAge bearer) => bearer switch
     {
-        Centenarian,
-        Modern
-    }
-
-    private static string LongOf(Bearer bearer) => bearer switch
-    {
-        Bearer.Centenarian => OfficialNumbers.Centenarian.Long,
-        Bearer.Modern => OfficialNumbers.Modern.Long,
+        BearerAge.Centenarian => OfficialNumbers.Centenarian.Long,
+        BearerAge.Modern => OfficialNumbers.Modern.Long,
         _ => throw new ArgumentOutOfRangeException(nameof(bearer), bearer, null)
     };
 
@@ -58,8 +52,7 @@ public class PersonalIdJsonConverterTests
         [Test]
         public async Task ThrowsJsonException_OnNull()
         {
-            await Assert.That(() => JsonSerializer.Deserialize<PersonalId>("null", Opts))
-                .Throws<JsonException>();
+            await ConverterTesting.AssertNullRejected<PersonalId>(Opts).ConfigureAwait(false);
         }
 
         [Test]
@@ -92,21 +85,12 @@ public class PersonalIdJsonConverterTests
 
     public class RoundTrip
     {
-        public enum WrittenForm
-        {
-            Digits,
-            Hyphenated
-        }
-
         [Test]
         [Arguments(WrittenForm.Digits)]
         [Arguments(WrittenForm.Hyphenated)]
         public async Task RoundTrips(WrittenForm form)
         {
-            var input = form == WrittenForm.Digits
-                ? OfficialNumbers.Centenarian.Long
-                : OfficialNumbers.Centenarian.LongWithHyphen;
-            var original = PersonalId.Parse(input);
+            var original = PersonalId.Parse(ConverterTesting.Written(OfficialNumbers.Centenarian, form));
             var json = JsonSerializer.Serialize(original, Opts);
             var roundTripped = JsonSerializer.Deserialize<PersonalId>(json, Opts);
             await UnprintedAssert.AreEqual(roundTripped, original).ConfigureAwait(false);
@@ -115,12 +99,12 @@ public class PersonalIdJsonConverterTests
 
     public class WrittenFormats
     {
-        public static IEnumerable<(PnrFormat Format, Bearer Item)> FormatsAndBearers() =>
-            ConverterTesting.AcceptedFormatsWith(Enum.GetValues<Bearer>());
+        public static IEnumerable<(PnrFormat Format, BearerAge Item)> FormatsAndBearers() =>
+            ConverterTesting.AcceptedFormatsWith(Enum.GetValues<BearerAge>());
 
         [Test]
         [MethodDataSource(nameof(FormatsAndBearers))]
-        public async Task WritesTheChosenFormat(PnrFormat format, Bearer bearer)
+        public async Task WritesTheChosenFormat(PnrFormat format, BearerAge bearer)
         {
             var clock = ConverterTesting.WrittenClock;
             var id = PersonalId.Parse(LongOf(bearer));
@@ -131,7 +115,7 @@ public class PersonalIdJsonConverterTests
 
         [Test]
         [MethodDataSource(nameof(FormatsAndBearers))]
-        public async Task RoundTripsInTheYearWritten(PnrFormat format, Bearer bearer)
+        public async Task RoundTripsInTheYearWritten(PnrFormat format, BearerAge bearer)
         {
             var options = OptionsFor(format, ConverterTesting.WrittenClock);
 
