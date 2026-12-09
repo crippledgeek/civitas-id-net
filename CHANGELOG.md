@@ -72,7 +72,7 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
 - **Civitas.Id.Sweden.Json**, **Civitas.Id.Sweden.AspNetCore**: `CivitasIdSwedenJsonOptions.PersonnummerFormat` and
   `CivitasIdSwedenAspNetCoreOptions.JsonFormat` no longer carry `[EnumDataType]`. An undefined value is now reported
   once, with the message that names the format and the reason `CivitasIdSwedenJsonConverters.RejectionReason`
-  gives, instead of the `[EnumDataType]` message. Code that reads the attribute from these properties finds none.
+  gives. Code that reads the attribute from these properties finds none.
   `Civitas.Id.Sweden.Json` no longer depends on `Microsoft.Extensions.Options.DataAnnotations`. (#96)
 
 ### Added
