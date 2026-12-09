@@ -33,7 +33,7 @@ public class CoordinationIdJsonConverterTests
         {
             var id = CoordinationId.Parse(OfficialNumbers.CentenarianSamordningsnummer.Long);
             var json = JsonSerializer.Serialize(id, Opts);
-            await Assert.That(json).IsEqualTo($"\"{OfficialNumbers.CentenarianSamordningsnummer.Long}\"");
+            await UnprintedAssert.AreEqual(json, $"\"{OfficialNumbers.CentenarianSamordningsnummer.Long}\"").ConfigureAwait(false);
         }
     }
 
@@ -44,7 +44,7 @@ public class CoordinationIdJsonConverterTests
         {
             var id = JsonSerializer.Deserialize<CoordinationId>($"\"{OfficialNumbers.CentenarianSamordningsnummer.Long}\"", Opts);
             await Assert.That(id).IsNotNull();
-            await Assert.That(id!.LongFormat()).IsEqualTo(OfficialNumbers.CentenarianSamordningsnummer.Long);
+            await UnprintedAssert.AreEqual(id!.LongFormat(), OfficialNumbers.CentenarianSamordningsnummer.Long).ConfigureAwait(false);
         }
 
         [Test]
@@ -77,20 +77,24 @@ public class CoordinationIdJsonConverterTests
 
     public class RoundTrip
     {
-        public static IEnumerable<string> RoundTripsInputs()
+        public enum WrittenForm
         {
-            yield return OfficialNumbers.CentenarianSamordningsnummer.Long;
-            yield return OfficialNumbers.CentenarianSamordningsnummer.LongWithHyphen;
+            Digits,
+            Hyphenated
         }
 
         [Test]
-        [MethodDataSource(nameof(RoundTripsInputs))]
-        public async Task RoundTrips(string input)
+        [Arguments(WrittenForm.Digits)]
+        [Arguments(WrittenForm.Hyphenated)]
+        public async Task RoundTrips(WrittenForm form)
         {
+            var input = form == WrittenForm.Digits
+                ? OfficialNumbers.CentenarianSamordningsnummer.Long
+                : OfficialNumbers.CentenarianSamordningsnummer.LongWithHyphen;
             var original = CoordinationId.Parse(input);
             var json = JsonSerializer.Serialize(original, Opts);
             var roundTripped = JsonSerializer.Deserialize<CoordinationId>(json, Opts);
-            await Assert.That(roundTripped).IsEqualTo(original);
+            await UnprintedAssert.AreEqual(roundTripped, original).ConfigureAwait(false);
         }
     }
 

@@ -13,22 +13,21 @@ namespace Civitas.Id.Sweden.Json.Converters;
 [PublicAPI]
 public sealed class OrganisationIdJsonConverter : JsonConverter<OrganisationId>
 {
+    private static readonly Func<string, OrganisationId> Parse = OrganisationId.Parse;
+    private static readonly Func<OrganisationId, string> Text = id => id.ToRoundTripString();
+
     /// <inheritdoc />
     public override bool HandleNull => true;
 
     /// <inheritdoc />
     public override OrganisationId Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-        return reader.TokenType == JsonTokenType.Null
-            ? throw new JsonException("OrganisationId is null")
-            : OrganisationId.Parse(reader.GetString() ?? throw new JsonException("OrganisationId is null"));
+        return JsonStrings.Read(ref reader, Parse);
     }
 
     /// <inheritdoc />
     public override void Write(Utf8JsonWriter writer, OrganisationId value, JsonSerializerOptions options)
     {
-        ArgumentNullException.ThrowIfNull(writer);
-        ArgumentNullException.ThrowIfNull(value);
-        writer.WriteStringValue(value.ToRoundTripString());
+        JsonStrings.Write(writer, value, Text);
     }
 }

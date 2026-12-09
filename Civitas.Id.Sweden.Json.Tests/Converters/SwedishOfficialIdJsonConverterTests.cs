@@ -36,18 +36,29 @@ public class SwedishOfficialIdJsonConverterTests
 
     public class Deserialize
     {
-        public static IEnumerable<(string Input, Type ExpectedType)> MaterializesCorrectSubtypeInputs()
+        public enum Subject
         {
-            yield return (OfficialNumbers.Centenarian.Long, typeof(PersonalId));
-            yield return (OfficialNumbers.CentenarianSamordningsnummer.Long, typeof(CoordinationId));
-            yield return (LegalPersonNumbers.Aktiebolag.Digits, typeof(OrganisationId));
+            Personnummer,
+            Samordningsnummer,
+            LegalPerson
         }
 
         [Test]
-        [MethodDataSource(nameof(MaterializesCorrectSubtypeInputs))]
-        public async Task MaterializesCorrectSubtype(string input, Type expectedType)
+        [Arguments(Subject.Personnummer)]
+        [Arguments(Subject.Samordningsnummer)]
+        [Arguments(Subject.LegalPerson)]
+        public async Task MaterializesCorrectSubtype(Subject subject)
         {
+            var (input, expectedType) = subject switch
+            {
+                Subject.Personnummer => (OfficialNumbers.Centenarian.Long, typeof(PersonalId)),
+                Subject.Samordningsnummer => (OfficialNumbers.CentenarianSamordningsnummer.Long, typeof(CoordinationId)),
+                Subject.LegalPerson => (LegalPersonNumbers.Aktiebolag.Digits, typeof(OrganisationId)),
+                _ => throw new ArgumentOutOfRangeException(nameof(subject), subject, null)
+            };
+
             var id = JsonSerializer.Deserialize<SwedishOfficialId>($"\"{input}\"", Opts);
+
             await Assert.That(id?.GetType()).IsEqualTo(expectedType);
         }
 
@@ -73,7 +84,7 @@ public class SwedishOfficialIdJsonConverterTests
         {
             SwedishOfficialId id = PersonalId.Parse(OfficialNumbers.Centenarian.Long);
             var json = JsonSerializer.Serialize(id, Opts);
-            await Assert.That(json).IsEqualTo($"\"{OfficialNumbers.Centenarian.Long}\"");
+            await UnprintedAssert.AreEqual(json, $"\"{OfficialNumbers.Centenarian.Long}\"").ConfigureAwait(false);
         }
 
         [Test]
@@ -81,7 +92,7 @@ public class SwedishOfficialIdJsonConverterTests
         {
             SwedishOfficialId id = CoordinationId.Parse(OfficialNumbers.CentenarianSamordningsnummer.Long);
             var json = JsonSerializer.Serialize(id, Opts);
-            await Assert.That(json).IsEqualTo($"\"{OfficialNumbers.CentenarianSamordningsnummer.Long}\"");
+            await UnprintedAssert.AreEqual(json, $"\"{OfficialNumbers.CentenarianSamordningsnummer.Long}\"").ConfigureAwait(false);
         }
 
         [Test]
@@ -89,7 +100,7 @@ public class SwedishOfficialIdJsonConverterTests
         {
             SwedishOfficialId id = OrganisationId.Parse(LegalPersonNumbers.Aktiebolag.Digits);
             var json = JsonSerializer.Serialize(id, Opts);
-            await Assert.That(json).IsEqualTo($"\"{LegalPersonNumbers.Aktiebolag.Digits}\"");
+            await UnprintedAssert.AreEqual(json, $"\"{LegalPersonNumbers.Aktiebolag.Digits}\"").ConfigureAwait(false);
         }
     }
 

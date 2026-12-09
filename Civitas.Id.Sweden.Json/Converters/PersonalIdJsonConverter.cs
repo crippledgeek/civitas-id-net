@@ -14,9 +14,9 @@ namespace Civitas.Id.Sweden.Json.Converters;
 [PublicAPI]
 public sealed class PersonalIdJsonConverter : JsonConverter<PersonalId>
 {
-    private static readonly Func<string, TimeProvider, PersonalId> ParseText = PersonalId.Parse;
+    private static readonly Func<string, TimeProvider, PersonalId> ParseAgainst = PersonalId.Parse;
 
-    private readonly PersonFormat _format;
+    private readonly Func<string, PersonalId> _parse;
     private readonly Func<PersonalId, string> _text;
 
     /// <summary>Creates a converter that writes <see cref="PnrFormat.LongFormat"/>, read against the system clock.</summary>
@@ -36,7 +36,7 @@ public sealed class PersonalIdJsonConverter : JsonConverter<PersonalId>
 
     internal PersonalIdJsonConverter(PersonFormat format)
     {
-        _format = format;
+        _parse = format.Parser(ParseAgainst);
         _text = format.TextOf;
     }
 
@@ -46,12 +46,12 @@ public sealed class PersonalIdJsonConverter : JsonConverter<PersonalId>
     /// <inheritdoc />
     public override PersonalId Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-        return _format.Read(ref reader, ParseText);
+        return JsonStrings.Read(ref reader, _parse);
     }
 
     /// <inheritdoc />
     public override void Write(Utf8JsonWriter writer, PersonalId value, JsonSerializerOptions options)
     {
-        PersonFormat.Write(writer, value, _text);
+        JsonStrings.Write(writer, value, _text);
     }
 }

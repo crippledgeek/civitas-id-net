@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Format;
+using Civitas.Id.Sweden.Internal;
 using Civitas.Id.Sweden.Json.Converters;
 
 namespace Civitas.Id.Sweden.Json.Tests.Converters;
@@ -15,12 +16,6 @@ internal static class ConverterTesting
     ///     The year the formats are written in. It is in the past, so that no test reads the real clock by accident.
     /// </summary>
     private const int WrittenYear = 2020;
-
-    /// <summary>
-    ///     The age from which the separator is "+". The core library holds the same number as an internal constant
-    ///     this project cannot see.
-    /// </summary>
-    private const int CentenaryAge = 100;
 
     /// <summary>The formats' clock: the middle of <see cref="WrittenYear" />.</summary>
     public static readonly TimeProvider WrittenClock = MidYear.ClockIn(WrittenYear);
@@ -89,27 +84,29 @@ internal static class ConverterTesting
             ? CivitasIdSwedenJsonConverters.CenturyReason
             : CivitasIdSwedenJsonConverters.UndefinedReason;
 
-    /// <summary>A bearer, the year they turn 100, and the options a test file builds for a format and a clock.</summary>
-    internal sealed record CentenaryCase<T>(
-        T Bearer, int YearTurns100, Func<PnrFormat, TimeProvider, JsonSerializerOptions> Options)
+    /// <summary>A bearer and the options a test file builds for a format and a clock.</summary>
+    internal sealed record CentenaryCase<T>(T Bearer, Func<PnrFormat, TimeProvider, JsonSerializerOptions> Options)
         where T : PhysicalPersonId
     {
         /// <summary>Options for <paramref name="format" />, read the year before the bearer turns 100.</summary>
-        public JsonSerializerOptions Before(PnrFormat format) => Options(format, MidYear.ClockIn(YearTurns100 - 1));
+        public JsonSerializerOptions Before(PnrFormat format) => Options(format, ClockBeforeCentenary(Bearer));
 
         /// <summary>Options for <paramref name="format" />, read the year the bearer turns 100.</summary>
-        public JsonSerializerOptions After(PnrFormat format) => Options(format, MidYear.ClockIn(YearTurns100));
+        public JsonSerializerOptions After(PnrFormat format) => Options(format, MidYear.ClockIn(YearTurning100(Bearer)));
     }
 
-    /// <summary>The year <paramref name="bearer" /> turns 100.</summary>
-    public static int YearTurning100(PhysicalPersonId bearer) => bearer.BirthDate.Year + CentenaryAge;
+    /// <summary>The year <paramref name="bearer" /> turns 100: the year the separator becomes "+".</summary>
+    public static int YearTurning100(PhysicalPersonId bearer) => bearer.BirthDate.Year + CentenarySeparator.CentenaryAge;
+
+    /// <summary>The year before <paramref name="bearer" /> turns 100.</summary>
+    public static int YearBeforeCentenary(PhysicalPersonId bearer) => YearTurning100(bearer) - 1;
 
     /// <summary>A clock in the year before <paramref name="bearer" /> turns 100.</summary>
-    public static TimeProvider ClockBeforeCentenary(PhysicalPersonId bearer) => MidYear.ClockIn(YearTurning100(bearer) - 1);
+    public static TimeProvider ClockBeforeCentenary(PhysicalPersonId bearer) => MidYear.ClockIn(YearBeforeCentenary(bearer));
 
-    /// <summary>A case for <paramref name="bearer" />, whose year of turning 100 comes from the bearer's birth date.</summary>
+    /// <summary>A case for <paramref name="bearer" />.</summary>
     public static CentenaryCase<T> CentenaryOf<T>(T bearer, Func<PnrFormat, TimeProvider, JsonSerializerOptions> optionsFor)
-        where T : PhysicalPersonId => new(bearer, YearTurning100(bearer), optionsFor);
+        where T : PhysicalPersonId => new(bearer, optionsFor);
 
     /// <summary>Fails unless a long format written the year before reads back equal the year the bearer turns 100.</summary>
     public static async Task AssertLongFormatCrossesTheCentenary<T>(CentenaryCase<T> centenary)
@@ -137,7 +134,7 @@ internal static class ConverterTesting
     {
         var written = centenary.Before(PnrFormat.ShortFormatWithSeparator);
         var expected = centenary.Bearer.Format(
-            PnrFormat.ShortFormatWithSeparator, MidYear.DateIn(centenary.YearTurns100 - 1));
+            PnrFormat.ShortFormatWithSeparator, MidYear.DateIn(YearBeforeCentenary(centenary.Bearer)));
 
         await AssertWrites(centenary.Bearer, written, expected).ConfigureAwait(false);
 

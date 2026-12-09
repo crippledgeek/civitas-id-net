@@ -34,7 +34,7 @@ public class PersonalIdJsonConverterTests
         {
             var id = PersonalId.Parse(OfficialNumbers.Centenarian.Long);
             var json = JsonSerializer.Serialize(id, Opts);
-            await Assert.That(json).IsEqualTo($"\"{OfficialNumbers.Centenarian.Long}\"");
+            await UnprintedAssert.AreEqual(json, $"\"{OfficialNumbers.Centenarian.Long}\"").ConfigureAwait(false);
         }
     }
 
@@ -45,7 +45,7 @@ public class PersonalIdJsonConverterTests
         {
             var id = JsonSerializer.Deserialize<PersonalId>($"\"{OfficialNumbers.Centenarian.Long}\"", Opts);
             await Assert.That(id).IsNotNull();
-            await Assert.That(id!.LongFormat()).IsEqualTo(OfficialNumbers.Centenarian.Long);
+            await UnprintedAssert.AreEqual(id!.LongFormat(), OfficialNumbers.Centenarian.Long).ConfigureAwait(false);
         }
 
         [Test]
@@ -92,20 +92,24 @@ public class PersonalIdJsonConverterTests
 
     public class RoundTrip
     {
-        public static IEnumerable<string> RoundTripsInputs()
+        public enum WrittenForm
         {
-            yield return OfficialNumbers.Centenarian.Long;
-            yield return OfficialNumbers.Centenarian.LongWithHyphen;
+            Digits,
+            Hyphenated
         }
 
         [Test]
-        [MethodDataSource(nameof(RoundTripsInputs))]
-        public async Task RoundTrips(string input)
+        [Arguments(WrittenForm.Digits)]
+        [Arguments(WrittenForm.Hyphenated)]
+        public async Task RoundTrips(WrittenForm form)
         {
+            var input = form == WrittenForm.Digits
+                ? OfficialNumbers.Centenarian.Long
+                : OfficialNumbers.Centenarian.LongWithHyphen;
             var original = PersonalId.Parse(input);
             var json = JsonSerializer.Serialize(original, Opts);
             var roundTripped = JsonSerializer.Deserialize<PersonalId>(json, Opts);
-            await Assert.That(roundTripped).IsEqualTo(original);
+            await UnprintedAssert.AreEqual(roundTripped, original).ConfigureAwait(false);
         }
     }
 
