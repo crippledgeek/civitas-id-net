@@ -71,6 +71,10 @@ internal static class ConverterTesting
         (PnrFormat)99
     ];
 
+    /// <summary>Every accepted format paired with every bearer age.</summary>
+    public static IEnumerable<(PnrFormat Format, BearerAge Item)> FormatsAndAges() =>
+        AcceptedFormatsWith(Enum.GetValues<BearerAge>());
+
     /// <summary>Every kind of number paired with every bearer age.</summary>
     public static IEnumerable<(NumberKind Kind, BearerAge Age)> KindsAndAges() =>
         Enum.GetValues<NumberKind>().SelectMany(_ => Enum.GetValues<BearerAge>(), (kind, age) => (kind, age));

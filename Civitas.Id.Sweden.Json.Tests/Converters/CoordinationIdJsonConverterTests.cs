@@ -79,11 +79,8 @@ public class CoordinationIdJsonConverterTests
 
     public class WrittenFormats
     {
-        public static IEnumerable<(PnrFormat Format, BearerAge Item)> FormatsAndBearers() =>
-            ConverterTesting.AcceptedFormatsWith(Enum.GetValues<BearerAge>());
-
         [Test]
-        [MethodDataSource(nameof(FormatsAndBearers))]
+        [MethodDataSource(typeof(ConverterTesting), nameof(ConverterTesting.FormatsAndAges))]
         public async Task WritesTheChosenFormat(PnrFormat format, BearerAge bearer)
         {
             var clock = ConverterTesting.WrittenClock;
@@ -94,7 +91,7 @@ public class CoordinationIdJsonConverterTests
         }
 
         [Test]
-        [MethodDataSource(nameof(FormatsAndBearers))]
+        [MethodDataSource(typeof(ConverterTesting), nameof(ConverterTesting.FormatsAndAges))]
         public async Task RoundTripsInTheYearWritten(PnrFormat format, BearerAge bearer)
         {
             var options = OptionsFor(format, ConverterTesting.WrittenClock);

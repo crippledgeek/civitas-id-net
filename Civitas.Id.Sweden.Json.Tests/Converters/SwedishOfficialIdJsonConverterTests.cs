@@ -33,8 +33,8 @@ public class SwedishOfficialIdJsonConverterTests
         {
             var (input, expectedType) = subject switch
             {
-                Subject.Personnummer => (OfficialNumbers.Centenarian.Long, typeof(PersonalId)),
-                Subject.Samordningsnummer => (OfficialNumbers.CentenarianSamordningsnummer.Long, typeof(CoordinationId)),
+                Subject.Personnummer => (ConverterTesting.Person(NumberKind.Personnummer, BearerAge.Centenarian).Long, typeof(PersonalId)),
+                Subject.Samordningsnummer => (ConverterTesting.Person(NumberKind.Samordningsnummer, BearerAge.Centenarian).Long, typeof(CoordinationId)),
                 Subject.LegalPerson => (LegalPersonNumbers.Aktiebolag.Digits, typeof(OrganisationId)),
                 _ => throw new ArgumentOutOfRangeException(nameof(subject), subject, null)
             };
