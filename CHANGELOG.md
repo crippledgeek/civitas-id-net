@@ -57,7 +57,7 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   `PersonalIdJsonConverter`, `CoordinationIdJsonConverter` and `SwedishOfficialIdJsonConverter`, which take the
   format as a constructor argument. `new PersonalIdJsonConverter()` writes `LongFormat`, as the long-format
   converter did. The short-format converters have no direct replacement, because the new constructors reject
-  `ShortFormat` as well. Pass `LongFormat`, or `ShortFormatWithSeparator` with the caveat in the next entry but one.
+  `ShortFormat` as well. Pass `LongFormat`, or `ShortFormatWithSeparator` with the caveat in the next entry.
   Registration through `AddCivitasIdSwedenJson` and `AddCivitasIdSwedenAspNetCore` needs no change
   unless it set a short format, as the next entry says. (#96, #98)
 - **Civitas.Id.Sweden.Json**, **Civitas.Id.Sweden.AspNetCore**: `AddCivitasIdSwedenJson` (option
@@ -98,10 +98,11 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
 
 ### Fixed
 - **Civitas.Id.Sweden.Json**, **Civitas.Id.Sweden.AspNetCore**: a person aged 100 or more no longer reads back as
-  someone born a century later through a value JSON writes. JSON no longer writes the short form without a
-  separator, which caused it: registration refuses it when the app starts and the converters refuse it in their
-  constructors. Every format that remains writes the century, or a separator that marks it in the year of writing.
-  Values that 1.x wrote, and 10-digit input, are covered under BREAKING CHANGES and Added. (#98)
+  someone born a century later through a value JSON writes in a long format, or reads back in the year it was
+  written. JSON no longer writes the short form without a separator, which caused it: registration refuses it when
+  the app starts and the converters refuse it in their constructors. Every format that remains writes the century,
+  or a separator that marks it in the year of writing. Values that 1.x wrote, and 10-digit input, are covered under
+  BREAKING CHANGES and Added. (#98)
 
 - **Civitas.Id.Sweden.AspNetCore**: the OpenAPI pattern for `OrganisationId` allowed 10 digits only, so it
   rejected the 12-digit number the JSON converter writes for a sole trader, and input with a separator or the
