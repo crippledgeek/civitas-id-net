@@ -21,9 +21,7 @@ internal static class ProblemProbeHost
 
     internal static async Task<ProbeResponse> SendAsync(ProbeRequest probe, Action<IServiceCollection> configure)
     {
-        var builder = WebApplication.CreateBuilder(
-            new WebApplicationOptions { EnvironmentName = probe.Environment });
-        builder.WebHost.UseTestServer();
+        var builder = TestHostBuilder.Create(probe.Environment);
         configure(builder.Services);
         builder.Services.AddControllers().AddApplicationPart(typeof(ProblemProbeController).Assembly);
         await using var app = builder.Build();

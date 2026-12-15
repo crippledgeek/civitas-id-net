@@ -26,64 +26,39 @@ public sealed partial class ProblemDetailsSnapshotTests
     private static string ScrubTraceId(string body) =>
         TraceIdRegex().Replace(body, "\"traceId\":\"<scrubbed>\"");
 
-
-    [Test]
-    public async Task PersonalId_Malformed()
+    // The masking is checked before Verify, which prints the whole body when a snapshot differs.
+    private static async Task VerifyRejection(string route, string rejected, string snapshot)
     {
         await using var fx = await IntegrationTestFixture.CreateAsync();
-        var resp = await fx.Client.GetAsync(new Uri("/customers-strict/19811218bad9", UriKind.Relative));
-        var body = await resp.Content.ReadAsStringAsync();
-        await Verify(ScrubTraceId(body), "json")
-            .UseFileName("PersonalId_Malformed_ProblemDetails");
+        var resp = await fx.Client.GetAsync(new Uri($"/{route}/{rejected}", UriKind.Relative));
+        var body = ScrubTraceId(await resp.Content.ReadAsStringAsync());
+        var masked = body.Contains($"\"input\":\"{new string('*', rejected.Length)}\"", StringComparison.Ordinal)
+            && !body.Contains(rejected, StringComparison.Ordinal);
+        await Assert.That(masked).IsTrue();
+        await Verify(body, "json").UseFileName($"{snapshot}_ProblemDetails");
     }
 
     [Test]
-    public async Task PersonalId_InvalidChecksum()
-    {
-        await using var fx = await IntegrationTestFixture.CreateAsync();
-        var resp = await fx.Client.GetAsync(new Uri($"/customers-strict/{OfficialNumbers.Modern.WithWrongCheckDigit}", UriKind.Relative));
-        var body = await resp.Content.ReadAsStringAsync();
-        await Verify(ScrubTraceId(body), "json")
-            .UseFileName("PersonalId_InvalidChecksum_ProblemDetails");
-    }
+    public Task PersonalId_Malformed() =>
+        VerifyRejection("customers-strict", "19811218bad9", nameof(PersonalId_Malformed));
 
     [Test]
-    public async Task PersonalId_InvalidDate()
-    {
-        await using var fx = await IntegrationTestFixture.CreateAsync();
-        var resp = await fx.Client.GetAsync(new Uri("/customers-strict/199002309876", UriKind.Relative));
-        var body = await resp.Content.ReadAsStringAsync();
-        await Verify(ScrubTraceId(body), "json")
-            .UseFileName("PersonalId_InvalidDate_ProblemDetails");
-    }
+    public Task PersonalId_InvalidChecksum() =>
+        VerifyRejection("customers-strict", OfficialNumbers.Modern.WithWrongCheckDigit, nameof(PersonalId_InvalidChecksum));
 
     [Test]
-    public async Task PersonalId_TooShort()
-    {
-        await using var fx = await IntegrationTestFixture.CreateAsync();
-        var resp = await fx.Client.GetAsync(new Uri("/customers-strict/123", UriKind.Relative));
-        var body = await resp.Content.ReadAsStringAsync();
-        await Verify(ScrubTraceId(body), "json")
-            .UseFileName("PersonalId_TooShort_ProblemDetails");
-    }
+    public Task PersonalId_InvalidDate() =>
+        VerifyRejection("customers-strict", "199002309876", nameof(PersonalId_InvalidDate));
 
     [Test]
-    public async Task PersonalId_TooLong()
-    {
-        await using var fx = await IntegrationTestFixture.CreateAsync();
-        var resp = await fx.Client.GetAsync(new Uri($"/customers-strict/{OfficialNumbers.Modern.Long}XXX", UriKind.Relative));
-        var body = await resp.Content.ReadAsStringAsync();
-        await Verify(ScrubTraceId(body), "json")
-            .UseFileName("PersonalId_TooLong_ProblemDetails");
-    }
+    public Task PersonalId_TooShort() =>
+        VerifyRejection("customers-strict", "123", nameof(PersonalId_TooShort));
 
     [Test]
-    public async Task OrganisationId_UnknownForm()
-    {
-        await using var fx = await IntegrationTestFixture.CreateAsync();
-        var resp = await fx.Client.GetAsync(new Uri("/orgs-strict/0000001234", UriKind.Relative));
-        var body = await resp.Content.ReadAsStringAsync();
-        await Verify(ScrubTraceId(body), "json")
-            .UseFileName("OrganisationId_UnknownForm_ProblemDetails");
-    }
+    public Task PersonalId_TooLong() =>
+        VerifyRejection("customers-strict", OfficialNumbers.Modern.Long + "XXX", nameof(PersonalId_TooLong));
+
+    [Test]
+    public Task OrganisationId_UnknownForm() =>
+        VerifyRejection("orgs-strict", "0000001234", nameof(OrganisationId_UnknownForm));
 }

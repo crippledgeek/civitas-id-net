@@ -60,6 +60,8 @@ Console.WriteLine("  ✓ DataAnnotations ValidPersonalIdAttribute");
 
 // ── 5. Minimal API host (AspNetCore) ────────────────────────────────────────
 var builder = WebApplication.CreateSlimBuilder(args);
+// The host logs the request path, which holds the number.
+builder.Logging.ClearProviders();
 builder.Services.AddCivitasIdSwedenAspNetCore();
 // OpenAPI is opt-in (Phase 2): register and attach Civitas schema metadata.
 builder.Services.AddOpenApi(static opts => opts.AddCivitasIdSwedenSchemas());
@@ -75,9 +77,8 @@ typed.MapGet("/orgs/{id}", (OrganisationId id) => Results.Text(id.LongFormat()))
 
 const string testBaseUrl = "http://127.0.0.1:5454";
 
-// Start in background, wait briefly, fire requests, then stop
-_ = Task.Run(() => app.Run(testBaseUrl));
-await Task.Delay(2000);
+app.Urls.Add(testBaseUrl);
+await app.StartAsync();
 
 using var http = new HttpClient();
 http.BaseAddress = new Uri(testBaseUrl);
@@ -180,7 +181,6 @@ internal static class Assert
     public static void Equal<T>(T actual, T expected, string label)
     {
         if (!EqualityComparer<T>.Default.Equals(actual, expected))
-            throw new InvalidOperationException(
-                $"AOT smoke test FAIL @ {label}: expected {expected}, got {actual}");
+            throw new InvalidOperationException($"AOT smoke test FAIL @ {label}");
     }
 }

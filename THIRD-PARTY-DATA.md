@@ -110,7 +110,6 @@ Numbers of the Skatteverket sets, except where an aktiebolag is named, are also 
   organisationsnummer/meta
 - `Civitas.Id.Sweden.Benchmarks/PersonIdParseBenchmarks.cs`
 - the AOT smoke tests in `tests/`, with the same aktiebolag
-- the verified snapshots of the test projects, with the same aktiebolag
 
 ## Files of unknown origin
 

@@ -191,7 +191,7 @@ public class PersonNumberScannerTests
             var number = UnofficialPerson().LongFormat();
             var result = Scanner.Scan([new SourceText(new RelativePath($"a/Test_{number}.verified.txt"), "")]);
             var location = result.Unofficial.Single().ToString();
-            await Assert.That(location).Contains("a/Test_############.verified.txt");
+            await Assert.That(location.Contains("a/Test_############.verified.txt", StringComparison.Ordinal)).IsTrue();
         }
 
         [Test]
