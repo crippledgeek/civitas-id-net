@@ -62,8 +62,8 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   could not be sent. A `null` sent for a property that is not nullable is therefore no longer rejected by the converter:
   set `JsonSerializerOptions.RespectNullableAnnotations` to reject it. Without it, an `[ApiController]` action still
   answers 400, because MVC treats such a property as required, and a minimal API handler gets the null. Nothing rejects
-  a null element of a collection, such as `[null]` for a `List<PersonalId>`, or a null that is the whole JSON text:
-  check those yourself. (#113)
+  a null element of a collection, such as `[null]` for a `List<PersonalId>`, and `JsonSerializer` itself accepts a null
+  that is the whole JSON text: check those yourself. (#113)
 - **Civitas.Id.Sweden.Json**: removed `CivitasIdSwedenJsonOptions.OrganisationIdLongFormat`. No converter read it;
   the form is now always the one above. Remove it from code and configuration. (#95)
 - **Civitas.Id.Sweden.Json**: removed `PersonalIdLongFormatJsonConverter`, `PersonalIdShortFormatJsonConverter`,

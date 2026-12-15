@@ -42,11 +42,12 @@ Both cover `PersonalId`, `CoordinationId`, `PhysicalPersonId`, `OrganisationId` 
 - A sole trader's `OrganisationId` written through a `SwedishOfficialId` property reads back as the bearer's
   `PersonalId` or `CoordinationId`.
 - A JSON `null` reads as `null`, also for a property that is not nullable. Set `RespectNullableAnnotations` on the
-  options to reject it for properties and constructor parameters. Nothing rejects it as an element of a collection or
-  as the whole JSON text, so check those yourself. A property missing from the JSON is also null, unless it is
+  options to reject it for properties and constructor parameters. Nothing rejects it as an element of a collection,
+  and `JsonSerializer` itself accepts it as the whole JSON text, so check those yourself. A property missing from the JSON is also null, unless it is
   `required`.
 - Text that is not a valid number throws `InvalidIdNumberException`, not `JsonException`. ASP.NET Core then answers 500
-  in a minimal API, unless you use the package below or handle the exception.
+  in a minimal API, unless you use the package below together with `app.UseExceptionHandler()`, or handle the exception
+  yourself.
 - An ID cannot be the key of a dictionary: the serializer throws `NotSupportedException`.
 
 For an `HttpClient` that talks to a web API, start from `new JsonSerializerOptions(JsonSerializerDefaults.Web)`.

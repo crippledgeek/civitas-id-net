@@ -3,7 +3,9 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using Civitas.Id.Sweden.AspNetCore.Extensions;
+using Civitas.Id.Sweden.AspNetCore.Tests.Integration.TestApp;
 using Civitas.Id.Sweden.Core;
+using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Format;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.TestHost;
@@ -91,22 +93,59 @@ public sealed class MvcJsonOptionsBridgeTests
         await Assert.That(response.StatusCode).IsEqualTo(expected);
     }
 
+    /// <summary>
+    /// An invalid ID in a minimal API body escapes as the converter's exception, which a server answers with 500, unless
+    /// the app has both the package and the exception handler middleware.
+    /// </summary>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task InvalidId_WithoutTheExceptionHandler_Escapes(bool withPackage)
+    {
+        await Assert.That(async () => _ = await PostInvalidIdAsync(s =>
+        {
+            if (withPackage) s.AddCivitasIdSwedenAspNetCore();
+        })).Throws<InvalidIdNumberException>();
+    }
+
+    [Test]
+    public async Task InvalidId_WithTheExceptionHandler_Gives400()
+    {
+        var status = await PostInvalidIdAsync(
+            static s => s.AddCivitasIdSwedenAspNetCore(), static app => app.UseExceptionHandler());
+
+        await Assert.That(status).IsEqualTo(HttpStatusCode.BadRequest);
+    }
+
+    private static async Task<HttpStatusCode> PostInvalidIdAsync(
+        Action<IServiceCollection> configure, Action<IApplicationBuilder>? use = null)
+    {
+        using var host = await StartAsync(configure, use);
+        using var content = JsonContent($$"""{"id":"{{ProblemTestConstants.NotAnId}}"}""");
+        using var response = await host.GetTestClient().PostAsync(new Uri(MinimalPath, UriKind.Relative), content);
+        return response.StatusCode;
+    }
+
     /// <summary>Starts a host with one MVC action and one minimal API endpoint that each echo a <see cref="TestDto"/>.</summary>
-    private static Task<IHost> StartAsync(Action<IServiceCollection> configure) =>
+    private static Task<IHost> StartAsync(
+        Action<IServiceCollection> configure, Action<IApplicationBuilder>? use = null) =>
         new HostBuilder()
             .ConfigureWebHost(web => web
                 .UseTestServer()
                 .ConfigureServices(s =>
                 {
                     configure(s);
-                    s.AddRouting();
                     s.AddControllers().AddApplicationPart(typeof(MvcJsonOptionsBridgeTests).Assembly);
                 })
-                .Configure(app => app.UseRouting().UseEndpoints(e =>
+                .Configure(app =>
                 {
-                    e.MapControllers();
-                    e.MapPost(MinimalPath, ([FromBody] TestDto dto) => dto);
-                })))
+                    use?.Invoke(app);
+                    app.UseRouting().UseEndpoints(e =>
+                    {
+                        e.MapControllers();
+                        e.MapPost(MinimalPath, ([FromBody] TestDto dto) => dto);
+                    });
+                }))
             .StartAsync();
 
     /// <summary>DTO used by <see cref="MvcBridgeTestController"/> to exercise the [FromBody] formatter path.</summary>
