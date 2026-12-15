@@ -93,8 +93,8 @@ The format does not limit what is read. Every form the library parses is accepte
 - With `ShortFormatWithSeparator`, a stored person born outside the 200 years makes every response that contains them
   fail, lists included. Reject such birth years on input, or use a long format.
 
-A plain `JsonSerializerOptions` escapes `+` as `\u002B`. JSON parsers read it back as `+`; a receiver that compares the
-raw text does not. ASP.NET Core writes `+` as it is, unless you set another `Encoder`.
+A `+` may be written as `\u002B`, depending on the `Encoder` of the options and on how ASP.NET Core sends the response.
+JSON parsers read both as `+`; a receiver that compares the raw text must handle both.
 
 ## Documentation
 
