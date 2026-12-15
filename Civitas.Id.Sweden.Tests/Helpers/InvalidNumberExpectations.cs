@@ -21,7 +21,10 @@ internal static class InvalidNumberExpectations
         [6] = new(WrongForm, FailsChecksum: true), // day 32 in July 2024
         [7] = new(WrongForm, FailsChecksum: true), // 30 February 2024
         [8] = new(WrongForm, FailsChecksum: true), // month 13 in 1999
-        [9] = new(WrongForm, FailsChecksum: true) // month 00 and day 32
+        [9] = new(WrongForm, FailsChecksum: true), // month 00 and day 32
+        [10] = new(WrongForm, FailsChecksum: false), // SE before a legal person's number with the prefix 16 and a hyphen
+        [11] = new(WrongForm, FailsChecksum: false), // SE before a 12-digit person's number
+        [12] = new(WrongForm, FailsChecksum: false) // SE before a 12-digit person's number with a plus
     };
 
     /// <summary>The lines of the file that have an expectation.</summary>

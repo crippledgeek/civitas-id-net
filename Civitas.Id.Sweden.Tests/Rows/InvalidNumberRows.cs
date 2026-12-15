@@ -4,8 +4,8 @@ namespace Civitas.Id.Sweden.Tests.Rows;
 
 /// <summary>
 ///     One test per row of <c>invalid_swedish_ids.csv</c>: each is rejected by every parser, for the reason pinned for
-///     its line. Lines 3 and 4 hold the check digit; the others fail it as well, so the check digit is not what
-///     rejects them. That a date which does not exist is rejected for that reason alone is proven by the generated
+///     its line. Lines 3, 4 and 10 to 12 hold the check digit; the others fail it as well, so the check digit is not
+///     what rejects them. That a date which does not exist is rejected for that reason alone is proven by the generated
 ///     defects, not here.
 /// </summary>
 public class InvalidNumberRows
@@ -14,7 +14,7 @@ public class InvalidNumberRows
     public abstract class All : IRowSource<InvalidNumberRow>
     {
         public static FixtureSpec File => Fixtures.InvalidIds;
-        public static int Pinned => 9;
+        public static int Pinned => 12;
         public static int Consumers => 2;
 
         public static IEnumerable<InvalidNumberRow> Read()

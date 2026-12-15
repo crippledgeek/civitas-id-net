@@ -13,9 +13,9 @@ namespace Civitas.Id.Sweden.Tests.Fakers;
 public class IdNotationTests
 {
     private const int Seed = 3;
-    private const int Notations = 9;
-    private const int PersonNotations = 6;
-    private const int LegalPersonNotations = 8;
+    private const int Notations = 8;
+    private const int PersonNotations = 5;
+    private const int LegalPersonNotations = 7;
     private const int LongestAccepted = 100;
     private const int DigitsAfterPlus = 4;
 
@@ -53,12 +53,6 @@ public class IdNotationTests
     private static ValidGeneratedId BornIn(int year)
     {
         return (ValidGeneratedId)new PersonalIdFaker(Seed).Generate(IdValidity.Valid, new DateOnly(year, 12, 31));
-    }
-
-    private static async Task AssertPrefixedAsync(string text, ValidGeneratedId id, string prefix)
-    {
-        await UnprintedAssert.AreEqual(text[..prefix.Length], prefix).ConfigureAwait(false);
-        await UnprintedAssert.AreEqual(text[prefix.Length..], id.Text).ConfigureAwait(false);
     }
 
     private static async Task AssertWrappedAsync(string text, ValidGeneratedId id, char padding)
@@ -108,8 +102,7 @@ public class IdNotationTests
     {
         IReadOnlyList<IdNotation> notations =
         [
-            IdNotation.Canonical, IdNotation.AsciiPadded, IdNotation.NoBreakSpacePadded, IdNotation.SePrefix,
-            IdNotation.OverLengthPadded
+            IdNotation.Canonical, IdNotation.AsciiPadded, IdNotation.NoBreakSpacePadded, IdNotation.OverLengthPadded
         ];
         IReadOnlyList<IdDraft> drafts =
         [
@@ -169,7 +162,6 @@ public class IdNotationTests
             await UnprintedAssert.AreEqual(id.Render(IdNotation.Canonical), id.Text).ConfigureAwait(false);
             await AssertWrappedAsync(id.Render(IdNotation.AsciiPadded), id, ' ').ConfigureAwait(false);
             await AssertWrappedAsync(id.Render(IdNotation.NoBreakSpacePadded), id, '\u00A0').ConfigureAwait(false);
-            await AssertPrefixedAsync(id.Render(IdNotation.SePrefix), id, "SE").ConfigureAwait(false);
             await Assert.That(id.Render(IdNotation.OverLengthPadded).Length).IsEqualTo(LongestAccepted + 1);
             await UnprintedAssert.AreEqual(id.Render(IdNotation.OverLengthPadded).TrimStart(' '), id.Text)
                 .ConfigureAwait(false);
@@ -182,7 +174,8 @@ public class IdNotationTests
         foreach (var (_, id) in Persons)
             await AssertPlusAsync(id.Render(IdNotation.ContradictoryPlus), id).ConfigureAwait(false);
         await AssertPlusAsync(LegalPerson.Render(IdNotation.PlusOnLegalPerson), LegalPerson).ConfigureAwait(false);
-        await AssertPrefixedAsync(LegalPerson.Render(IdNotation.SixteenPrefix), LegalPerson, "16").ConfigureAwait(false);
+        await UnprintedAssert.AreEqual(LegalPerson.Render(IdNotation.SixteenPrefix), "16" + LegalPerson.Text)
+            .ConfigureAwait(false);
 
         var zeroSerial = LegalPerson.Render(IdNotation.ZeroSerialLegalPerson);
         await Assert.That(zeroSerial.Length).IsEqualTo(LegalPerson.Text.Length);

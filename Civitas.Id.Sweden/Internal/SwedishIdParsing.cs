@@ -6,7 +6,7 @@ using JetBrains.Annotations;
 namespace Civitas.Id.Sweden.Internal;
 
 /// <summary>
-///     Shared parsing primitives for personnummer / samordningsnummer.
+///     Shared parsing primitives for personnummer, samordningsnummer and organisationsnummer.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -61,15 +61,14 @@ internal static class SwedishIdParsing
     }
 
     /// <summary>
-    ///     Defensive upper bound on input length. No valid Swedish ID number representation
-    ///     approaches this length (the longest has 15 characters). A cheap length check rejects
-    ///     pathological inputs (e.g. 1MB of digits) before any per-character work runs.
+    ///     The most UTF-8 bytes that are read, so that nothing long is copied. A number has at most 13 characters;
+    ///     the rest is room for surrounding whitespace.
     /// </summary>
-    private const int MaxInputLength = 100;
+    public const int MaxUtf8Length = 100;
 
     /// <summary>
     ///     Reads UTF-8 input as text. Swedish ID numbers are pure ASCII, so any other byte fails. The length limit
-    ///     applies to the whole input, surrounding whitespace included, so that nothing long is copied.
+    ///     applies to the whole input, surrounding whitespace included.
     /// </summary>
     /// <param name="utf8Source">The candidate bytes.</param>
     /// <param name="text">The text on success.</param>
@@ -77,7 +76,7 @@ internal static class SwedishIdParsing
     [Pure]
     internal static bool TryReadAscii(ReadOnlySpan<byte> utf8Source, [NotNullWhen(true)] out string? text)
     {
-        text = utf8Source.Length is > 0 and <= MaxInputLength && Ascii.IsValid(utf8Source)
+        text = utf8Source.Length is > 0 and <= MaxUtf8Length && Ascii.IsValid(utf8Source)
             ? Encoding.ASCII.GetString(utf8Source)
             : null;
         return text is not null;
@@ -85,11 +84,16 @@ internal static class SwedishIdParsing
 
     /// <summary>
     ///     Allocation-free hand-rolled structural parser for the Swedish ID grammar:
-    ///     optional "SE" prefix (literal, case-sensitive), optional 2-digit century,
-    ///     6 mandatory date digits (YYMMDD), optional '-'/'+' delimiter, 4 mandatory
-    ///     unique/check digits. Co-located here so person-ID and organisation-ID
-    ///     dispatchers share one entry point.
+    ///     optional 2-digit century, 6 mandatory date digits (YYMMDD), optional '-'/'+'
+    ///     delimiter, 4 mandatory unique/check digits. Co-located here so person-ID and
+    ///     organisation-ID dispatchers share one entry point.
     /// </summary>
+    /// <remarks>
+    ///     A country prefix is rejected, as library policy: the laws that define these numbers give them none
+    ///     (lag (1974:174) 4 §, folkbokföringslag (1991:481) 18 § and lag (2022:1697) 2 kap. 8 §). "SE" and 12
+    ///     digits is a VAT number. "SE" and 10 digits is an EORI number, or how customs declarations write a private
+    ///     person's personnummer.
+    /// </remarks>
     /// <param name="input">The candidate input.</param>
     /// <param name="result">The parsed span match on success.</param>
     /// <returns><see langword="true"/> if the input matches the structural pattern.</returns>
@@ -97,26 +101,19 @@ internal static class SwedishIdParsing
     internal static bool TryMatchSpan(ReadOnlySpan<char> input, out SwedishIdSpanMatch result)
     {
         result = default;
-        if (input.IsEmpty) return false;
-
         var trimmed = input.Trim();
-        if (trimmed.Length is 0 or > MaxInputLength) return false;
 
-        // ─── Optional literal "SE" prefix (case-sensitive) ───
-        var bodyStart = StartsWithSePrefix(trimmed) ? 2 : 0;
-        var bodyLen = trimmed.Length - bodyStart;
-
-        // After SE prefix, body must be one of (lengths):
+        // The length must be one of:
         //   10 — YYMMDDNNNN
         //   11 — YYMMDD?NNNN (delimiter present, no century)
         //   12 — YYYYMMDDNNNN
         //   13 — YYYYMMDD?NNNN (century + delimiter)
-        if (bodyLen is < 10 or > 13) return false;
+        if (trimmed.Length is < 10 or > 13) return false;
 
         // ─── Delimiter (if present) sits exactly 4 chars from the end ───
-        // bodyLen ≥ 10 (guarded above) implies delimiter position ≥ 5, so no further bound check needed.
-        var hasDelimiter = TryReadDelimiter(trimmed, bodyStart + bodyLen - 5, out var delimiter);
-        var effectiveLen = bodyLen - (hasDelimiter ? 1 : 0);
+        // Length ≥ 10 (guarded above) implies delimiter position ≥ 5, so no further bound check needed.
+        var hasDelimiter = TryReadDelimiter(trimmed, trimmed.Length - 5, out var delimiter);
+        var effectiveLen = trimmed.Length - (hasDelimiter ? 1 : 0);
 
         // ─── Determine grammar shape from digit-only length: 10 (no century) or 12 (with century) ───
         bool hasCentury;
@@ -127,7 +124,7 @@ internal static class SwedishIdParsing
             default: return false;
         }
 
-        var p = bodyStart;
+        var p = 0;
 
         // ─── Optional 2-digit century ───
         var centuryValue = 0;
@@ -224,14 +221,6 @@ internal static class SwedishIdParsing
     }
 
     /// <summary>
-    ///     Returns <see langword="true"/> if <paramref name="span"/> starts with
-    ///     the literal "SE" prefix (case-sensitive per Swedish convention).
-    /// </summary>
-    [Pure]
-    private static bool StartsWithSePrefix(ReadOnlySpan<char> span)
-        => span.Length >= 2 && span[0] == 'S' && span[1] == 'E';
-
-    /// <summary>
     ///     Shared leaf atomic: validates the minimum birth year, calendar-day-within-month
     ///     and Luhn-10 over the 10-digit body. Used by both the person-ID dispatcher and the Enskild
     ///     firma branch of OrganisationId parsing. Caller has already resolved
@@ -323,8 +312,8 @@ internal static class SwedishIdParsing
             if (!SwedishLuhnAlgorithm.IsValid(tenDigits)) return false;
         }
 
-        // Fast-path: 10 characters without a century or delimiter are 10 digits, so there is no SE
-        // prefix or whitespace and the input already is the canonical form. Reuse it instead of copying.
+        // Fast-path: 10 characters without a century or delimiter are 10 digits, so there is no
+        // whitespace and the input already is the canonical form. Reuse it instead of copying.
         string canonicalString;
         if (s.Length == 10 && !match.HasCentury && match.Delimiter == '\0')
         {

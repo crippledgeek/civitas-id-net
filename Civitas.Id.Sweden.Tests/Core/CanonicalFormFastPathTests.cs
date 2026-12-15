@@ -6,7 +6,7 @@ namespace Civitas.Id.Sweden.Tests.Core;
 /// <summary>
 ///     Pins the canonical-form fast-path in TryParse: when input is already
 ///     the canonical 12-digit (person) or 10-digit (organisation) form with
-///     no SE prefix, no delimiter, and no whitespace, the input string is
+///     no delimiter and no whitespace, the input string is
 ///     reused as the backing field — saving the new string(canonical)
 ///     allocation. Verified via <see cref="object.ReferenceEquals" />.
 /// </summary>
@@ -47,16 +47,6 @@ public class CanonicalFormFastPathTests
     public async Task PersonalId_InputWithDelimiter_AllocatesNewString()
     {
         var input = OfficialNumbers.Modern.LongWithHyphen;
-        var ok = PersonalId.TryParse(input, out var pid);
-        await Assert.That(ok).IsTrue();
-        await Assert.That(ReferenceEquals(pid!.LongFormat(), input)).IsFalse();
-    }
-
-    /// <summary>Input with "SE" prefix forces reconstruction.</summary>
-    [Test]
-    public async Task PersonalId_InputWithSePrefix_AllocatesNewString()
-    {
-        var input = $"SE{OfficialNumbers.Modern.Long}";
         var ok = PersonalId.TryParse(input, out var pid);
         await Assert.That(ok).IsTrue();
         await Assert.That(ReferenceEquals(pid!.LongFormat(), input)).IsFalse();

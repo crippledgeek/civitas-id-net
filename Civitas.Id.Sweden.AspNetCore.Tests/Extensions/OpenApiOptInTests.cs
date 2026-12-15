@@ -73,6 +73,6 @@ public sealed class OpenApiOptInTests
 
         await Assert.That(personalIdSchema.GetProperty("format").GetString()).IsEqualTo("personnummer");
         await Assert.That(personalIdSchema.GetProperty("pattern").GetString())
-            .IsEqualTo(@"^(SE)?([0-9]{2})?[0-9]{6}[\-+]?[0-9]{4}$");
+            .IsEqualTo(@"^([0-9]{2})?[0-9]{6}[\-+]?[0-9]{4}$");
     }
 }

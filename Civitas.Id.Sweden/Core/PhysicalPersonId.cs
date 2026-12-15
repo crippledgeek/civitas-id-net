@@ -246,8 +246,8 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
         if (!SwedishIdParsing.TryValidatePersonShapedBody(in match, fullYear, realDay))
             return false;
 
-        // Fast-path: 12 characters with a century and no delimiter are 12 digits, so there is no SE
-        // prefix or whitespace and the input already is the canonical form. Reuse it instead of copying.
+        // Fast-path: 12 characters with a century and no delimiter are 12 digits, so there is no
+        // whitespace and the input already is the canonical form. Reuse it instead of copying.
         string normalised;
         if (s.Length == 12 && match.HasCentury && match.Delimiter == '\0')
         {

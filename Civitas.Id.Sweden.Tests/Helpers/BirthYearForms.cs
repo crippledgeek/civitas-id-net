@@ -13,9 +13,9 @@ internal static class BirthYearForms
         }
     }
 
-    /// <summary>The twelve digits with a separator, a prefix or padding.</summary>
+    /// <summary>The twelve digits with a separator or padding.</summary>
     public static IReadOnlyList<string> DecoratedForms(string text)
     {
-        return [OfficialNumber.Separated(text, "-"), OfficialNumber.Separated(text, "+"), $"SE{text}", $" {text} "];
+        return [OfficialNumber.Separated(text, "-"), OfficialNumber.Separated(text, "+"), $" {text} "];
     }
 }

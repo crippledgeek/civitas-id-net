@@ -60,24 +60,24 @@ internal static class Fixtures
     public static readonly FixtureSpec OrganisationsnummerEnskildFirma = new()
     {
         FileName = "testorganisationsnummer_enskild_firma.csv",
-        DataRows = 20,
-        Sha256 = "7e13959a21ef7535ace2e71fe5bfb866848e2cae67243c650db2f901f58cd01c",
+        DataRows = 18,
+        Sha256 = "e3eac669b968e2dadda75ab4de05360cc2b32b486d82cf91cc28d65759e03aba",
         HasHeader = true
     };
 
     public static readonly FixtureSpec OrganisationsnummerTextual = new()
     {
         FileName = "testorganisationsnummer.txt",
-        DataRows = 6,
-        Sha256 = "17fe314c5a642c3aabc4774e325e233d174c2306d70ac9b1461b2a3e1999085d",
+        DataRows = 5,
+        Sha256 = "48d530eec226d2f0da4feb834330398afb14855af08e4cda5805d8fe03b748f5",
         HasHeader = false
     };
 
     public static readonly FixtureSpec InvalidIds = new()
     {
         FileName = "invalid_swedish_ids.csv",
-        DataRows = 9,
-        Sha256 = "5742d30bbce11825101000893124b86a7accdde5a5402be976f4aa11e2d3f693",
+        DataRows = 12,
+        Sha256 = "19dfc6b4114eef319ab79249252e3e6ce47e0779ef4a40030b8f8850aaeaede2",
         HasHeader = false
     };
 

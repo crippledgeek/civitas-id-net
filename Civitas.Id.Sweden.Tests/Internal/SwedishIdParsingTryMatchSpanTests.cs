@@ -5,11 +5,7 @@ namespace Civitas.Id.Sweden.Tests.Internal;
 
 /// <summary>
 ///     Tests for <see cref="SwedishIdParsing.TryMatchSpan" /> — the allocation-free
-///     hand-rolled parser that replaces the legacy <c>[GeneratedRegex]</c> path.
-///     Preserves the 10 scenarios previously covered by the reference-type
-///     <c>SwedishIdMatcher</c> tests (null / empty / length cap / SE prefix /
-///     whitespace trim / 12-digit / 10-digit / hyphen / plus / invalid chars +
-///     the 100-char boundary).
+///     hand-rolled parser of a number's structure.
 /// </summary>
 public class SwedishIdParsingTryMatchSpanTests
 {
@@ -67,7 +63,7 @@ public class SwedishIdParsingTryMatchSpanTests
     [Test]
     public async Task TryMatchSpan_TooLong_ReturnsFalse()
     {
-        await Assert.That(Snapshot(new string('1', 101)).Ok).IsFalse();
+        await Assert.That(Snapshot(Number.LongWithHyphen + "0").Ok).IsFalse();
     }
 
     [Test]
@@ -115,12 +111,16 @@ public class SwedishIdParsingTryMatchSpanTests
     }
 
     [Test]
-    public async Task TryMatchSpan_WithSePrefix_Matches()
+    public async Task TryMatchSpan_WithSePrefix_ReturnsFalse()
     {
-        var snap = Snapshot($"SE{Number.Long}");
-        await Assert.That(snap.Ok).IsTrue();
-        await Assert.That(snap.HasCentury).IsTrue();
-        await Assert.That(snap.CenturyValue).IsEqualTo(19);
+        string[] forms =
+        [
+            Number.Long, Number.LongWithHyphen, Number.LongWithPlus,
+            Number.Short, Number.ShortWithHyphen, Number.ShortWithPlus
+        ];
+
+        await Assert.That(forms.IndexesWhere(form => !Snapshot(form).Ok)).IsEmpty();
+        await Assert.That(forms.IndexesWhere(form => Snapshot($"SE{form}").Ok)).IsEmpty();
     }
 
     [Test]
@@ -129,14 +129,5 @@ public class SwedishIdParsingTryMatchSpanTests
         var snap = Snapshot($"  {Number.Long}  ");
         await Assert.That(snap.Ok).IsTrue();
         await Assert.That(snap.Year).IsEqualTo(81);
-    }
-
-    [Test]
-    public async Task TryMatchSpan_Length100Boundary_FailsStructuralMatch()
-    {
-        // Length is exactly at MaxInputLength (100) — passes the length guard
-        // but the structural shape check rejects it (no valid Swedish ID has
-        // 100 digit-only chars). Pins the boundary.
-        await Assert.That(Snapshot(new string('1', 100)).Ok).IsFalse();
     }
 }

@@ -23,9 +23,9 @@ public class CsvLoaderTests
         yield return (Fixtures.PersonnummerFinal, 3653);
         yield return (Fixtures.SamordningsnummerCorrected, 1306);
         yield return (Fixtures.OrganisationsnummerExtended, 10);
-        yield return (Fixtures.OrganisationsnummerEnskildFirma, 20);
-        yield return (Fixtures.OrganisationsnummerTextual, 6);
-        yield return (Fixtures.InvalidIds, 9);
+        yield return (Fixtures.OrganisationsnummerEnskildFirma, 18);
+        yield return (Fixtures.OrganisationsnummerTextual, 5);
+        yield return (Fixtures.InvalidIds, 12);
         yield return (Fixtures.SamordningsnummerOfficial, 1498);
         yield return (Fixtures.Personnummer2000S, 7323);
         yield return (Fixtures.Samordningsnummer2020, 14);

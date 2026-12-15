@@ -30,12 +30,9 @@ internal enum IdNotation
     /// </summary>
     ZeroSerialLegalPerson,
 
-    /// <summary>The country letters before the canonical form.</summary>
-    SePrefix,
-
     /// <summary>
-    ///     Spaces before the canonical form up to 101 characters, one over the length limit. The string and span entry
-    ///     points trim before they apply the limit and so accept it; the UTF-8 entry points reject it.
+    ///     Spaces before the canonical form up to 101 characters, one over the limit on UTF-8 input, which those entry
+    ///     points therefore reject. The string and span entry points trim first and accept it.
     /// </summary>
     OverLengthPadded
 }

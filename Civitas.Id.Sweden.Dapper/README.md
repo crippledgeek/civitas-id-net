@@ -157,6 +157,14 @@ WHERE OrgId < '1800'
   AND NOT (SUBSTRING(OrgId, 1, 2) = '16' AND SUBSTRING(OrgId, 5, 2) >= '20');
 ```
 
+Version 2 also rejects a value that starts with `SE`, which version 1 read. No version of the library wrote one, but
+your own code may have. Run this for each ID column, and correct what it finds. Do not just remove `SE` when 12 digits
+follow it: that is normally a VAT number, and what is left can read as a different number. Look up the right one.
+
+```sql
+SELECT * FROM Customer WHERE TaxpayerId LIKE '%SE%';
+```
+
 ## Invalid stored values
 
 A stored value that is not a valid ID makes the query throw. Which exception you get depends on what you map to:
