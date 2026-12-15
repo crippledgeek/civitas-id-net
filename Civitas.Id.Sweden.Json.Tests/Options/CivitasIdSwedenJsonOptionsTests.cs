@@ -14,34 +14,4 @@ public class CivitasIdSwedenJsonOptionsTests
             await Assert.That(opts.PersonnummerFormat).IsEqualTo(PnrFormat.LongFormat);
         }
     }
-
-    public class Validator
-    {
-        [Test]
-        public async Task Accepts_LongFormat()
-        {
-            var v = new ValidateCivitasIdSwedenJsonOptions();
-            var result = v.Validate(name: null,
-                options: new CivitasIdSwedenJsonOptions { PersonnummerFormat = PnrFormat.LongFormat });
-            await Assert.That(result.Succeeded).IsTrue();
-        }
-
-        [Test]
-        public async Task Accepts_ShortFormat()
-        {
-            var v = new ValidateCivitasIdSwedenJsonOptions();
-            var result = v.Validate(name: null,
-                options: new CivitasIdSwedenJsonOptions { PersonnummerFormat = PnrFormat.ShortFormat });
-            await Assert.That(result.Succeeded).IsTrue();
-        }
-
-        [Test]
-        public async Task Rejects_OutOfRangeEnumValue()
-        {
-            var v = new ValidateCivitasIdSwedenJsonOptions();
-            var result = v.Validate(name: null,
-                options: new CivitasIdSwedenJsonOptions { PersonnummerFormat = (PnrFormat)999 });
-            await Assert.That(result.Failed).IsTrue();
-        }
-    }
 }

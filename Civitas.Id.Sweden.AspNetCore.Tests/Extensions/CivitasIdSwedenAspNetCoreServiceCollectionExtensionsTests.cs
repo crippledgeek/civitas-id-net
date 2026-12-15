@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Civitas.Id.Sweden.AspNetCore.ExceptionHandlers;
 using Civitas.Id.Sweden.AspNetCore.Extensions;
 using Civitas.Id.Sweden.AspNetCore.Options;
@@ -114,23 +113,21 @@ public class CivitasIdSwedenAspNetCoreServiceCollectionExtensionsTests
         private static readonly string DefaultBaseUri = new CivitasIdSwedenAspNetCoreOptions().ProblemDetailsTypeBaseUri;
 
         [Test]
-        [MatrixDataSource]
-        public async Task Accepts_JsonFormatsJsonCanWrite(
-            [Matrix] RegistrationOverload overload,
-            [Matrix(PnrFormat.LongFormat, PnrFormat.ShortFormat)] PnrFormat format)
+        [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.AcceptedThroughEachOverload))]
+        public async Task Accepts_Format(RegistrationOverload overload, PnrFormat format)
         {
             var opts = Resolve(overload, format, DefaultBaseUri);
             await Assert.That(opts.JsonFormat).IsEqualTo(format);
         }
 
         [Test]
-        [MatrixDataSource]
-        public async Task Rejects_ShortFormatWithSeparator([Matrix] RegistrationOverload overload)
+        [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.RejectedThroughEachOverload))]
+        public async Task Rejects_Format(RegistrationOverload overload, PnrFormat format)
         {
             var exception = await Assert
-                .That(() => Resolve(overload, PnrFormat.ShortFormatWithSeparator, DefaultBaseUri))
+                .That(() => Resolve(overload, format, DefaultBaseUri))
                 .Throws<OptionsValidationException>();
-            await Assert.That(exception!.Message).Contains("JsonFormat must be LongFormat or ShortFormat.");
+            await Assert.That(exception!.Failures).IsEquivalentTo([FailureFor(format)]);
         }
 
         [Test]
@@ -161,29 +158,28 @@ public class CivitasIdSwedenAspNetCoreServiceCollectionExtensionsTests
             await Assert.That(exception!.Message).Contains("ProblemDetailsTypeBaseUri must be an absolute https or http URI");
         }
 
-        // Resolves the options registered through one overload; resolving runs every validation rule. The
-        // base URI goes in as a string because the option is one, and the trailing-slash rule reads that string.
+        // What a user sees when a host starts with a rejected format: the bridge into the Json options reads these
+        // options first, so every failure is this package's JsonFormat rule.
+        [Test]
+        [MatrixDataSource]
+        public async Task HostStart_RejectsFormat([Matrix] RegistrationOverload overload)
+        {
+            const PnrFormat format = PnrFormat.ShortFormat;
+            await HostStart.AssertFailsValidation(
+                services => AspNetCoreRegistration.Register(services, overload, format), FailureFor(format));
+        }
+
+        private static string FailureFor(PnrFormat format) =>
+            JsonFormats.FailureFor(nameof(CivitasIdSwedenAspNetCoreOptions.JsonFormat), format);
+
+        // Resolves the options registered through one overload; resolving runs every validation rule. The base URI
+        // goes in as a string because the option is one, and the trailing-slash rule reads that string.
         private static CivitasIdSwedenAspNetCoreOptions Resolve(
             RegistrationOverload overload, PnrFormat format, string configured)
         {
             var services = new ServiceCollection();
-            _ = overload switch
-            {
-                RegistrationOverload.Action => services.AddCivitasIdSwedenAspNetCore(o =>
-                {
-                    o.JsonFormat = format;
-                    o.ProblemDetailsTypeBaseUri = configured;
-                }),
-                RegistrationOverload.Configuration => services.AddCivitasIdSwedenAspNetCore(
-                    new ConfigurationBuilder()
-                        .AddInMemoryCollection(new Dictionary<string, string?>
-                        {
-                            ["JsonFormat"] = format.ToString(),
-                            ["ProblemDetailsTypeBaseUri"] = configured
-                        })
-                        .Build()),
-                _ => throw new UnreachableException($"Unknown overload {overload}.")
-            };
+            var wanted = new CivitasIdSwedenAspNetCoreOptions { JsonFormat = format, ProblemDetailsTypeBaseUri = configured };
+            AspNetCoreRegistration.Register(services, overload, wanted);
             return services.BuildServiceProvider()
                 .GetRequiredService<IOptions<CivitasIdSwedenAspNetCoreOptions>>().Value;
         }
@@ -192,13 +188,14 @@ public class CivitasIdSwedenAspNetCoreServiceCollectionExtensionsTests
     public class CrossPackageBridge
     {
         [Test]
-        public async Task JsonFormat_PropagatesTo_CivitasIdSwedenJsonOptions()
+        [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.AcceptedFormats))]
+        public async Task JsonFormat_PropagatesTo_CivitasIdSwedenJsonOptions(PnrFormat format)
         {
             var sp = new ServiceCollection()
-                .AddCivitasIdSwedenAspNetCore(o => o.JsonFormat = PnrFormat.ShortFormat)
+                .AddCivitasIdSwedenAspNetCore(o => o.JsonFormat = format)
                 .BuildServiceProvider();
             var jsonOpts = sp.GetRequiredService<IOptions<CivitasIdSwedenJsonOptions>>().Value;
-            await Assert.That(jsonOpts.PersonnummerFormat).IsEqualTo(PnrFormat.ShortFormat);
+            await Assert.That(jsonOpts.PersonnummerFormat).IsEqualTo(format);
         }
 
         [Test]

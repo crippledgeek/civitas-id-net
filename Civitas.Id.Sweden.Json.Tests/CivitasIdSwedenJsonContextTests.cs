@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Civitas.Id.Sweden.Core;
-using Civitas.Id.Sweden.Json.Converters;
+using Civitas.Id.Sweden.Format;
+using Civitas.Id.Sweden.Json.Tests.Converters;
 
 namespace Civitas.Id.Sweden.Json.Tests;
 
@@ -20,22 +21,13 @@ public class CivitasIdSwedenJsonContextTests
     public async Task ChainedContext_AllowsConverterRoundTrip()
     {
         // The source-gen context provides metadata; consumers add the
-        // JsonConverter<T> to handle the canonical-string format.
-        var opts = new JsonSerializerOptions
-        {
-            Converters =
-            {
-                new PersonalIdLongFormatJsonConverter(),
-                new CoordinationIdLongFormatJsonConverter(),
-                new OrganisationIdJsonConverter(),
-                new SwedishOfficialIdLongFormatJsonConverter()
-            }
-        };
+        // converters, here through CivitasIdSwedenJsonConverters.Add.
+        var opts = ConverterTesting.OptionsFromAdd(PnrFormat.LongFormat, ConverterTesting.WrittenClock);
         opts.TypeInfoResolverChain.Add(CivitasIdSwedenJsonContext.Default);
 
         var id = PersonalId.Parse(OfficialNumbers.Centenarian.Long);
         var json = JsonSerializer.Serialize(id, opts);
         var round = JsonSerializer.Deserialize<PersonalId>(json, opts);
-        await Assert.That(round).IsEqualTo(id);
+        await UnprintedAssert.AreEqual(round, id).ConfigureAwait(false);
     }
 }

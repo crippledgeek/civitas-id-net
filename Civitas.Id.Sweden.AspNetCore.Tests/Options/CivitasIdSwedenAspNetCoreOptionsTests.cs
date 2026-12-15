@@ -25,45 +25,6 @@ public class CivitasIdSwedenAspNetCoreOptionsTests
     public class Validator
     {
         [Test]
-        public async Task Accepts_LongFormat()
-        {
-            var v = new ValidateCivitasIdSwedenAspNetCoreOptions();
-            var result = v.Validate(name: null,
-                options: new CivitasIdSwedenAspNetCoreOptions { JsonFormat = PnrFormat.LongFormat });
-            await Assert.That(result.Succeeded).IsTrue();
-        }
-
-        [Test]
-        public async Task Accepts_ShortFormat()
-        {
-            var v = new ValidateCivitasIdSwedenAspNetCoreOptions();
-            var result = v.Validate(name: null,
-                options: new CivitasIdSwedenAspNetCoreOptions { JsonFormat = PnrFormat.ShortFormat });
-            await Assert.That(result.Succeeded).IsTrue();
-        }
-
-        [Test]
-        public async Task Accepts_ShortFormatWithSeparator()
-        {
-            var v = new ValidateCivitasIdSwedenAspNetCoreOptions();
-            var result = v.Validate(name: null,
-                options: new CivitasIdSwedenAspNetCoreOptions
-                {
-                    JsonFormat = PnrFormat.ShortFormatWithSeparator
-                });
-            await Assert.That(result.Succeeded).IsTrue();
-        }
-
-        [Test]
-        public async Task Rejects_OutOfRangeEnumValue()
-        {
-            var v = new ValidateCivitasIdSwedenAspNetCoreOptions();
-            var result = v.Validate(name: null,
-                options: new CivitasIdSwedenAspNetCoreOptions { JsonFormat = (PnrFormat)999 });
-            await Assert.That(result.Failed).IsTrue();
-        }
-
-        [Test]
         public async Task Rejects_EmptyProblemDetailsTypeBaseUri()
         {
             // [Required(AllowEmptyStrings = false)] on ProblemDetailsTypeBaseUri must fire.

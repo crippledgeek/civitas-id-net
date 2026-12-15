@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Civitas.Id.Sweden.Core;
+using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Json.Converters;
 
 namespace Civitas.Id.Sweden.Json.Tests.Converters;
@@ -18,7 +19,7 @@ public class OrganisationIdJsonConverterTests
         {
             var id = OrganisationId.Parse(LegalPersonNumbers.Aktiebolag.Digits);
             var json = JsonSerializer.Serialize(id, Opts);
-            await Assert.That(json).IsEqualTo($"\"{LegalPersonNumbers.Aktiebolag.Digits}\"");
+            await UnprintedAssert.AreEqual(json, $"\"{LegalPersonNumbers.Aktiebolag.Digits}\"").ConfigureAwait(false);
         }
 
         [Test]
@@ -39,7 +40,7 @@ public class OrganisationIdJsonConverterTests
         {
             var id = JsonSerializer.Deserialize<OrganisationId>($"\"{LegalPersonNumbers.Aktiebolag.Digits}\"", Opts);
             await Assert.That(id).IsNotNull();
-            await Assert.That(id!.LongFormat()).IsEqualTo(LegalPersonNumbers.Aktiebolag.Digits);
+            await UnprintedAssert.AreEqual(id!.LongFormat(), LegalPersonNumbers.Aktiebolag.Digits).ConfigureAwait(false);
         }
 
         [Test]
@@ -53,34 +54,28 @@ public class OrganisationIdJsonConverterTests
         [Test]
         public async Task ThrowsJsonException_OnNull()
         {
-            await Assert.That(() => JsonSerializer.Deserialize<OrganisationId>("null", Opts))
-                .Throws<JsonException>();
+            await ConverterTesting.AssertNullRejected<OrganisationId>(Opts).ConfigureAwait(false);
         }
 
         [Test]
-        public async Task ThrowsException_OnMalformed()
+        public async Task ThrowsInvalidIdNumberException_OnMalformed()
         {
             await Assert.That(() => JsonSerializer.Deserialize<OrganisationId>("\"not-an-org\"", Opts))
-                .ThrowsException();
+                .Throws<InvalidIdNumberException>();
         }
     }
 
     public class RoundTrip
     {
-        public static IEnumerable<string> RoundTripsInputs()
-        {
-            yield return LegalPersonNumbers.Aktiebolag.Digits;
-            yield return LegalPersonNumbers.Aktiebolag.WithHyphen;
-        }
-
         [Test]
-        [MethodDataSource(nameof(RoundTripsInputs))]
-        public async Task RoundTrips(string input)
+        [Arguments(WrittenForm.Digits)]
+        [Arguments(WrittenForm.Hyphenated)]
+        public async Task RoundTrips(WrittenForm form)
         {
-            var original = OrganisationId.Parse(input);
+            var original = OrganisationId.Parse(ConverterTesting.Written(LegalPersonNumbers.Aktiebolag, form));
             var json = JsonSerializer.Serialize(original, Opts);
             var roundTripped = JsonSerializer.Deserialize<OrganisationId>(json, Opts);
-            await Assert.That(roundTripped).IsEqualTo(original);
+            await UnprintedAssert.AreEqual(roundTripped, original).ConfigureAwait(false);
         }
 
         [Test]

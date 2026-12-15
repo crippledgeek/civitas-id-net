@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Civitas.Id.Sweden.Format;
+using Civitas.Id.Sweden.Json.Converters;
 using JetBrains.Annotations;
 
 namespace Civitas.Id.Sweden.AspNetCore.Options;
@@ -11,8 +12,25 @@ public sealed class CivitasIdSwedenAspNetCoreOptions
     /// <summary>
     /// The format used when serializing Swedish ID numbers to JSON.
     /// Defaults to <see cref="PnrFormat.LongFormat"/>.
+    /// Registration fails at startup for a format JSON cannot write, with a message naming the format and the reason
+    /// <see cref="CivitasIdSwedenJsonConverters.RejectionReason"/> gives.
     /// </summary>
-    [EnumDataType(typeof(PnrFormat))]
+    /// <remarks>
+    /// <para>
+    /// A <see cref="TimeProvider"/> registered in DI decides two things: the year the inferred separator of
+    /// <see cref="PnrFormat.LongFormatWithSeparator"/> and <see cref="PnrFormat.ShortFormatWithSeparator"/> is
+    /// written against, and the century of a 10-digit value read from JSON, whatever the format. Without one, the
+    /// system clock in Stockholm civil time decides both. Route and query values do not pass through JSON: the century
+    /// of a 10-digit one is always read against the system clock.
+    /// </para>
+    /// <para>
+    /// With <see cref="PnrFormat.ShortFormatWithSeparator"/>, writing a person whose birth year is not among the 200
+    /// up to and including the year of writing throws <see cref="System.Text.Json.JsonException"/>, because the text
+    /// would not read back as the same person. The long formats write every person. Reading still accepts such a
+    /// number, so an app that stores one then fails every time it writes JSON that contains it: reject birth years
+    /// outside the 200 on input, or use a long format.
+    /// </para>
+    /// </remarks>
     public PnrFormat JsonFormat { get; set; } = PnrFormat.LongFormat;
 
     /// <summary>

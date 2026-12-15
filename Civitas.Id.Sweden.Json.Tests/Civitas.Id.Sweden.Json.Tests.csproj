@@ -11,15 +11,22 @@
     <AnalysisMode>All</AnalysisMode>
     <AnalysisLevel>latest</AnalysisLevel>
     <!-- The fewest tests a run may count: a little below the number the project runs. -->
-    <MinimumExpectedTests>116</MinimumExpectedTests>
+    <MinimumExpectedTests>320</MinimumExpectedTests>
     <NoWarn>$(NoWarn);CA1707;CA1515;CA1034;CA1052</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
-    <OfficialTestDataSource Include="BirthYearFloorAssert;RegistrationOverload;Rejections;SoleTrader;SoleTraders;UnprintedAssert" />
+    <OfficialTestDataSource Include="BirthYearFloorAssert;CentenaryYears;HostStart;JsonFormats;RegistrationOverload;Rejections;SoleTrader;SoleTraders;UnprintedAssert;MidYear" />
   </ItemGroup>
 
   <Import Project="..\Civitas.Id.Sweden.Tests\OfficialTestData.props" />
+
+  <!-- The two namespaces the Web SDK imports implicitly in Civitas.Id.Sweden.AspNetCore.Tests, so the linked HostStart
+       helper compiles the same way in both projects. -->
+  <ItemGroup>
+    <Using Include="Microsoft.Extensions.DependencyInjection" />
+    <Using Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="TUnit" />
@@ -28,6 +35,7 @@
     <PackageReference Include="Microsoft.Extensions.Configuration" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Binder" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
   </ItemGroup>
 

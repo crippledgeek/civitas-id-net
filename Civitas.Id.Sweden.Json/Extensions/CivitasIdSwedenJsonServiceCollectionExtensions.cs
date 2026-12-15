@@ -1,10 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
-using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Json.Options;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
 namespace Civitas.Id.Sweden.Json.Extensions;
@@ -33,15 +31,9 @@ public static class CivitasIdSwedenJsonServiceCollectionExtensions
             ArgumentNullException.ThrowIfNull(services);
             ArgumentNullException.ThrowIfNull(configure);
 
-            services.TryAddEnumerable(ServiceDescriptor.Singleton<
-                IValidateOptions<CivitasIdSwedenJsonOptions>,
-                ValidateCivitasIdSwedenJsonOptions>());
-
             services.AddOptions<CivitasIdSwedenJsonOptions>()
                 .Configure(configure)
-                .Validate(static o => o.PersonnummerFormat is PnrFormat.LongFormat or PnrFormat.ShortFormat,
-                    "PersonnummerFormat must be LongFormat or ShortFormat.")
-                .ValidateOnStart();
+                .WithRules();
 
             return services;
         }
@@ -63,17 +55,23 @@ public static class CivitasIdSwedenJsonServiceCollectionExtensions
             ArgumentNullException.ThrowIfNull(services);
             ArgumentNullException.ThrowIfNull(section);
 
-            services.TryAddEnumerable(ServiceDescriptor.Singleton<
-                IValidateOptions<CivitasIdSwedenJsonOptions>,
-                ValidateCivitasIdSwedenJsonOptions>());
-
             services.AddOptions<CivitasIdSwedenJsonOptions>()
                 .Bind(section)
-                .Validate(static o => o.PersonnummerFormat is PnrFormat.LongFormat or PnrFormat.ShortFormat,
-                    "PersonnummerFormat must be LongFormat or ShortFormat.")
-                .ValidateOnStart();
+                .WithRules();
 
             return services;
         }
+    }
+
+    /// <summary>
+    /// Applies the rules every registration validates: <see cref="CivitasIdSwedenJsonOptions.PersonnummerFormat"/>
+    /// is a format JSON can write. They run at startup.
+    /// </summary>
+    private static OptionsBuilder<CivitasIdSwedenJsonOptions> WithRules(
+        this OptionsBuilder<CivitasIdSwedenJsonOptions> builder)
+    {
+        builder.Services.AddSingleton<IValidateOptions<CivitasIdSwedenJsonOptions>>(
+            new PersonnummerFormatRule(builder.Name));
+        return builder.ValidateOnStart();
     }
 }

@@ -31,13 +31,13 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   `MemberName`, which gave "value" and now gives its display name, by default the type name. Error keys in
   ProblemDetails responses are unchanged. (#57)
 - **Civitas.Id.Sweden.Json**: a sole trader's (Enskild firma) `OrganisationId` is now written as the bearer's
-  12-digit personnummer or samordningsnummer, by `OrganisationIdJsonConverter` and by both `SwedishOfficialId`
-  converters. The 10-digit form they wrote drops the century: `OrganisationIdJsonConverter` could not read it back,
-  and the `SwedishOfficialId` converters read a centenarian's back as another person, born a century later.
-  Legal persons are still written in 10 digits. Through the `SwedishOfficialId` converters a sole trader reads
-  back as the bearer's `PersonalId` or `CoordinationId`, since no string can say it was an organisation number
-  as well. A schema, a check or a column that allows 10 digits only, such as `varchar(10)`, must now allow 12
-  for sole traders. (#95)
+  12-digit personnummer or samordningsnummer, by `OrganisationIdJsonConverter` and by
+  `SwedishOfficialIdJsonConverter`. The 10-digit form that 1.x wrote, through `OrganisationIdJsonConverter` and the
+  `SwedishOfficialId` converters, drops the century: `OrganisationIdJsonConverter` could not read it back, and the
+  `SwedishOfficialId` converters read a centenarian's back as another person, born a century later. Legal persons
+  are still written in 10 digits. Through `SwedishOfficialIdJsonConverter` a sole trader reads back as the bearer's
+  `PersonalId` or `CoordinationId`, since no string can say it was an organisation number as well. A schema, a
+  check or a column that allows 10 digits only, such as `varchar(10)`, must now allow 12 for sole traders. (#95)
 - **Civitas.Id.Sweden**: `OrganisationIdTypeConverter` and `SwedishOfficialIdTypeConverter` now write a sole
   trader's `OrganisationId` as the bearer's 12-digit number, for the same reason: `OrganisationIdTypeConverter`
   could not read its 10-digit output back, and `SwedishOfficialIdTypeConverter` read a centenarian's back as
@@ -45,23 +45,83 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
 - **Civitas.Id.Sweden**, **Civitas.Id.Sweden.Json**: values that 1.x wrote stay as they were. A sole trader's
   `OrganisationId` that version 1.x wrote through a JSON converter or a type converter is 10 digits, and the
   century cannot be recovered from it. `OrganisationIdJsonConverter` and `OrganisationIdTypeConverter` throw on
-  such a value. The `SwedishOfficialId` JSON converters and `SwedishOfficialIdTypeConverter` read it as a
+  such a value. `SwedishOfficialIdJsonConverter` and `SwedishOfficialIdTypeConverter` read it as a
   `PersonalId` or `CoordinationId`, and for a bearer who turns 100 in or before the year the value is read, that is
   another person, born a century later, with no error. Find these values and rewrite them from a source that knows
   the century before upgrading. The EF Core and Dapper packages already stored 12 digits. (#95)
 - **Civitas.Id.Sweden.Json**: removed `CivitasIdSwedenJsonOptions.OrganisationIdLongFormat`. No converter read it;
   the form is now always the one above. Remove it from code and configuration. (#95)
+- **Civitas.Id.Sweden.Json**: removed `PersonalIdLongFormatJsonConverter`, `PersonalIdShortFormatJsonConverter`,
+  `CoordinationIdLongFormatJsonConverter`, `CoordinationIdShortFormatJsonConverter`,
+  `SwedishOfficialIdLongFormatJsonConverter` and `SwedishOfficialIdShortFormatJsonConverter`. Use
+  `PersonalIdJsonConverter`, `CoordinationIdJsonConverter` and `SwedishOfficialIdJsonConverter`, which take the
+  format as a constructor argument. `new PersonalIdJsonConverter()` writes `LongFormat`, as the long-format
+  converter did. The short-format converters have no direct replacement, because the new constructors reject
+  `ShortFormat` as well. Pass one of the four formats they accept; the next entry names them and what limits
+  `ShortFormatWithSeparator`.
+  Registration through `AddCivitasIdSwedenJson` and `AddCivitasIdSwedenAspNetCore` needs no change
+  unless it set a short format, as the next entry says. (#96, #98)
+- **Civitas.Id.Sweden.Json**, **Civitas.Id.Sweden.AspNetCore**: `AddCivitasIdSwedenJson` (option
+  `PersonnummerFormat`) and `AddCivitasIdSwedenAspNetCore` (option `JsonFormat`) now reject `PnrFormat.ShortFormat`
+  and `PnrFormat.ShortFormatWithStandardSeparator`, as they reject an undefined value. The app fails at start with a
+  message that gives the reason. Ten digits with no marker cannot tell a person aged 100 or more from one born a
+  century later, so a centenarian read back as someone else, with no error. Version 1.x accepted `ShortFormat`; an
+  app that sets it must choose one of the four accepted formats: `LongFormat`, `LongFormatWithSeparator`,
+  `LongFormatWithStandardSeparator` or `ShortFormatWithSeparator`. The last marks the century with a `+` or `-`, is
+  right only in the year it was written, and cannot write a birth year outside the 200 up to that year: the
+  converter throws `JsonException`. The written value grows from 10 characters to 11 with
+  `ShortFormatWithSeparator`, to 12 with `LongFormat` and to 13 with `LongFormatWithSeparator` or
+  `LongFormatWithStandardSeparator`, so a column or check sized for 10 must change. (#98)
+- **Civitas.Id.Sweden.Json**, **Civitas.Id.Sweden.AspNetCore**: `CivitasIdSwedenJsonOptions.PersonnummerFormat` and
+  `CivitasIdSwedenAspNetCoreOptions.JsonFormat` no longer carry `[EnumDataType]`. An undefined value now fails with
+  one validation failure per options type instead of two, with the message that names the format and the reason
+  `CivitasIdSwedenJsonConverters.RejectionReason` gives. Code that reads the attribute from these properties finds
+  none.
+  `Civitas.Id.Sweden.Json` no longer depends on `Microsoft.Extensions.Options.DataAnnotations`. (#96)
 
 ### Added
 - **Civitas.Id.Sweden**: `SwedishOfficialId.ToRoundTripString()`, the form to store or send and read back: a
   person's 12 digits, and for an `OrganisationId` the form `OrganisationId.Parse` reads back as an equal value,
-  10 digits for a legal person and the bearer's 12 for a sole trader. `SwedishOfficialIdLongFormatJsonConverter`
-  and `SwedishOfficialIdTypeConverter` write it for every value. `OrganisationIdJsonConverter`,
-  `SwedishOfficialIdShortFormatJsonConverter`, `OrganisationIdTypeConverter`, the EF Core `OrganisationIdConverter`
-  and the Dapper `OrganisationIdHandler` write it for an `OrganisationId`. The short-format converters still write a
-  person's short form. (#95)
+  10 digits for a legal person and the bearer's 12 for a sole trader. `SwedishOfficialIdTypeConverter` writes
+  it for every value. `OrganisationIdJsonConverter`, `SwedishOfficialIdJsonConverter`, `OrganisationIdTypeConverter`,
+  the EF Core `OrganisationIdConverter` and the Dapper `OrganisationIdHandler` write it for an `OrganisationId`.
+  `SwedishOfficialIdJsonConverter` writes a person in the format it was given, 12 digits by default. (#95)
+- **Civitas.Id.Sweden.Json**: `CivitasIdSwedenJsonConverters`, a static class with `IsSupported(PnrFormat)`,
+  `RejectionReason(PnrFormat)`, which returns null for a supported format and the reason otherwise, and
+  `Add(IList<JsonConverter>, PnrFormat, TimeProvider?)`, which adds the four converters for a format. (#96)
+- **Civitas.Id.Sweden.Json**: `PersonalIdJsonConverter`, `CoordinationIdJsonConverter` and
+  `SwedishOfficialIdJsonConverter` take a `PnrFormat` and an optional `TimeProvider`. The formats are `LongFormat`,
+  `LongFormatWithSeparator`, `LongFormatWithStandardSeparator` and `ShortFormatWithSeparator`; the constructor
+  throws `ArgumentOutOfRangeException` with the reason for any other. Reading accepts every form. The inferred
+  separator of `LongFormatWithSeparator` and `ShortFormatWithSeparator` is `+` from the calendar year the person
+  turns 100, read from the `TimeProvider` or, without one, the system clock in Stockholm civil time.
+  `LongFormatWithStandardSeparator` always writes a hyphen and reads no clock. A separated short form is right only
+  in the year it was written: read in a later year, a person who has turned 100 since comes back as someone born a
+  century later, so a long format is the safer choice for stored data. A separated short form can express
+  only the 200 birth years up to and including the year of writing, 1827 to 2026 in 2026, and the library accepts
+  others, such as a year in the future. Writing a person born outside them as `ShortFormatWithSeparator` throws
+  `JsonException`, because the text would not read back as the same person. The message names the type and the
+  reason, not the number. The long formats write every person. Reading still accepts such a number, so an app that
+  stores one then fails every time it writes JSON that contains it, lists with other people included. With this
+  format, reject birth years outside the 200 on input, or use a long format. (#96, #98)
+- **Civitas.Id.Sweden.Json**, **Civitas.Id.Sweden.AspNetCore**: `PersonnummerFormat` and `JsonFormat` can now be
+  `LongFormatWithSeparator`, `LongFormatWithStandardSeparator` and `ShortFormatWithSeparator`, which 1.x refused.
+  (#96)
+- **Civitas.Id.Sweden.AspNetCore**: the inferred separator written to JSON and the century of a 10-digit value read
+  from JSON are decided by the `TimeProvider` registered in the app's services, so a test can fix the date. Without
+  one, the system clock in Stockholm civil time decides them. Route and query binding do not use the registered
+  `TimeProvider`: the century of a 10-digit value there is always read against the system clock. (#96)
 
 ### Fixed
+- **Civitas.Id.Sweden.Json**, **Civitas.Id.Sweden.AspNetCore**: a value JSON writes no longer reads a person aged 100
+  or more back as someone born a century later: a long format never does, and a separated short form does not in the
+  year it was written. JSON no longer writes the short form without a separator, which caused it: registration
+  refuses it when the app starts and the converters refuse it in their constructors. Every format that remains writes
+  the century, or a separator that marks it in the year of writing; where the separator cannot mark it, because the
+  birth year is not among the 200 up to the year of writing, the converter throws `JsonException` instead of writing
+  a number that reads back as someone else. Values that 1.x wrote, and 10-digit input, are covered under BREAKING
+  CHANGES and Added. (#98)
+
 - **Civitas.Id.Sweden.AspNetCore**: the OpenAPI pattern for `OrganisationId` allowed 10 digits only, so it
   rejected the 12-digit number the JSON converter writes for a sole trader, and input with a separator or the
   "16" prefix, which the parser accepts. It now allows 10 or 12 digits with an optional separator. (#95)
@@ -92,14 +152,6 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
 - **Civitas.Id.Sweden**: a number with the year 0000, and a ten-digit number read on a date in one of the first
   centuries, made `TryParse`, `IsValid` and `Parse` throw `ArgumentOutOfRangeException`. They are now rejected
   as any invalid number. (#50)
-
-- **Civitas.Id.Sweden.Json**: corrected the XML doc comments on
-  `PersonalIdShortFormatJsonConverter` and `CoordinationIdShortFormatJsonConverter`.
-  They wrongly described the `PnrFormat.ShortFormat` wire form as carrying a hyphen or
-  `+` centenarian separator, and attributed an internal Stockholm-civil-time read to the
-  serialize path. In fact `ShortFormat` emits exactly 10 digits with **no** separator, and
-  the Stockholm-civil-time read happens only on **deserialization** (century inference for a
-  2-digit-year input). Visible to consumers via IntelliSense; no behavior change. (#9)
 
 - **Civitas.Id.Sweden.AspNetCore**: the OpenAPI example of `CoordinationId` was not a valid number. The
   examples of the person ID types are now numbers from Skatteverket's published test sets. (#23)
