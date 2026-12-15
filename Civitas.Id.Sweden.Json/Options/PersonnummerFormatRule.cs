@@ -7,7 +7,7 @@ namespace Civitas.Id.Sweden.Json.Options;
 /// Fails <see cref="CivitasIdSwedenJsonOptions"/> whose <see cref="CivitasIdSwedenJsonOptions.PersonnummerFormat"/>
 /// JSON cannot write, with the message <c>"PersonnummerFormat {format}: {reason}"</c>, the reason being
 /// <see cref="CivitasIdSwedenJsonConverters.RejectionReason"/>. Plumbing only: which formats are rejected, and why,
-/// is the Json package's. A class of its own because <c>OptionsBuilder.Validate</c> and
+/// is the converters'. A class of its own because <c>OptionsBuilder.Validate</c> and
 /// <c>ValidateOptions&lt;T&gt;</c> take a fixed failure message.
 /// </summary>
 /// <param name="optionsName">The name of the options instance the rule applies to.</param>

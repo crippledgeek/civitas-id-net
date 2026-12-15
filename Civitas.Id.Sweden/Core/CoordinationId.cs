@@ -2,9 +2,11 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Text.Json.Serialization;
 using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Internal;
+using Civitas.Id.Sweden.Json.Converters;
 using Civitas.Id.Sweden.TypeConverters;
 using JetBrains.Annotations;
 
@@ -20,6 +22,7 @@ namespace Civitas.Id.Sweden.Core;
 ///     18, 19 and 20. There is no upper bound.
 /// </remarks>
 [TypeConverter(typeof(CoordinationIdTypeConverter))]
+[JsonConverter(typeof(CoordinationIdJsonConverter))]
 public sealed record CoordinationId : PhysicalPersonId,
     ISwedishPersonIdHooks<CoordinationId>,
     ISpanParsable<CoordinationId>,

@@ -153,11 +153,14 @@ internal static class ConverterTesting
         await Assert.That(ex.Message).Contains(JsonFormats.ReasonFor(format));
     }
 
-    /// <summary>Fails unless reading a JSON null as <typeparamref name="T" /> throws the converters' null message.</summary>
-    public static async Task AssertNullRejected<T>(JsonSerializerOptions options)
+    /// <summary>Fails unless a null <typeparamref name="T" /> is written as a JSON null and reads back as null.</summary>
+    public static async Task AssertNullRoundTrips<T>(JsonSerializerOptions options)
+        where T : SwedishOfficialId
     {
-        var ex = await Assert.That(() => { _ = JsonSerializer.Deserialize<T>("null", options); }).Throws<JsonException>();
-        await Assert.That(ex!.Message).IsEqualTo($"{typeof(T).Name} is null");
+        var json = JsonSerializer.Serialize<T?>(null, options);
+
+        await Assert.That(json).IsEqualTo("null");
+        await UnprintedAssert.IsNull(JsonSerializer.Deserialize<T>(json, options)).ConfigureAwait(false);
     }
 
     /// <summary>

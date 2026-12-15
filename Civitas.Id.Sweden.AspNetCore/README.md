@@ -179,19 +179,7 @@ The XML-comment source generator for OpenAPI emits interceptors in this namespac
 
 ### Client-side `JsonSerializerOptions`
 
-When using `HttpClient.PostAsJsonAsync` (or any client-side STJ serialization) to send DTOs with typed `PersonalId` properties to a Civitas-using server, the **client** must add the converters to its own options. Install `Civitas.Id.Sweden.Json` in the client project:
-
-```csharp
-using System.Text.Json;
-using Civitas.Id.Sweden.Format;
-using Civitas.Id.Sweden.Json.Converters;
-
-var clientOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-CivitasIdSwedenJsonConverters.Add(clientOptions.Converters, PnrFormat.LongFormat);
-// ... use clientOptions in PostAsJsonAsync
-```
-
-Otherwise the client sends a `PersonalId` as an object with the birth date and sex, without the number, and the server rejects the payload. A source-generated context without the converters, yours or `CivitasIdSwedenJsonContext.Default`, gives the same wrong result.
+`HttpClient.PostAsJsonAsync`, and any other client-side System.Text.Json call, needs no setup to send a DTO with a typed `PersonalId` property: the client needs only `Civitas.Id.Sweden`. The number is sent in `LongFormat`, which the server reads whatever its `JsonFormat`.
 
 ### `[ValidPersonalId]` on C# records — attribute placement
 
@@ -212,4 +200,4 @@ This is ASP.NET Core MVC's documented attribute-target behaviour for record vali
 
 - Top-level [README](../README.md) — core parser/formatter library overview.
 - [`Civitas.Id.Sweden.DataAnnotations`](../Civitas.Id.Sweden.DataAnnotations) — `[ValidPersonalId]` / `[ValidCoordinationId]` / `[ValidOrganisationId]` attributes.
-- [`Civitas.Id.Sweden.Json`](../Civitas.Id.Sweden.Json) — STJ converters and the source-generated `JsonSerializerContext`.
+- [`Civitas.Id.Sweden.Json`](../Civitas.Id.Sweden.Json) — JSON options and the source-generated `JsonSerializerContext`. Its README describes the JSON formats.

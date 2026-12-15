@@ -12,8 +12,8 @@ public static class CivitasIdSwedenOpenApiOptionsExtensions
     /// <summary>
     /// Adds the <see cref="SwedishIdSchemaTransformer"/> to this OpenAPI
     /// document, enriching the schemas for <c>PersonalId</c>, <c>CoordinationId</c>,
-    /// <c>OrganisationId</c>, and <c>SwedishOfficialId</c> with format, pattern,
-    /// example, and description metadata.
+    /// <c>PhysicalPersonId</c>, <c>OrganisationId</c>, and <c>SwedishOfficialId</c> with
+    /// format, pattern, example, and description metadata.
     /// </summary>
     /// <param name="options">The OpenAPI options to extend.</param>
     /// <returns>The same <paramref name="options"/> for chaining.</returns>

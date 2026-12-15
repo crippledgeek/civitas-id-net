@@ -32,6 +32,14 @@ public class BirthYearFloorTests
     }
 
     [Test]
+    public async Task PhysicalPersonId_EarlyYears_AreRejectedAsAWrongCheckDigitIs()
+    {
+        await BirthYearFloorAssert
+            .HoldsAsync(Reading(new PhysicalPersonIdJsonConverter()), BirthYearCases.All)
+            .ConfigureAwait(false);
+    }
+
+    [Test]
     public async Task SwedishOfficialId_EarlyYears_AreRejectedAsAWrongCheckDigitIs()
     {
         await BirthYearFloorAssert

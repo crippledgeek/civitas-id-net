@@ -86,6 +86,7 @@ public class CivitasIdSwedenJsonConvertersTests
                 [
                     typeof(PersonalIdJsonConverter),
                     typeof(CoordinationIdJsonConverter),
+                    typeof(PhysicalPersonIdJsonConverter),
                     typeof(OrganisationIdJsonConverter),
                     typeof(SwedishOfficialIdJsonConverter)
                 ],
@@ -108,6 +109,15 @@ public class CivitasIdSwedenJsonConvertersTests
             var id = CoordinationId.Parse(OfficialNumbers.CentenarianSamordningsnummer.Long);
 
             await AssertAddWrites(id, id, format).ConfigureAwait(false);
+        }
+
+        [Test]
+        [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.AcceptedFormats))]
+        public async Task Add_PassesTheFormatAndTheClockToThePhysicalPersonIdConverter(PnrFormat format)
+        {
+            PhysicalPersonId person = PersonalId.Parse(OfficialNumbers.HundredIn1995.Long);
+
+            await AssertAddWrites(person, person, format).ConfigureAwait(false);
         }
 
         [Test]

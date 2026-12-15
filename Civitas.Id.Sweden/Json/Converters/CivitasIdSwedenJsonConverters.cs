@@ -83,8 +83,9 @@ public static class CivitasIdSwedenJsonConverters
 
     /// <summary>
     /// Adds the converters for <see cref="Core.PersonalId"/>, <see cref="Core.CoordinationId"/>,
-    /// <see cref="Core.OrganisationId"/> and <see cref="Core.SwedishOfficialId"/>, in that order, with persons
-    /// written in <paramref name="format"/>.
+    /// <see cref="Core.PhysicalPersonId"/>, <see cref="Core.OrganisationId"/> and
+    /// <see cref="Core.SwedishOfficialId"/>, in that order, with persons written in <paramref name="format"/>. Without
+    /// them, each type is written by its own converter, with persons in <see cref="PnrFormat.LongFormat"/>.
     /// </summary>
     /// <param name="converters">The list to add to.</param>
     /// <param name="format">The format persons are written in. It must be supported.</param>
@@ -103,6 +104,7 @@ public static class CivitasIdSwedenJsonConverters
         var person = PersonFormat.For(format, timeProvider);
         converters.Add(new PersonalIdJsonConverter(person));
         converters.Add(new CoordinationIdJsonConverter(person));
+        converters.Add(new PhysicalPersonIdJsonConverter(person));
         converters.Add(new OrganisationIdJsonConverter());
         converters.Add(new SwedishOfficialIdJsonConverter(person));
     }

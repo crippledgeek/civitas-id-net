@@ -55,9 +55,9 @@ public class SwedishOfficialIdJsonConverterTests
         }
 
         [Test]
-        public async Task ThrowsJsonException_OnNull()
+        public async Task Null_RoundTrips()
         {
-            await ConverterTesting.AssertNullRejected<SwedishOfficialId>(Opts).ConfigureAwait(false);
+            await ConverterTesting.AssertNullRoundTrips<SwedishOfficialId>(Opts).ConfigureAwait(false);
         }
 
         [Test]

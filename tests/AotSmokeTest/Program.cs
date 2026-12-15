@@ -45,6 +45,13 @@ Assert.Equal(stjJson, $"\"{SmokeNumbers.Personnummer}\"", "STJ source-gen Serial
 
 var stjRound = JsonSerializer.Deserialize(stjJson, pidTypeInfo)!;
 Assert.Equal(stjRound.LongFormat(), SmokeNumbers.Personnummer, "STJ source-gen Deserialize round-trip");
+
+// No converter added: the one on the type writes the number.
+PhysicalPersonId person = cid;
+var bareJson = JsonSerializer.Serialize(person, CivitasIdSwedenJsonContext.Default.PhysicalPersonId);
+Assert.Equal(bareJson, $"\"{SmokeNumbers.Samordningsnummer}\"", "STJ source-gen Serialize without converters");
+var bareRound = JsonSerializer.Deserialize(bareJson, CivitasIdSwedenJsonContext.Default.PhysicalPersonId)!;
+Assert.Equal(bareRound.LongFormat(), SmokeNumbers.Samordningsnummer, "STJ source-gen Deserialize without converters");
 Console.WriteLine("  ✓ STJ source-gen Serialize + Deserialize");
 
 // ── 4. DataAnnotations attribute ────────────────────────────────────────────

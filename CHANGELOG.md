@@ -50,6 +50,16 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   `PersonalId` or `CoordinationId`, and for a bearer who turns 100 in or before the year the value is read, that is
   another person, born a century later, with no error. Find these values and rewrite them from a source that knows
   the century before upgrading. The EF Core and Dapper packages already stored 12 digits. (#95)
+- **Civitas.Id.Sweden**: `System.Text.Json` now writes every ID type as a string with no converter added, and reads one
+  from a string. It wrote an object without the number. A converter in the options, or on the property, still decides.
+  The converters moved here from `Civitas.Id.Sweden.Json` and kept their namespace, `Civitas.Id.Sweden.Json.Converters`.
+  `OrganisationIdJsonConverter`, the only one of them 1.x had, is forwarded, so compiled code still finds it. Upgrade
+  all `Civitas.Id.Sweden.*` packages together. (#113)
+- **Civitas.Id.Sweden**: a null ID is now written as a JSON `null`, and a JSON `null` reads as null, as for other
+  reference types. The converters threw `ArgumentNullException` and `JsonException`, so an optional ID without a value
+  could not be sent. A `null` sent for a property that is not nullable is therefore no longer rejected by the converter:
+  set `JsonSerializerOptions.RespectNullableAnnotations` to reject it. MVC still answers 400, because it treats such a
+  property as required; a minimal API handler gets the null. (#113)
 - **Civitas.Id.Sweden.Json**: removed `CivitasIdSwedenJsonOptions.OrganisationIdLongFormat`. No converter read it;
   the form is now always the one above. Remove it from code and configuration. (#95)
 - **Civitas.Id.Sweden.Json**: removed `PersonalIdLongFormatJsonConverter`, `PersonalIdShortFormatJsonConverter`,
@@ -92,10 +102,12 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   it for every value. `OrganisationIdJsonConverter`, `SwedishOfficialIdJsonConverter`, `OrganisationIdTypeConverter`,
   the EF Core `OrganisationIdConverter` and the Dapper `OrganisationIdHandler` write it for an `OrganisationId`.
   `SwedishOfficialIdJsonConverter` writes a person in the format it was given, 12 digits by default. (#95)
-- **Civitas.Id.Sweden.Json**: `CivitasIdSwedenJsonConverters`, a static class with `IsSupported(PnrFormat)`,
+- **Civitas.Id.Sweden**: `PhysicalPersonIdJsonConverter`, which reads a personnummer or a samordningsnummer and rejects a
+  legal person's number. `AddCivitasIdSwedenSchemas` describes `PhysicalPersonId` too. (#113)
+- **Civitas.Id.Sweden**: `CivitasIdSwedenJsonConverters`, a static class with `IsSupported(PnrFormat)`,
   `RejectionReason(PnrFormat)`, which returns null for a supported format and the reason otherwise, and
-  `Add(IList<JsonConverter>, PnrFormat, TimeProvider?)`, which adds the four converters for a format. (#96)
-- **Civitas.Id.Sweden.Json**: `PersonalIdJsonConverter`, `CoordinationIdJsonConverter` and
+  `Add(IList<JsonConverter>, PnrFormat, TimeProvider?)`, which adds the five converters for a format. (#96, #113)
+- **Civitas.Id.Sweden**: `PersonalIdJsonConverter`, `CoordinationIdJsonConverter` and
   `SwedishOfficialIdJsonConverter` take a `PnrFormat` and an optional `TimeProvider`. The formats are `LongFormat`,
   `LongFormatWithSeparator`, `LongFormatWithStandardSeparator` and `ShortFormatWithSeparator`; the constructor
   throws `ArgumentOutOfRangeException` with the reason for any other. Reading accepts every form. The inferred
@@ -127,11 +139,11 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   birth year is not among the 200 up to the year of writing, the converter throws `JsonException` instead of writing
   a number that reads back as someone else. Values that 1.x wrote, and 10-digit input, are covered under BREAKING
   CHANGES and Added. (#98)
-- **Civitas.Id.Sweden.Json**, **Civitas.Id.Sweden.AspNetCore**: the READMEs told manual and client setups to add only
-  the source-generated context. An ID is then written as an object with the birth date and sex, or the organisation
-  form, and without the number, with no error. Add the converters with `CivitasIdSwedenJsonConverters.Add`, and check
-  JSON you stored with the old setup: the number is not in it. The Json README also named a type that does not exist
-  and said `AddCivitasIdSwedenJson` adds the converters, which it does not. (#97)
+- **Civitas.Id.Sweden**: an ID no longer loses its number in JSON when the converters are missing. It was then written
+  as an object with the birth date and sex, or the organisation form, with no error. This happened with plain
+  `JsonSerializer`, with `CivitasIdSwedenJsonContext` or a context of your own, and always for a property declared as
+  `PhysicalPersonId`. The READMEs told manual and client setups to add only the context. Check JSON you stored that
+  way: the number is not in it. (#97, #113)
 - **Civitas.Id.Sweden.AspNetCore**: the OpenAPI pattern for `OrganisationId` allowed 10 digits only, so it
   rejected the 12-digit number the JSON converter writes for a sole trader, and input with a separator or the
   "16" prefix, which the parser accepts. It now allows 10 or 12 digits with an optional separator. (#95)

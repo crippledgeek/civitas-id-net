@@ -50,9 +50,9 @@ public class CoordinationIdJsonConverterTests
         }
 
         [Test]
-        public async Task ThrowsJsonException_OnNull()
+        public async Task Null_RoundTrips()
         {
-            await ConverterTesting.AssertNullRejected<CoordinationId>(Opts).ConfigureAwait(false);
+            await ConverterTesting.AssertNullRoundTrips<CoordinationId>(Opts).ConfigureAwait(false);
         }
 
         [Test]
@@ -60,12 +60,6 @@ public class CoordinationIdJsonConverterTests
         {
             await Assert.That(() => JsonSerializer.Deserialize<CoordinationId>("\"not-a-pnr\"", Opts))
                 .Throws<InvalidIdNumberException>();
-        }
-
-        [Test]
-        public async Task HandlesNull()
-        {
-            await Assert.That(new CoordinationIdJsonConverter().HandleNull).IsTrue();
         }
     }
 

@@ -56,9 +56,6 @@ public sealed class SwedishOfficialIdJsonConverter : JsonConverter<SwedishOffici
     }
 
     /// <inheritdoc />
-    public override bool HandleNull => true;
-
-    /// <inheritdoc />
     public override SwedishOfficialId Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         return JsonStrings.Read(ref reader, _parse);

@@ -10,7 +10,7 @@ namespace Civitas.Id.Sweden.AspNetCore.OpenApi;
 /// regex pattern, example value, and human-readable description for
 /// <see cref="PersonalId"/>, <see cref="CoordinationId"/>,
 /// <see cref="OrganisationId"/>, and the polymorphic
-/// <see cref="SwedishOfficialId"/> base type.
+/// <see cref="PhysicalPersonId"/> and <see cref="SwedishOfficialId"/> base types.
 /// </summary>
 internal sealed class SwedishIdSchemaTransformer : IOpenApiSchemaTransformer
 {
@@ -62,6 +62,11 @@ internal sealed class SwedishIdSchemaTransformer : IOpenApiSchemaTransformer
         {
             Apply(schema, "samordningsnummer", CoordinationIdPattern,
                 CoordinationIdExample, "Swedish coordination number (samordningsnummer).");
+        }
+        else if (type == typeof(PhysicalPersonId))
+        {
+            Apply(schema, "swedish-person-id", PersonalIdPattern,
+                PersonalIdExample, "Swedish person number, either a personnummer or a samordningsnummer.");
         }
         else if (type == typeof(OrganisationId))
         {
