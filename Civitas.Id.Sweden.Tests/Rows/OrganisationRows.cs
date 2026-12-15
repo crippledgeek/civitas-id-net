@@ -42,7 +42,7 @@ public class OrganisationRows
     public abstract class SoleTraders : IRowSource<OrganisationRow>
     {
         public static FixtureSpec File => Fixtures.OrganisationsnummerEnskildFirma;
-        public static int Pinned => 20;
+        public static int Pinned => 18;
         public static int Consumers => 2;
 
         public static IEnumerable<OrganisationRow> Read()
@@ -55,7 +55,7 @@ public class OrganisationRows
     public abstract class Textual : IRowSource<NumberRow>
     {
         public static FixtureSpec File => Fixtures.OrganisationsnummerTextual;
-        public static int Pinned => 6;
+        public static int Pinned => 5;
         public static int Consumers => 2;
 
         public static IEnumerable<NumberRow> Read()
@@ -157,6 +157,8 @@ public class OrganisationRows
     {
         await Assert.That(ExpectedAcceptance.NotAccepted(row.Input, typeof(OrganisationId), typeof(SwedishOfficialId)))
             .IsEmpty();
+        // At least one type accepts the ten digits alone, so accepting the prefix would show here.
+        await Assert.That(ExpectedRejection.NotRejected("SE" + row.ShortFormat, ExpectedRejection.ByEveryType)).IsEmpty();
 
         var parsed = OrganisationId.TryParse(row.Input, ReferenceDates.SoleTrader, out var id);
         await Assert.That(parsed).IsTrue();

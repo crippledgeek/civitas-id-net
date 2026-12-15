@@ -18,7 +18,7 @@ internal sealed class SwedishIdSchemaTransformer : IOpenApiSchemaTransformer
     // which centuries a type allows or requires are left to the parser. So is surrounding whitespace, which the parser
     // trims but a client should not send. [0-9], because \d also matches other scripts' digits in some regex engines,
     // and \-, because JavaScript's v flag, which the HTML pattern attribute uses, refuses a bare hyphen there.
-    private const string Pattern = @"^(SE)?([0-9]{2})?[0-9]{6}[\-+]?[0-9]{4}$";
+    private const string Pattern = @"^([0-9]{2})?[0-9]{6}[\-+]?[0-9]{4}$";
 
     // Person numbers from Skatteverket's published test sets.
     private const string PersonalIdExample = "189001019802";

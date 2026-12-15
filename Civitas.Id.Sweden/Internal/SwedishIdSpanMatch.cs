@@ -8,7 +8,7 @@ namespace Civitas.Id.Sweden.Internal;
 /// </summary>
 internal readonly ref struct SwedishIdSpanMatch
 {
-    /// <summary>The trimmed source span (without leading/trailing whitespace; SE prefix retained — slices index past it).</summary>
+    /// <summary>The trimmed source span (without leading/trailing whitespace).</summary>
     public ReadOnlySpan<char> Source { get; init; }
 
     /// <summary>True if the input contained an explicit 2-digit century prefix.</summary>
@@ -38,7 +38,7 @@ internal readonly ref struct SwedishIdSpanMatch
     /// <summary>Allocation-free span over the 4-digit unique suffix.</summary>
     public ReadOnlySpan<char> UniqueSpan => Source.Slice(UniqueStart, 4);
 
-    /// <summary>Writes the ten digits, without prefix, century or separator, to the start of <paramref name="destination"/>.</summary>
+    /// <summary>Writes the ten digits, without century or separator, to the start of <paramref name="destination"/>.</summary>
     public void CopyTenDigitsTo(Span<char> destination)
     {
         Source.Slice(YearStart, 6).CopyTo(destination);

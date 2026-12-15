@@ -61,9 +61,9 @@ Retrieval and comparison below were done on 2026-11-24, and on 2026-11-25 for th
 ## testorganisationsnummer_enskild_firma.csv
 
 - File: `Civitas.Id.Sweden.Tests/Fixtures/testorganisationsnummer_enskild_firma.csv`
-- Its 20 numbers are numbers of the official files above: 3 from the 1890-1899 file, 3 from the 2000-2009 file and 14
+- Its 18 numbers are numbers of the official files above: 2 from the 1890-1899 file, 3 from the 2000-2009 file and 13
   from the 2019 samordningsnummer file. The columns `input` and `long_format` are those digits rewritten: with or
-  without century, separator and `SE` prefix. No column holds ten digits without a separator.
+  without century and separator. No column holds ten digits without a separator.
 
 ## testorganisationsnummer_extended.csv
 
@@ -113,5 +113,7 @@ Numbers of the Skatteverket sets, except where an aktiebolag is named, are also 
 
 ## Files of unknown origin
 
-- `testorganisationsnummer.txt` (6 rows): origin not documented; none of its rows is in organisationsnummer/meta.
-- `invalid_swedish_ids.csv` (9 rows): origin not documented; none of its rows is in organisationsnummer/meta.
+- `testorganisationsnummer.txt` (5 rows): origin not documented; none of its rows is in organisationsnummer/meta.
+- `invalid_swedish_ids.csv` (12 rows): origin not documented; none of its rows is in organisationsnummer/meta. The
+  last 3 rows are an `SE` prefix and a number: the first was in `testorganisationsnummer.txt`, and the other two, which
+  hold official person numbers, in `testorganisationsnummer_enskild_firma.csv`.

@@ -73,7 +73,7 @@ public class SwedishIdSchemaTransformerTests
         ///     What an edit puts into a number: each part of the structure, so that one can be doubled or moved, and
         ///     what only looks like one. The last two are a digit outside ASCII and whitespace.
         /// </summary>
-        private static readonly string[] Parts = ["0", "00", "0000", "-", "+", "SE", "se", "s", "e", "\u0660", " "];
+        private static readonly string[] Parts = ["0", "00", "0000", "-", "+", "SE", "\u0660", " "];
 
         private static readonly Dictionary<Type, Subject> Subjects = new()
         {
@@ -161,30 +161,27 @@ public class SwedishIdSchemaTransformerTests
             return
             [
                 .. LongForms(kind, number),
-                .. WithAndWithoutSe(
-                [
-                    new Form($"{kind}, 10 digits", number.Short),
-                    new Form($"{kind}, 10 digits with hyphen", number.ShortWithHyphen),
-                    new Form($"{kind}, 10 digits with plus", number.ShortWithPlus)
-                ])
+                new Form($"{kind}, 10 digits", number.Short),
+                new Form($"{kind}, 10 digits with hyphen", number.ShortWithHyphen),
+                new Form($"{kind}, 10 digits with plus", number.ShortWithPlus)
             ];
         }
 
         /// <summary>The forms with a century, which are the only ones a sole trader's number has.</summary>
         private static Form[] LongForms(string kind, OfficialNumber number)
         {
-            return WithAndWithoutSe(
+            return
             [
                 new Form($"{kind}, 12 digits", number.Long),
                 new Form($"{kind}, 12 digits with hyphen", number.LongWithHyphen),
                 new Form($"{kind}, 12 digits with plus", number.LongWithPlus)
-            ]);
+            ];
         }
 
         private static Form[] LegalPerson()
         {
             var number = LegalPersonNumbers.Aktiebolag;
-            return WithAndWithoutSe(
+            return
             [
                 new Form("legal person, 10 digits", number.Digits),
                 new Form("legal person, 10 digits with hyphen", number.WithHyphen),
@@ -192,12 +189,7 @@ public class SwedishIdSchemaTransformerTests
                 new Form("legal person, 16 prefix", number.WithSixteenPrefix),
                 new Form("legal person, 16 prefix with hyphen", "16" + number.WithHyphen),
                 new Form("legal person, 16 prefix with plus", "16" + number.WithPlus)
-            ]);
-        }
-
-        private static Form[] WithAndWithoutSe(Form[] forms)
-        {
-            return [.. forms, .. forms.Select(form => new Form($"{form.Name}, SE", "SE" + form.Text))];
+            ];
         }
 
         private sealed record Form(string Name, string Text);

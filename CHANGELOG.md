@@ -18,6 +18,18 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   upgrading. One such row fails the whole query with `Civitas.Id.Sweden.EntityFrameworkCore` or
   `Civitas.Id.Sweden.Dapper`, whose READMEs have a query that finds them. Dapper's exception message can contain the
   stored value, as that package's README explains. (#50, #109)
+- **Civitas.Id.Sweden**: input that starts with `SE` is no longer accepted, for any ID type and by any entry point.
+  The laws that define the numbers give them no such prefix. `SE` and 12 digits is a VAT number, and `SE` and 10
+  digits an EORI number. This is library policy: no law says what a parser may accept. A few VAT numbers were read as
+  a different number, with no error.
+  Customs declarations write a private person's personnummer after `SE`: remove the two letters before parsing. An
+  EORI number's ten digits are usually, but not always, the organisation number: foreign operators get numbers that
+  start with 444 or 502 and can pass the check digit. Do not take an organisation number out of a VAT number: it
+  also ends with `01`, and a VAT group's digits are not the number of any member.
+  No version of the library wrote `SE`, but if your own code stored such values, they no longer read: find and
+  correct them before upgrading. One such row fails the whole query with `Civitas.Id.Sweden.EntityFrameworkCore` or
+  `Civitas.Id.Sweden.Dapper`, whose READMEs have a query that finds them. Dapper's exception message can contain the
+  stored value. (#30)
 - **Civitas.Id.Sweden.Fakers**: for a person's birth date before 1800, `Generate`, `GenerateMale` and
   `GenerateFemale` throw `ArgumentOutOfRangeException`, and so does `SwedishOfficialIdFaker.Generate(DateOnly)`,
   whichever type it would draw. `GenerateCentenarian` throws it with a clock before 1900 and, from 1900 to 1909,
@@ -175,10 +187,9 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   rejected the 12-digit number the JSON converter writes for a sole trader, and input with a separator or the
   "16" prefix, which the parser accepts. It now allows 10 or 12 digits with an optional separator. (#95)
 - **Civitas.Id.Sweden.AspNetCore**: the OpenAPI patterns of all ID types now describe the structure the parser accepts.
-  They rejected the `SE` prefix. Those for `PersonalId` and `CoordinationId` allowed 11 digits, and that
-  for `SwedishOfficialId` any number of digits from 10 to 16. They also used `\d`, which matches digits of other
-  scripts in some languages. Surrounding whitespace, which the parser trims, is left out on purpose. Regenerate
-  clients that validate against the pattern. (#99)
+  Those for `PersonalId` and `CoordinationId` allowed 11 digits, and that for `SwedishOfficialId` any number of digits
+  from 10 to 16. They also used `\d`, which matches digits of other scripts in some languages. Surrounding whitespace,
+  which the parser trims, is left out on purpose. Regenerate clients that validate against the pattern. (#99)
 - **Civitas.Id.Sweden**: the inferred separator of `PnrFormat.LongFormatWithSeparator` and
   `PnrFormat.ShortFormatWithSeparator` (`"LI"`, `"SI"`) is now `+` from 1 January of the year the person turns 100,
   for personnummer, samordningsnummer and a sole trader's organisation number: as folkbokföringslag (1991:481) 18 §

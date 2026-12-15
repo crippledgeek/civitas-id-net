@@ -8,17 +8,15 @@ internal static class NotationCatalog
     private const char Space = ' ';
     private const char NoBreakSpace = '\u00A0';
     private const string LegalPersonPrefix = "16";
-    private const string CountryPrefix = "SE";
 
-    /// <summary>One over the length limit, which the string and span entry points apply after trimming.</summary>
-    private const int OverLength = 101;
+    /// <summary>One over the limit on UTF-8 input, which counts surrounding whitespace.</summary>
+    private const int OverLength = SwedishIdParsing.MaxUtf8Length + 1;
 
     private static readonly Dictionary<IdNotation, Func<IdDraft, string>> Common = new()
     {
         [IdNotation.Canonical] = draft => draft.Render(),
         [IdNotation.AsciiPadded] = PaddedWith(Space),
         [IdNotation.NoBreakSpacePadded] = PaddedWith(NoBreakSpace),
-        [IdNotation.SePrefix] = PrefixedWith(CountryPrefix),
         [IdNotation.OverLengthPadded] = draft => draft.Render().PadLeft(OverLength)
     };
 
@@ -29,7 +27,7 @@ internal static class NotationCatalog
 
     private static readonly Dictionary<IdNotation, Func<IdDraft, string>> LegalPerson = new(Common)
     {
-        [IdNotation.SixteenPrefix] = PrefixedWith(LegalPersonPrefix),
+        [IdNotation.SixteenPrefix] = draft => LegalPersonPrefix + draft.Render(),
         [IdNotation.PlusOnLegalPerson] = WithPlus,
         [IdNotation.ZeroSerialLegalPerson] = draft => (draft with { Serial = 0 }).Render()
     };
@@ -65,10 +63,5 @@ internal static class NotationCatalog
     private static Func<IdDraft, string> PaddedWith(char padding)
     {
         return draft => $"{padding}{draft.Render()}{padding}";
-    }
-
-    private static Func<IdDraft, string> PrefixedWith(string prefix)
-    {
-        return draft => prefix + draft.Render();
     }
 }

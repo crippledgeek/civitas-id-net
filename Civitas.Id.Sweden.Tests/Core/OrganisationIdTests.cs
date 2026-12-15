@@ -327,13 +327,6 @@ public class OrganisationIdTests
         }
 
         [Test]
-        public async Task SePrefix_Accepted()
-        {
-            var id = OrganisationId.Parse($"SE{OfficialNumbers.Centenarian.Long}");
-            await Assert.That(id).IsNotNull();
-        }
-
-        [Test]
         public async Task TenDigitForm_Rejected()
         {
             // 10-digit personnummer-shape input has no explicit century — reject as ambiguous.
