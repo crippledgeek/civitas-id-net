@@ -50,26 +50,7 @@ public class ErrorPathTests
             await Assert.That(body!["title"]?.ToString()).IsEqualTo("Invalid Swedish ID number");
             await Assert.That(body["status"]?.GetValue<int>()).IsEqualTo(400);
             await Assert.That(body["reason"]).IsNotNull();
-            await Assert.That(body["input"]).IsNotNull();
-
-            // RedactInput delegate masks all but the last 4 chars.
-            var redacted = body["input"]?.ToString();
-            await Assert.That(redacted).IsNotNull();
-            await Assert.That(redacted!.EndsWith("bad9", StringComparison.Ordinal)).IsTrue();
-            await Assert.That(redacted.StartsWith('*')).IsTrue();
-        }
-
-        [Test]
-        public async Task ExceptionHandler_RedactedInputDoesNotLeakRawInput()
-        {
-            await using var fx = await IntegrationTestFixture.CreateAsync();
-            var res = await fx.Client.GetAsync(new Uri("/customers-strict/19811218bad9", UriKind.Relative));
-
-            var body = await res.Content.ReadFromJsonAsync<JsonNode>();
-            var redacted = body?["input"]?.ToString();
-
-            await Assert.That(redacted).IsNotNull();
-            await Assert.That(redacted!.Contains("19811218", StringComparison.Ordinal)).IsFalse();
+            await Assert.That(body["input"]?.ToString()).IsEqualTo("************");
         }
     }
 

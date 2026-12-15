@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Json.Converters;
 using JetBrains.Annotations;
@@ -49,26 +50,13 @@ public sealed class CivitasIdSwedenAspNetCoreOptions
     public string ProblemDetailsTypeBaseUri { get; set; } = "https://civitas-id.dev/errors/";
 
     /// <summary>
-    /// Optional delegate to further redact the ID-number input before it
-    /// appears in ProblemDetails responses or log output. When set, the
-    /// delegate receives the exception's built-in PII-safe redacted form
-    /// and may produce a stricter redaction.
+    /// Optional delegate that replaces the <c>input</c> value in ProblemDetails responses, for example with a fixed
+    /// text that hides the length too. It receives <see cref="InvalidIdNumberException.RedactedInput"/>, which has
+    /// every character masked: <c>[empty]</c> for empty input, and <c>[null]</c> when the exception has none.
     /// </summary>
     /// <remarks>
-    /// <para>Not bindable from appsettings.json (delegate). Set via the
-    /// <see cref="Action{T}"/> overload of <c>AddCivitasIdSwedenAspNetCore</c>.</para>
-    /// <para><b>Contract:</b> the delegate MUST return a string containing equal or
-    /// fewer identifying characters than the input it receives. Returning a string
-    /// longer than the input, or one that reveals additional digits of the original
-    /// ID, re-introduces PII risk that the library cannot guard against.</para>
+    /// Not bindable from appsettings.json (delegate). Set via the
+    /// <see cref="Action{T}"/> overload of <c>AddCivitasIdSwedenAspNetCore</c>.
     /// </remarks>
-    /// <example>
-    /// Bridging to Microsoft.Extensions.Compliance.Redaction:
-    /// <code>
-    /// var provider = sp.GetRequiredService&lt;IRedactorProvider&gt;();
-    /// opts.RedactInput = s => provider.GetRedactor(DataClassifications.PrivateData)
-    ///     .Redact(s, destination: stackalloc char[s.Length]);
-    /// </code>
-    /// </example>
     public Func<string, string>? RedactInput { get; set; }
 }

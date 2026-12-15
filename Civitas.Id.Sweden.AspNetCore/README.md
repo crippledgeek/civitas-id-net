@@ -41,7 +41,7 @@ Your own `CustomizeProblemDetails` runs after the library's, whichever was regis
 
 An exception from your callback, or from serializing what it adds, is not caught by the library. Register the types you add in `Microsoft.AspNetCore.Http.Json.JsonOptions`; the startup check covers `ProblemDetails` only. On row 2, `UseExceptionHandler()` logs the exception and rethrows the `InvalidIdNumberException`; the library and `UseExceptionHandler()` write no body, a developer exception page outside them may.
 
-Row 2 sends a redacted `input`. To send a stricter form, set `RedactInput`. To leave the member out entirely, remove it:
+Row 2 sends an `input` with every character masked, so only its length shows. To send another text, set `RedactInput`. To leave the member out entirely, remove it:
 
 ```csharp
 builder.Services.AddProblemDetails(o =>
@@ -103,7 +103,7 @@ Returns 400 with body:
   "status": 400,
   "detail": "The provided value is not a valid Swedish official ID.",
   "reason": "InvalidFormat",
-  "input": "********0000",
+  "input": "************",
   "traceId": "00-..."
 }
 ```

@@ -78,6 +78,11 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   `CivitasIdSwedenJsonConverters.RejectionReason` gives. Code that reads the attribute from these properties finds
   none.
   `Civitas.Id.Sweden.Json` no longer depends on `Microsoft.Extensions.Options.DataAnnotations`. (#96)
+- **Civitas.Id.Sweden**, **Civitas.Id.Sweden.AspNetCore**: `InvalidIdNumberException.RedactedInput` masks every
+  character and shows only the length. It kept the first two characters and the last four, which for a 10-digit
+  number are the birth year, the serial number and the check digit. The `input` member of the 400 response changes
+  with it, and a `RedactInput` delegate now receives the masked text. Code and log searches that match on the
+  visible characters no longer find them. (#106)
 
 ### Added
 - **Civitas.Id.Sweden**: `SwedishOfficialId.ToRoundTripString()`, the form to store or send and read back: a

@@ -74,7 +74,7 @@ public class SwedishOfficialIdTests
             catch (InvalidIdNumberException ex)
             {
                 await Assert.That(ex.Reason).IsEqualTo(InvalidIdNumberReason.UnsupportedIdType);
-                await Assert.That(ex.RedactedInput).IsEqualTo("ga*bage");
+                await Assert.That(ex.RedactedInput).IsEqualTo("*******");
             }
         }
 

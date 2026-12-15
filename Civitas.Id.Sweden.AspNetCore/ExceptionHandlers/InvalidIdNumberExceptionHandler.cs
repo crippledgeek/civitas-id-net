@@ -20,10 +20,10 @@ namespace Civitas.Id.Sweden.AspNetCore.ExceptionHandlers;
 /// </summary>
 /// <remarks>
 /// The exception itself never stores the raw input (see
-/// <see cref="InvalidIdNumberException.RedactedInput"/>). This handler uses
-/// the built-in redacted form by default, and applies the caller-provided
+/// <see cref="InvalidIdNumberException.RedactedInput"/>). This handler sends
+/// that masked form as <c>input</c>, or what the caller-provided
 /// <see cref="CivitasIdSwedenAspNetCoreOptions.RedactInput"/> delegate (if any)
-/// for additional redaction.
+/// returns for it.
 /// </remarks>
 internal sealed partial class InvalidIdNumberExceptionHandler(
     IOptions<CivitasIdSwedenAspNetCoreOptions> options,
