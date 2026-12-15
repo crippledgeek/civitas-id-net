@@ -134,11 +134,22 @@ public class SwedishIdSchemaTransformerTests
             await Assert.That(schema.Format).IsEqualTo("swedish-official-id");
         }
 
+        [Test]
+        public async Task PhysicalPersonId_SetsPersonFormat()
+        {
+            var schema = new OpenApiSchema();
+            SwedishIdSchemaTransformer.ApplyMetadata(schema, typeof(PhysicalPersonId));
+
+            await Assert.That(schema.Type).IsEqualTo(JsonSchemaType.String);
+            await Assert.That(schema.Format).IsEqualTo("swedish-person-id");
+        }
+
         /// <summary>Each described type with the number its example must be.</summary>
         public static IEnumerable<(Type Type, string Example)> Examples()
         {
             yield return (typeof(PersonalId), OfficialNumbers.Centenarian.Long);
             yield return (typeof(CoordinationId), OfficialNumbers.CentenarianSamordningsnummer.Long);
+            yield return (typeof(PhysicalPersonId), OfficialNumbers.Centenarian.Long);
             yield return (typeof(OrganisationId), LegalPersonNumbers.Aktiebolag.Digits);
             yield return (typeof(SwedishOfficialId), OfficialNumbers.Centenarian.Long);
         }

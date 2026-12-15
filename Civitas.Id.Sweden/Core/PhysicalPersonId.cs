@@ -1,9 +1,11 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Text.Json.Serialization;
 using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Internal;
+using Civitas.Id.Sweden.Json.Converters;
 using JetBrains.Annotations;
 
 namespace Civitas.Id.Sweden.Core;
@@ -29,6 +31,7 @@ namespace Civitas.Id.Sweden.Core;
 ///         <c>IsAotCompatible=true</c>.
 ///     </para>
 /// </remarks>
+[JsonConverter(typeof(PhysicalPersonIdJsonConverter))]
 public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, IUtf8SpanFormattable
 {
     /// <summary>Canonical 12-digit normalised form (YYYYMMDDXXXX).</summary>

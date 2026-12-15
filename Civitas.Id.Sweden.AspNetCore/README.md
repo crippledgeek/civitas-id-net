@@ -6,7 +6,7 @@ ASP.NET Core integration for `Civitas.Id.Sweden`:
 - MVC controller binding through the same parsers + DataAnnotations validators.
 - System.Text.Json converter wiring on both `Microsoft.AspNetCore.Http.Json.JsonOptions` and `Microsoft.AspNetCore.Mvc.JsonOptions`.
 - `IExceptionHandler` adapter that turns `InvalidIdNumberException` into RFC 7807 `ProblemDetails`.
-- OpenAPI schema transformer for the three ID types (opt-in via `AddCivitasIdSwedenSchemas` on `OpenApiOptions`).
+- OpenAPI schema transformer for `PersonalId`, `CoordinationId`, `PhysicalPersonId`, `OrganisationId` and `SwedishOfficialId` (opt-in via `AddCivitasIdSwedenSchemas` on `OpenApiOptions`).
 - Startup-time validator (`IHostedService`) that fails fast if `AddProblemDetails()` was not called.
 
 ## Getting started
@@ -179,19 +179,17 @@ The XML-comment source generator for OpenAPI emits interceptors in this namespac
 
 ### Client-side `JsonSerializerOptions`
 
-When using `HttpClient.PostAsJsonAsync` (or any client-side STJ serialization) to send DTOs with typed `PersonalId` properties to a Civitas-using server, the **client** must add the converters to its own options. Install `Civitas.Id.Sweden.Json` in the client project:
+`HttpClient.PostAsJsonAsync`, and any other client-side System.Text.Json call, needs no setup to send a DTO with a typed `PersonalId` property: the client needs only `Civitas.Id.Sweden`. The number is sent in `LongFormat`, which the server reads whatever its `JsonFormat`.
+
+### A null ID in a JSON body
+
+A JSON `null` for an ID reads as null. MVC answers 400 for a non-nullable property of an `[ApiController]` action's model. A minimal API handler gets the null, even when the property is not nullable; to answer 400 instead:
 
 ```csharp
-using System.Text.Json;
-using Civitas.Id.Sweden.Format;
-using Civitas.Id.Sweden.Json.Converters;
-
-var clientOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-CivitasIdSwedenJsonConverters.Add(clientOptions.Converters, PnrFormat.LongFormat);
-// ... use clientOptions in PostAsJsonAsync
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.RespectNullableAnnotations = true);
 ```
 
-Otherwise the client sends a `PersonalId` as an object with the birth date and sex, without the number, and the server rejects the payload. A source-generated context without the converters, yours or `CivitasIdSwedenJsonContext.Default`, gives the same wrong result.
+Neither checks the elements of a collection: `[null]` gives a `List<PersonalId>` that holds a null, so check those yourself.
 
 ### `[ValidPersonalId]` on C# records — attribute placement
 
@@ -212,4 +210,4 @@ This is ASP.NET Core MVC's documented attribute-target behaviour for record vali
 
 - Top-level [README](../README.md) — core parser/formatter library overview.
 - [`Civitas.Id.Sweden.DataAnnotations`](../Civitas.Id.Sweden.DataAnnotations) — `[ValidPersonalId]` / `[ValidCoordinationId]` / `[ValidOrganisationId]` attributes.
-- [`Civitas.Id.Sweden.Json`](../Civitas.Id.Sweden.Json) — STJ converters and the source-generated `JsonSerializerContext`.
+- [`Civitas.Id.Sweden.Json`](../Civitas.Id.Sweden.Json) — JSON options and the source-generated `JsonSerializerContext`. Its README describes the JSON formats.

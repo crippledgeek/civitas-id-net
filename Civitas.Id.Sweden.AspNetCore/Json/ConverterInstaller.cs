@@ -6,7 +6,7 @@ using Civitas.Id.Sweden.Json.Converters;
 namespace Civitas.Id.Sweden.AspNetCore.Json;
 
 /// <summary>
-/// Installs the Civitas.Id.Sweden source-gen contexts and the Json package's converters onto a
+/// Installs the Civitas.Id.Sweden source-gen contexts and the ID converters onto a
 /// <see cref="JsonSerializerOptions"/> instance. Shared between <see cref="CivitasIdHttpJsonOptionsSetup"/>
 /// (minimal API) and <see cref="CivitasIdMvcJsonOptionsSetup"/> (MVC).
 /// </summary>

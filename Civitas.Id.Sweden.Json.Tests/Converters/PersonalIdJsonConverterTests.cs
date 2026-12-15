@@ -50,9 +50,9 @@ public class PersonalIdJsonConverterTests
         }
 
         [Test]
-        public async Task ThrowsJsonException_OnNull()
+        public async Task Null_RoundTrips()
         {
-            await ConverterTesting.AssertNullRejected<PersonalId>(Opts).ConfigureAwait(false);
+            await ConverterTesting.AssertNullRoundTrips<PersonalId>(Opts).ConfigureAwait(false);
         }
 
         [Test]
@@ -60,12 +60,6 @@ public class PersonalIdJsonConverterTests
         {
             await Assert.That(() => JsonSerializer.Deserialize<PersonalId>("\"not-a-pnr\"", Opts))
                 .Throws<InvalidIdNumberException>();
-        }
-
-        [Test]
-        public async Task HandlesNull()
-        {
-            await Assert.That(new PersonalIdJsonConverter().HandleNull).IsTrue();
         }
     }
 

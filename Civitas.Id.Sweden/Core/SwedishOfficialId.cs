@@ -1,5 +1,7 @@
+using System.Text.Json.Serialization;
 using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Format;
+using Civitas.Id.Sweden.Json.Converters;
 using JetBrains.Annotations;
 
 namespace Civitas.Id.Sweden.Core;
@@ -9,6 +11,7 @@ namespace Civitas.Id.Sweden.Core;
 ///     Sealed sum type — only <c>PersonalId</c>, <c>CoordinationId</c>, and
 ///     <c>OrganisationId</c> derive from this type.
 /// </summary>
+[JsonConverter(typeof(SwedishOfficialIdJsonConverter))]
 [PublicAPI]
 public abstract record SwedishOfficialId
 {

@@ -2,9 +2,11 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Text.Json.Serialization;
 using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Internal;
+using Civitas.Id.Sweden.Json.Converters;
 using Civitas.Id.Sweden.TypeConverters;
 using JetBrains.Annotations;
 
@@ -20,6 +22,7 @@ namespace Civitas.Id.Sweden.Core;
 ///     There is no upper bound, and a legal person's number has no birth year.
 /// </remarks>
 [TypeConverter(typeof(OrganisationIdTypeConverter))]
+[JsonConverter(typeof(OrganisationIdJsonConverter))]
 public sealed record OrganisationId : SwedishOfficialId,
     ISpanParsable<OrganisationId>,
     ISpanFormattable,

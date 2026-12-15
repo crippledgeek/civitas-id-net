@@ -52,9 +52,9 @@ public class OrganisationIdJsonConverterTests
         }
 
         [Test]
-        public async Task ThrowsJsonException_OnNull()
+        public async Task Null_RoundTrips()
         {
-            await ConverterTesting.AssertNullRejected<OrganisationId>(Opts).ConfigureAwait(false);
+            await ConverterTesting.AssertNullRoundTrips<OrganisationId>(Opts).ConfigureAwait(false);
         }
 
         [Test]

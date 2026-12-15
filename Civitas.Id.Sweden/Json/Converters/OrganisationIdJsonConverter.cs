@@ -17,9 +17,6 @@ public sealed class OrganisationIdJsonConverter : JsonConverter<OrganisationId>
     private static readonly Func<OrganisationId, string> Text = id => id.ToRoundTripString();
 
     /// <inheritdoc />
-    public override bool HandleNull => true;
-
-    /// <inheritdoc />
     public override OrganisationId Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         return JsonStrings.Read(ref reader, Parse);

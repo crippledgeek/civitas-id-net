@@ -74,13 +74,7 @@ internal static class TestEndpointsBuilder
         _ = endpoints.MapGet("/lookup", (PersonalId id) =>
             Results.Ok(new LookupResponse(id)));
 
-        // Body deserialization of a top-level PersonalId works through the
-        // chained TypeInfoResolver. Wrapping in a DTO with a typed property
-        // relies on STJ resolving converter-per-property; that pathway
-        // requires either [JsonConverter] on the type or converter
-        // registration on the serializer options. The integration tests
-        // cover the top-level body path, which is what the AspNetCore
-        // extension actually wires up.
+        // A top-level ID as the body; MvcJsonOptionsBridgeTests covers one inside a DTO.
         _ = endpoints.MapPost("/customers", ([FromBody] PersonalId id) =>
             Results.Created($"/customers/{id}", new LookupResponse(id)));
 

@@ -8,8 +8,8 @@ All seven packages release in lockstep at the same version. The version is set o
 
 | Package | csproj | Role |
 |---|---|---|
-| `Civitas.Id.Sweden` | `Civitas.Id.Sweden/Civitas.Id.Sweden.csproj` | Core library — depended on by all five companions. **Push first.** |
-| `Civitas.Id.Sweden.Json` | `Civitas.Id.Sweden.Json/Civitas.Id.Sweden.Json.csproj` | `System.Text.Json` converters. |
+| `Civitas.Id.Sweden` | `Civitas.Id.Sweden/Civitas.Id.Sweden.csproj` | Core library — depended on by all six companions. **Push first.** |
+| `Civitas.Id.Sweden.Json` | `Civitas.Id.Sweden.Json/Civitas.Id.Sweden.Json.csproj` | `System.Text.Json` options, registration and context. |
 | `Civitas.Id.Sweden.DataAnnotations` | `Civitas.Id.Sweden.DataAnnotations/Civitas.Id.Sweden.DataAnnotations.csproj` | `ValidationAttribute` family. |
 | `Civitas.Id.Sweden.AspNetCore` | `Civitas.Id.Sweden.AspNetCore/Civitas.Id.Sweden.AspNetCore.csproj` | ASP.NET Core 10 integration. |
 | `Civitas.Id.Sweden.Fakers` | `Civitas.Id.Sweden.Fakers/Civitas.Id.Sweden.Fakers.csproj` | Algorithmic fakers. |

@@ -21,8 +21,8 @@ public static class CivitasIdSwedenJsonServiceCollectionExtensions
         /// <summary>Registers and validates <see cref="CivitasIdSwedenJsonOptions"/> with their defaults.</summary>
         /// <returns>The same service collection for chaining.</returns>
         /// <remarks>
-        /// Adds no converters: use <see cref="Converters.CivitasIdSwedenJsonConverters.Add"/> for that, or
-        /// <c>AddCivitasIdSwedenAspNetCore</c> in <c>Civitas.Id.Sweden.AspNetCore</c>.
+        /// Applies the format to no serializer options: use <see cref="Converters.CivitasIdSwedenJsonConverters.Add"/>
+        /// for that, or <c>AddCivitasIdSwedenAspNetCore</c> in <c>Civitas.Id.Sweden.AspNetCore</c>.
         /// </remarks>
         public IServiceCollection AddCivitasIdSwedenJson()
             => services.AddCivitasIdSwedenJson(static _ => { });
@@ -31,8 +31,8 @@ public static class CivitasIdSwedenJsonServiceCollectionExtensions
         /// <param name="configure">A delegate that configures the options.</param>
         /// <returns>The same service collection for chaining.</returns>
         /// <remarks>
-        /// Adds no converters: use <see cref="Converters.CivitasIdSwedenJsonConverters.Add"/> for that, or
-        /// <c>AddCivitasIdSwedenAspNetCore</c> in <c>Civitas.Id.Sweden.AspNetCore</c>.
+        /// Applies the format to no serializer options: use <see cref="Converters.CivitasIdSwedenJsonConverters.Add"/>
+        /// for that, or <c>AddCivitasIdSwedenAspNetCore</c> in <c>Civitas.Id.Sweden.AspNetCore</c>.
         /// </remarks>
         public IServiceCollection AddCivitasIdSwedenJson(Action<CivitasIdSwedenJsonOptions> configure)
         {
@@ -53,8 +53,8 @@ public static class CivitasIdSwedenJsonServiceCollectionExtensions
         /// <param name="section">The configuration section to bind from.</param>
         /// <returns>The same service collection for chaining.</returns>
         /// <remarks>
-        /// Adds no converters: use <see cref="Converters.CivitasIdSwedenJsonConverters.Add"/> for that, or
-        /// <c>AddCivitasIdSwedenAspNetCore</c> in <c>Civitas.Id.Sweden.AspNetCore</c>.
+        /// Applies the format to no serializer options: use <see cref="Converters.CivitasIdSwedenJsonConverters.Add"/>
+        /// for that, or <c>AddCivitasIdSwedenAspNetCore</c> in <c>Civitas.Id.Sweden.AspNetCore</c>.
         /// For AOT-safe publishing, the consumer csproj must set
         /// <c>&lt;EnableConfigurationBindingGenerator&gt;true&lt;/EnableConfigurationBindingGenerator&gt;</c>.
         /// </remarks>
