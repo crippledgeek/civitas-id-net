@@ -210,6 +210,13 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
 ### Security
 - **Civitas.Id.Sweden.AspNetCore**: the minimum `Microsoft.AspNetCore.OpenApi` is now 10.0.11,
   which brings Microsoft.OpenApi 2.7.5 and clears GHSA-v5pm-xwqc-g5wc. (#22)
+- **Civitas.Id.Sweden.AspNetCore**: when MVC cannot bind a route, query, form or header value to an ID type, the 400
+  response no longer repeats the value. The message is ASP.NET Core's "The supplied value is invalid." instead of
+  "The value '...' is not valid.", each followed by "for" and the name where MVC has a display or property name. Other
+  types keep theirs. `AddCivitasIdSwedenAspNetCore` sets this up. An app
+  that set its own wording with `SetNonPropertyAttemptedValueIsInvalidAccessor` or
+  `SetAttemptedValueIsInvalidAccessor` now gets, for the ID types, the wording set with
+  `SetNonPropertyUnknownValueIsInvalidAccessor` or `SetUnknownValueIsInvalidAccessor`. (#108)
 
 ## [1.0.0] - 2026-06-21
 

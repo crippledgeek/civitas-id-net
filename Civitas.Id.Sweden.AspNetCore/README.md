@@ -29,11 +29,11 @@ app.Run();
 
 ## Response shapes
 
-When the library returns a 400 for an invalid Swedish ID, the response body shape depends on which surface triggered the failure. Rows 1, 3 and 4 have the `type` URI `{ProblemDetailsTypeBaseUri}bad-request`, row 2 has `{ProblemDetailsTypeBaseUri}invalid-id-number`.
+When the library returns a 400 for an invalid Swedish ID, the response body shape depends on which surface triggered the failure. Rows 1, 3, 4 and 5 have the `type` URI `{ProblemDetailsTypeBaseUri}bad-request`, row 2 has `{ProblemDetailsTypeBaseUri}invalid-id-number`.
 
 The `bad-request` type is app-wide: every 400 `ProblemDetails` whose `type` is empty or ASP.NET Core's default gets it, also on endpoints without an ID.
 
-Your own `CustomizeProblemDetails` runs after the library's, whichever was registered first, so your values win on every row below. Change the `ProblemDetails` you are given: MVC (rows 3 and 4) ignores a replaced instance. Three limits:
+Your own `CustomizeProblemDetails` runs after the library's, whichever was registered first, so your values win on every row below. Change the `ProblemDetails` you are given: MVC (rows 3 to 5) ignores a replaced instance. Three limits:
 
 - A `PostConfigure<ProblemDetailsOptions>` registered later that assigns it replaces both.
 - An `IProblemDetailsWriter` or MVC `ProblemDetailsFactory` of your own decides itself whether to run it.
@@ -54,6 +54,14 @@ builder.Services.AddProblemDetails(o =>
 | 2 | Minimal API endpoint throws `InvalidIdNumberException` | `ProblemDetails` (+ `reason` / `input` extensions) | No |
 | 3 | MVC `[ApiController]` ModelState invalid via `[ValidPersonalId]` | `ValidationProblemDetails` | Yes |
 | 4 | MVC `[FromBody]` STJ parse fail (typed `PersonalId` property) | `ValidationProblemDetails` (`errors` keyed by the empty string and the action parameter's name) | Yes |
+| 5 | MVC route, query, form or header value that cannot be bound to an ID type | `ValidationProblemDetails` (`errors` keyed by the name the value is bound under) | Yes |
+
+Row 5 does not repeat the rejected value. Its message is ASP.NET Core's "The supplied value is invalid.", or "The supplied value is invalid for {name}." where MVC has a display or property name. To change the wording, call `SetNonPropertyUnknownValueIsInvalidAccessor` and `SetUnknownValueIsInvalidAccessor` on `MvcOptions.ModelBindingMessageProvider`; they set it for every type in the app. Types other than the IDs keep ASP.NET Core's message, which quotes the value, so an ID bound to a `long` is not covered.
+
+Two ways an ID can still reach an MVC 400 response:
+
+- **Json.NET bodies.** With `AddNewtonsoftJson()`, Json.NET writes the message for row 4 itself and quotes the rejected value. Set `AllowInputFormatterExceptionMessages = false` in the options of `AddNewtonsoftJson` to get a generic message. The default System.Text.Json formatter does not quote it.
+- **Dictionary keys and collection indexes.** MVC puts them in the keys of `errors`, so do not use an ID as one. A dictionary key that is not a valid ID gives a message of its own, without the value.
 
 Row 1 surfaces through ASP.NET Core's status-code 400 path, which the library customizes via `CustomizeProblemDetails` to set the `type` URI to `{ProblemDetailsTypeBaseUri}bad-request`. Although [`aspnetcore#62066`](https://github.com/dotnet/aspnetcore/pull/62066) added `HttpValidationProblemDetails` for minimal-API endpoint-filter validation in .NET 10 GA, typed-route-parameter parse failures for `IParsable<T>` bindings do not go through that filter — they short-circuit to a 400 from the binding layer with no field-level `errors` dictionary.
 
