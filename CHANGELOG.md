@@ -16,7 +16,8 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   There is no upper bound, and legal persons' numbers are unaffected.
   Earlier versions read and wrote such values, so stored ones no longer read: find and correct them before
   upgrading. One such row fails the whole query with `Civitas.Id.Sweden.EntityFrameworkCore` or
-  `Civitas.Id.Sweden.Dapper`, whose READMEs have a query that finds them. (#50)
+  `Civitas.Id.Sweden.Dapper`, whose READMEs have a query that finds them. Dapper's exception message can contain the
+  stored value, as that package's README explains. (#50, #109)
 - **Civitas.Id.Sweden.Fakers**: for a person's birth date before 1800, `Generate`, `GenerateMale` and
   `GenerateFemale` throw `ArgumentOutOfRangeException`, and so does `SwedishOfficialIdFaker.Generate(DateOnly)`,
   whichever type it would draw. `GenerateCentenarian` throws it with a clock before 1900 and, from 1900 to 1909,
@@ -126,7 +127,11 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   birth year is not among the 200 up to the year of writing, the converter throws `JsonException` instead of writing
   a number that reads back as someone else. Values that 1.x wrote, and 10-digit input, are covered under BREAKING
   CHANGES and Added. (#98)
-
+- **Civitas.Id.Sweden.Json**, **Civitas.Id.Sweden.AspNetCore**: the READMEs told manual and client setups to add only
+  the source-generated context. An ID is then written as an object with the birth date and sex, or the organisation
+  form, and without the number, with no error. Add the converters with `CivitasIdSwedenJsonConverters.Add`, and check
+  JSON you stored with the old setup: the number is not in it. The Json README also named a type that does not exist
+  and said `AddCivitasIdSwedenJson` adds the converters, which it does not. (#97)
 - **Civitas.Id.Sweden.AspNetCore**: the OpenAPI pattern for `OrganisationId` allowed 10 digits only, so it
   rejected the 12-digit number the JSON converter writes for a sole trader, and input with a separator or the
   "16" prefix, which the parser accepts. It now allows 10 or 12 digits with an optional separator. (#95)

@@ -177,17 +177,21 @@ Consumer csproj must add the OpenAPI source-generator interceptor namespace when
 
 The XML-comment source generator for OpenAPI emits interceptors in this namespace; without the opt-in entry the generated code fails to compile. Library packages cannot ship this MSBuild property transitively.
 
-### Client-side `JsonSerializerOptions.TypeInfoResolverChain`
+### Client-side `JsonSerializerOptions`
 
-When using `HttpClient.PostAsJsonAsync` (or any client-side STJ serialization) to send DTOs with typed `PersonalId` properties to a Civitas-using server, the **client** must chain `CivitasIdSwedenJsonContext.Default` into its `JsonSerializerOptions.TypeInfoResolverChain`:
+When using `HttpClient.PostAsJsonAsync` (or any client-side STJ serialization) to send DTOs with typed `PersonalId` properties to a Civitas-using server, the **client** must add the converters to its own options. Install `Civitas.Id.Sweden.Json` in the client project:
 
 ```csharp
-var clientOptions = new JsonSerializerOptions();
-clientOptions.TypeInfoResolverChain.Add(CivitasIdSwedenJsonContext.Default);
+using System.Text.Json;
+using Civitas.Id.Sweden.Format;
+using Civitas.Id.Sweden.Json.Converters;
+
+var clientOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+CivitasIdSwedenJsonConverters.Add(clientOptions.Converters, PnrFormat.LongFormat);
 // ... use clientOptions in PostAsJsonAsync
 ```
 
-Otherwise the client serializes `PersonalId` as a record object (positional properties), and the server deserializes a malformed payload.
+Otherwise the client sends a `PersonalId` as an object with the birth date and sex, without the number, and the server rejects the payload. A source-generated context without the converters, yours or `CivitasIdSwedenJsonContext.Default`, gives the same wrong result.
 
 ### `[ValidPersonalId]` on C# records — attribute placement
 

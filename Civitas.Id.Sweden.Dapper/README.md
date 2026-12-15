@@ -141,8 +141,8 @@ CREATE TABLE Customer (
 ## Upgrading from version 1
 
 Version 2 accepts no birth year before 1800. Version 1 read and wrote values that a mistyped century had put
-before that year. Reading such a row now throws `InvalidIdNumberException`, which fails the whole query that the row
-is part of. Before upgrading, find and correct those rows. The comparison is between texts of digits, so it needs a
+before that year. Reading such a row now throws, which fails the whole query that the row is part of; the exception
+can contain the stored value, see [Invalid stored values](#invalid-stored-values). Before upgrading, find and correct those rows. The comparison is between texts of digits, so it needs a
 column of canonical values:
 
 ```sql
@@ -155,6 +155,39 @@ SELECT * FROM Customer
 WHERE OrgId < '1800'
   AND SUBSTRING(OrgId, 12, 1) BETWEEN '0' AND '9'
   AND NOT (SUBSTRING(OrgId, 1, 2) = '16' AND SUBSTRING(OrgId, 5, 2) >= '20');
+```
+
+## Invalid stored values
+
+A stored value that is not a valid ID makes the query throw. Which exception you get depends on what you map to:
+
+- **An object with an ID member:** Dapper throws a `DataException` whose message contains the stored value, with the
+  library's `InvalidIdNumberException` as its inner exception. A type handler cannot prevent that.
+- **The ID type itself**, as in `Query<PersonalId>(...)`: the `InvalidIdNumberException`, without the value.
+
+Dapper does the same for every failure on a column, so the message can also contain a **valid** number: when
+`Register()` was not called before the first query, or when the column is not text. The inner exception is then of
+another type.
+
+Never log that `DataException`, its message or its `ToString()`. If you do not catch it, the host's logs, the developer
+exception page and crash reporters get it. Catch it at the query and throw one without the value:
+
+```csharp
+catch (DataException ex)   // using System.Data;
+{
+    var reason = (ex.InnerException as InvalidIdNumberException)?.Reason;   // using Civitas.Id.Sweden.Errors;
+    logger.LogError("Could not read Customer: {Reason}", reason);
+    throw new InvalidOperationException("Could not read Customer.");        // without ex: its message has the value
+}
+```
+
+The advice in the EF Core package's README to log `ex.Message` does not apply here.
+
+For data that may be invalid, map the column to a `string` and call `TryParse`:
+
+```csharp
+var raw = connection.Query<string>("SELECT TaxpayerId FROM Customer;");
+var invalid = raw.Count(s => !PersonalId.TryParse(s, out _));
 ```
 
 ## Known limitations

@@ -18,14 +18,22 @@ public static class CivitasIdSwedenJsonServiceCollectionExtensions
 {
     extension(IServiceCollection services)
     {
-        /// <summary>Adds Civitas.Id.Sweden JSON integration with default options.</summary>
+        /// <summary>Registers and validates <see cref="CivitasIdSwedenJsonOptions"/> with their defaults.</summary>
         /// <returns>The same service collection for chaining.</returns>
+        /// <remarks>
+        /// Adds no converters: use <see cref="Converters.CivitasIdSwedenJsonConverters.Add"/> for that, or
+        /// <c>AddCivitasIdSwedenAspNetCore</c> in <c>Civitas.Id.Sweden.AspNetCore</c>.
+        /// </remarks>
         public IServiceCollection AddCivitasIdSwedenJson()
             => services.AddCivitasIdSwedenJson(static _ => { });
 
-        /// <summary>Adds Civitas.Id.Sweden JSON integration with custom options.</summary>
+        /// <summary>Registers and validates <see cref="CivitasIdSwedenJsonOptions"/> set by a delegate.</summary>
         /// <param name="configure">A delegate that configures the options.</param>
         /// <returns>The same service collection for chaining.</returns>
+        /// <remarks>
+        /// Adds no converters: use <see cref="Converters.CivitasIdSwedenJsonConverters.Add"/> for that, or
+        /// <c>AddCivitasIdSwedenAspNetCore</c> in <c>Civitas.Id.Sweden.AspNetCore</c>.
+        /// </remarks>
         public IServiceCollection AddCivitasIdSwedenJson(Action<CivitasIdSwedenJsonOptions> configure)
         {
             ArgumentNullException.ThrowIfNull(services);
@@ -39,12 +47,14 @@ public static class CivitasIdSwedenJsonServiceCollectionExtensions
         }
 
         /// <summary>
-        /// Adds Civitas.Id.Sweden JSON integration, binding options from an
+        /// Registers and validates <see cref="CivitasIdSwedenJsonOptions"/> bound from an
         /// <see cref="IConfiguration"/> section.
         /// </summary>
         /// <param name="section">The configuration section to bind from.</param>
         /// <returns>The same service collection for chaining.</returns>
         /// <remarks>
+        /// Adds no converters: use <see cref="Converters.CivitasIdSwedenJsonConverters.Add"/> for that, or
+        /// <c>AddCivitasIdSwedenAspNetCore</c> in <c>Civitas.Id.Sweden.AspNetCore</c>.
         /// For AOT-safe publishing, the consumer csproj must set
         /// <c>&lt;EnableConfigurationBindingGenerator&gt;true&lt;/EnableConfigurationBindingGenerator&gt;</c>.
         /// </remarks>
