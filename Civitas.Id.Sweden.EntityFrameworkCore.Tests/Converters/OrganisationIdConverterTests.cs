@@ -25,7 +25,6 @@ public class OrganisationIdConverterTests
         [Test]
         public async Task ConvertToProvider_LegalPerson_ReturnsTenDigitString()
         {
-            // An aktiebolag number; not from a fixture file.
             var sut = new OrganisationIdConverter();
             var id = OrganisationId.Parse(LegalPersonNumbers.Aktiebolag.Digits);
 
@@ -144,7 +143,7 @@ public class OrganisationIdConverterTests
             var encoded = (string?)sut.ConvertToProvider(original);
             var decoded = (OrganisationId?)sut.ConvertFromProvider(encoded);
 
-            await Assert.That(decoded).IsEqualTo(original);
+            await UnprintedAssert.AreEqual(decoded, original);
             await Assert.That(decoded!.Form).IsEqualTo(form);
         }
     }

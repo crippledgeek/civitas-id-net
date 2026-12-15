@@ -411,6 +411,10 @@ public class PersonalIdTests
             var id = PersonalId.Parse(ValidPin12);
             await UnprintedAssert.AreEqual(id.Format(PnrFormat.ShortFormatWithStandardSeparator), OfficialNumbers.Centenarian.ShortWithHyphen)
                 .ConfigureAwait(false);
+
+            var under100 = PersonalId.Parse(OfficialNumbers.Modern.Long);
+            await UnprintedAssert.AreEqual(under100.Format(PnrFormat.ShortFormatWithStandardSeparator), OfficialNumbers.Modern.ShortWithHyphen)
+                .ConfigureAwait(false);
         }
 
         [Test]

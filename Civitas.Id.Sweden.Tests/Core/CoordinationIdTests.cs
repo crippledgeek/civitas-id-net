@@ -316,6 +316,10 @@ public class CoordinationIdTests
             var id = CoordinationId.Parse(ValidPin12);
             await UnprintedAssert.AreEqual(id.Format(PnrFormat.ShortFormatWithStandardSeparator), OfficialNumbers.CentenarianSamordningsnummer.ShortWithHyphen)
                 .ConfigureAwait(false);
+
+            var under100 = CoordinationId.Parse(OfficialNumbers.ModernSamordningsnummer.Long);
+            await UnprintedAssert.AreEqual(under100.Format(PnrFormat.ShortFormatWithStandardSeparator), OfficialNumbers.ModernSamordningsnummer.ShortWithHyphen)
+                .ConfigureAwait(false);
         }
 
         [Test]

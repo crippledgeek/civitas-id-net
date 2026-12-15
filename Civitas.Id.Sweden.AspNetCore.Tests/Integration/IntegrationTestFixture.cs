@@ -27,8 +27,7 @@ internal sealed class IntegrationTestFixture : IAsyncDisposable
     public static async Task<IntegrationTestFixture> CreateAsync()
     {
         // Pinned: the environment decides which framework path reports a malformed parameter.
-        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = Environments.Production });
-        builder.WebHost.UseTestServer();
+        var builder = TestHostBuilder.Create(Environments.Production);
         builder.Services.AddCivitasIdSwedenAspNetCore(static o =>
         {
             o.JsonFormat = PnrFormat.LongFormat;
