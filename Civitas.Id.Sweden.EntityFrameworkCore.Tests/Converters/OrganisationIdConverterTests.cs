@@ -97,7 +97,7 @@ public class OrganisationIdConverterTests
         [Test]
         public async Task ConvertToProvider_PeOrgNrSixteenPrefix_NotReintroducedOnEncode()
         {
-            // Parse accepts the legacy "16" prefix (SCB PeOrgNr convention),
+            // Parse accepts the file-format prefix "16" (as in SCB PeOrgNr),
             // but output MUST strip it — a legal person's form is 10 digits.
             var sut = new OrganisationIdConverter();
             var id = OrganisationId.Parse(LegalPersonNumbers.Aktiebolag.WithSixteenPrefix);

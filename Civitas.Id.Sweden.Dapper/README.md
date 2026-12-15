@@ -150,7 +150,7 @@ column of canonical values:
 SELECT * FROM Customer WHERE TaxpayerId < '1800';
 
 -- OrganisationId: the twelfth character singles out twelve-character values, and the last line keeps legal
--- persons with the legacy prefix 16, which still read
+-- persons with the file-format prefix 16, which still read
 SELECT * FROM Customer
 WHERE OrgId < '1800'
   AND SUBSTRING(OrgId, 12, 1) BETWEEN '0' AND '9'

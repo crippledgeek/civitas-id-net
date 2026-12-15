@@ -722,15 +722,6 @@ public sealed record OrganisationId : SwedishOfficialId,
         [MaybeNullWhen(false)] out OrganisationId result)
     {
         result = null;
-        if (s.Length is 0 or > 100) return false;
-        Span<char> charBuffer = stackalloc char[s.Length];
-        for (var i = 0; i < s.Length; i++)
-        {
-            var b = s[i];
-            if (b > 127) return false;
-            charBuffer[i] = (char)b;
-        }
-        var input = new string(charBuffer);
-        return TryParse(input, out result);
+        return SwedishIdParsing.TryReadAscii(s, out var text) && TryParse(text, out result);
     }
 }

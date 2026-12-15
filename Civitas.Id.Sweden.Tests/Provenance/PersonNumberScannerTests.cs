@@ -1,6 +1,7 @@
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Fakers;
 using Civitas.Id.Sweden.Tests.Helpers;
+using static Civitas.Id.Sweden.Tests.Helpers.OfficialNumber;
 
 namespace Civitas.Id.Sweden.Tests.Provenance;
 
@@ -35,45 +36,40 @@ public class PersonNumberScannerTests
         return Scanner.Scan([new SourceText(File, content)]);
     }
 
-    private static string Join(string number, string separator)
-    {
-        return number[..^4] + separator + number[^4..];
-    }
-
     /// <summary>Ways a number of a bearer under 100 can be written, as functions of its 12-digit form.</summary>
     public static IEnumerable<Func<Func<string, string>>> WrittenAs()
     {
         yield return () => n => n;
         yield return () => n => n[2..];
-        yield return () => n => Join(n, "-");
-        yield return () => n => Join(n, "+");
-        yield return () => n => Join(n[2..], "-");
-        yield return () => n => Join(n[2..], " ");
-        yield return () => n => Join(n[2..], "\t");
-        yield return () => n => Join(n[2..], " - ");
-        yield return () => n => Join(n[2..], "-\n    ");
-        yield return () => n => Join(n[2..], ":");
-        yield return () => n => Join(n[2..], ", ");
-        yield return () => n => Join(n[2..], "\u2013");
-        yield return () => n => Join(n[2..], "\u2212");
-        yield return () => n => Join(n[2..], "\u200B");
-        yield return () => n => Join(n[2..], "\u00AD");
-        yield return () => n => Join(n[2..], "\\-");
-        yield return () => n => Join(n, "\\u002B");
-        yield return () => n => Join(n, "\\u{2b}");
-        yield return () => n => Join(n, "\\U0000002B");
-        yield return () => n => Join(n[2..], "\\x2d");
-        yield return () => n => Join(n[2..], "\\u2212");
-        yield return () => n => Join(n, "%2B");
-        yield return () => n => Join(n, "&#43;");
-        yield return () => n => Join(n[2..], "&#x2d;");
-        yield return () => n => Join(n[2..], "&minus;");
+        yield return () => n => Separated(n, "-");
+        yield return () => n => Separated(n, "+");
+        yield return () => n => Separated(n[2..], "-");
+        yield return () => n => Separated(n[2..], " ");
+        yield return () => n => Separated(n[2..], "\t");
+        yield return () => n => Separated(n[2..], " - ");
+        yield return () => n => Separated(n[2..], "-\n    ");
+        yield return () => n => Separated(n[2..], ":");
+        yield return () => n => Separated(n[2..], ", ");
+        yield return () => n => Separated(n[2..], "\u2013");
+        yield return () => n => Separated(n[2..], "\u2212");
+        yield return () => n => Separated(n[2..], "\u200B");
+        yield return () => n => Separated(n[2..], "\u00AD");
+        yield return () => n => Separated(n[2..], "\\-");
+        yield return () => n => Separated(n, "\\u002B");
+        yield return () => n => Separated(n, "\\u{2b}");
+        yield return () => n => Separated(n, "\\U0000002B");
+        yield return () => n => Separated(n[2..], "\\x2d");
+        yield return () => n => Separated(n[2..], "\\u2212");
+        yield return () => n => Separated(n, "%2B");
+        yield return () => n => Separated(n, "&#43;");
+        yield return () => n => Separated(n[2..], "&#x2d;");
+        yield return () => n => Separated(n[2..], "&minus;");
         yield return () => n => "16" + n[2..];
         yield return () => n => $"LIKE '%{n[2..]}'";
         yield return () => n => n[2..] + "\u00B2";
         yield return () => n => "SE" + n;
         yield return () => n => "SE" + n[2..] + "01";
-        yield return () => n => "SE" + Join(n[2..], "-") + "01";
+        yield return () => n => "SE" + Separated(n[2..], "-") + "01";
         yield return () => n => n[2..] + "01";
         yield return () => n => $"\"{n}\"u8";
         yield return () => n => $"The number is {n}.";
@@ -118,7 +114,7 @@ public class PersonNumberScannerTests
         public async Task CentenarianShortForm_WithPlus()
         {
             var number = GeneratedNumbers.Person(CentenarianOutsideTheSets).LongFormat();
-            await AssertReported(Join(number[2..], "+")).ConfigureAwait(false);
+            await AssertReported(Separated(number[2..], "+")).ConfigureAwait(false);
         }
 
         [Test]
@@ -258,7 +254,7 @@ public class PersonNumberScannerTests
         public async Task OfficialNumber_IsCounted(string number)
         {
             ArgumentNullException.ThrowIfNull(number);
-            await Assert.That(Scan($"{number} {number[2..]} {Join(number[2..], "-")}").OfficialHits).IsEqualTo(3);
+            await Assert.That(Scan($"{number} {number[2..]} {Separated(number[2..], "-")}").OfficialHits).IsEqualTo(3);
         }
 
         [Test]

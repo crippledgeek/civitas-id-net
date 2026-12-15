@@ -184,7 +184,7 @@ public class OrganisationIdTests
         public async Task LongFormat_LegalPerson_TenDigitsNoPrefix()
         {
             var id = OrganisationId.Parse(ValidShort);
-            // Per Lag 1974:174 §4, organisationsnummer is 10 digits; "16" is input-only legacy.
+            // Per Lag 1974:174 §4, organisationsnummer is 10 digits; the file-format prefix "16" is input only.
             await Assert.That(id.LongFormat()).IsEqualTo(LegalPersonNumbers.Aktiebolag.Digits);
         }
 
