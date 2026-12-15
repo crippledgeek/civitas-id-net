@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Civitas.Id.Sweden.AspNetCore.ExceptionHandlers;
 using Civitas.Id.Sweden.AspNetCore.Json;
+using Civitas.Id.Sweden.AspNetCore.ModelBinding;
 using Civitas.Id.Sweden.AspNetCore.Options;
 using Civitas.Id.Sweden.Json.Extensions;
 using Civitas.Id.Sweden.Json.Options;
@@ -44,7 +45,8 @@ public static class CivitasIdSwedenAspNetCoreServiceCollectionExtensions
     /// <remarks>
     /// Registers: <c>ProblemDetails</c>, the
     /// <see cref="InvalidIdNumberExceptionHandler"/>, the JSON package
-    /// converters bridged onto the ASP.NET Core JSON pipeline, validation
+    /// converters bridged onto the ASP.NET Core JSON pipeline, MVC binding messages
+    /// for the ID types that leave the rejected value out, validation
     /// for <see cref="CivitasIdSwedenAspNetCoreOptions"/>, and, for the whole app, a status
     /// selector that answers <see cref="BadHttpRequestException"/> with its own status unless
     /// the app configures <c>StatusCodeSelector</c>, <c>ExceptionHandler</c> or
@@ -198,6 +200,11 @@ public static class CivitasIdSwedenAspNetCoreServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<
             IConfigureOptions<Microsoft.AspNetCore.Mvc.JsonOptions>,
             CivitasIdMvcJsonOptionsSetup>());
+
+        // A no-op without AddControllers(), as above: MvcOptions is never resolved.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<
+            IConfigureOptions<Microsoft.AspNetCore.Mvc.MvcOptions>,
+            IdBindingMessageSetup>());
 
         services.AddHostedService<Hosting.CivitasIdSwedenStartupValidator>();
     }
