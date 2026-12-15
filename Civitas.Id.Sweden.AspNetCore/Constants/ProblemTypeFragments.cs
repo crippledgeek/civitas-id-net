@@ -2,9 +2,8 @@ namespace Civitas.Id.Sweden.AspNetCore.Constants;
 
 /// <summary>
 /// String fragments appended to <c>CivitasIdSwedenAspNetCoreOptions.ProblemDetailsTypeBaseUri</c>
-/// to form RFC 9457 ProblemDetails <c>type</c> URIs. Shared by the
-/// CustomizeProblemDetails hook and the <c>InvalidIdNumberExceptionHandler</c>
-/// so neither side carries a duplicate magic string.
+/// to form RFC 9457 ProblemDetails <c>type</c> URIs. Shared by
+/// everything that sets such a <c>type</c>, so a fragment is written out once.
 /// </summary>
 internal static class ProblemTypeFragments
 {

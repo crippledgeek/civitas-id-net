@@ -98,6 +98,18 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   number are the birth year, the serial number and the check digit. The `input` member of the 400 response changes
   with it, and a `RedactInput` delegate now receives the masked text. Code and log searches that match on the
   visible characters no longer find them. (#106)
+- **Civitas.Id.Sweden.AspNetCore**: the app no longer starts if `ProblemDetailsTypeBaseUri` has a query, a fragment,
+  whitespace, a character outside ASCII or another that a URI must percent-encode. The library appends `bad-request` or
+  `invalid-id-number` to the configured text to form the `type` of its 400 responses, so after a query or a fragment
+  the name became part of that, and the other characters gave a `type` that is no valid URI. A base such as
+  `https://example.com/#/` worked as a link in 1.x: use a path instead. Percent-encode other characters, and write an
+  international host name in its `xn--` form. An empty user name, a bare `@` before the host, is now rejected like any
+  other user info. (#91)
+- **Civitas.Id.Sweden.AspNetCore**: `ProblemDetailsTypeBaseUri` no longer carries `[Required]`. An empty value, or a
+  null set in code, is still rejected, now with one failure instead of two. Code that reads the attribute finds none.
+  (#91)
+- **Civitas.Id.Sweden.Json**, **Civitas.Id.Sweden.AspNetCore**: a named instance of the packages' options, which an
+  app configures and reads itself, is now validated like the default one. (#93)
 
 ### Added
 - **Civitas.Id.Sweden**: `SwedishOfficialId.ToRoundTripString()`, the form to store or send and read back: a
@@ -135,6 +147,17 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   `TimeProvider`: the century of a 10-digit value there is always read against the system clock. (#96)
 
 ### Fixed
+- **Civitas.Id.Sweden.Json**, **Civitas.Id.Sweden.AspNetCore**: calling `AddCivitasIdSwedenJson` or
+  `AddCivitasIdSwedenAspNetCore` more than once, or both, registered the options rules again each time, so the
+  `OptionsValidationException` repeated each failure. An app that failed to start also reported each failure of the
+  ASP.NET Core options twice, even after one call. Each failure is now reported once. (#93)
+- **Civitas.Id.Sweden.AspNetCore**: a second `AddCivitasIdSwedenAspNetCore` call no longer overrides a
+  `PersonnummerFormat` the app set on the Json options after the first. (#93)
+- **Civitas.Id.Sweden.Json**, **Civitas.Id.Sweden.AspNetCore**: the overloads that take an `IConfiguration` no longer
+  use reflection, so a trimmed or Native AOT app can call them without a warning. Their documentation told the app to
+  set `EnableConfigurationBindingGenerator`, which had no effect on them. In configuration, a `null` for
+  `ProblemDetailsTypeBaseUri` and an empty text for `JsonFormat` or `PersonnummerFormat` now keep the default, where
+  they stopped the app from starting. (#93)
 - **Civitas.Id.Sweden.Json**, **Civitas.Id.Sweden.AspNetCore**: a value JSON writes no longer reads a person aged 100
   or more back as someone born a century later: a long format never does, and a separated short form does not in the
   year it was written. JSON no longer writes the short form without a separator, which caused it: registration

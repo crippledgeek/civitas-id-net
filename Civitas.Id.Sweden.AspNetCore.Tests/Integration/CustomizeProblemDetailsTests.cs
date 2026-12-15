@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Civitas.Id.Sweden.AspNetCore.Tests.Integration;
 
 /// <summary>
-/// Locks the cross-surface ProblemDetails <c>type</c> URI normalization (Gap B).
+/// Locks the cross-surface ProblemDetails <c>type</c> URI normalization.
 /// Verifies that <c>CustomizeProblemDetails</c> fires for both minimal API
 /// <see cref="ProblemDetails"/> and MVC <see cref="ValidationProblemDetails"/>,
 /// per <c>DefaultProblemDetailsFactory.ApplyProblemDetailsDefaults</c>

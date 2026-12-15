@@ -5,7 +5,7 @@ using Microsoft.Extensions.Options;
 namespace Civitas.Id.Sweden.AspNetCore.Tests.Extensions;
 
 /// <summary>
-/// Locks the <see cref="IMvcBuilder"/> integration (Gap C). The
+/// Locks the <see cref="IMvcBuilder"/> integration. The
 /// <see cref="ApiBehaviorOptions.ClientErrorMapping"/>[400] entry MUST carry
 /// the library's normalized <c>type</c> URI so the <c>[ApiController]</c>
 /// auto-400 path emits a ValidationProblemDetails with the correct link.

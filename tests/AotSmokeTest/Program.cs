@@ -6,10 +6,15 @@ using System.Text.Json.Nodes;
 using Civitas.Id.Sweden.AspNetCore.Endpoints;
 using Civitas.Id.Sweden.AspNetCore.Extensions;
 using Civitas.Id.Sweden.AspNetCore.OpenApi;
+using Civitas.Id.Sweden.AspNetCore.Options;
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.DataAnnotations;
+using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Json;
 using Civitas.Id.Sweden.Json.Converters;
+using Civitas.Id.Sweden.Json.Extensions;
+using Civitas.Id.Sweden.Json.Options;
+using Microsoft.Extensions.Options;
 
 Console.WriteLine("=== Civitas.Id.Sweden AOT smoke test ===");
 
@@ -62,7 +67,15 @@ Console.WriteLine("  ✓ DataAnnotations ValidPersonalIdAttribute");
 var builder = WebApplication.CreateSlimBuilder(args);
 // The host logs the request path, which holds the number.
 builder.Logging.ClearProviders();
-builder.Services.AddCivitasIdSwedenAspNetCore();
+// Both configuration overloads, which must bind without reflection.
+builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+{
+    ["AspNetCore:JsonFormat"] = nameof(PnrFormat.LongFormatWithSeparator),
+    ["AspNetCore:ProblemDetailsTypeBaseUri"] = "https://example.com/errors/",
+    ["Json:PersonnummerFormat"] = nameof(PnrFormat.LongFormatWithStandardSeparator)
+});
+builder.Services.AddCivitasIdSwedenAspNetCore(builder.Configuration.GetSection("AspNetCore"));
+builder.Services.AddCivitasIdSwedenJson(builder.Configuration.GetSection("Json"));
 // OpenAPI is opt-in (Phase 2): register and attach Civitas schema metadata.
 builder.Services.AddOpenApi(static opts => opts.AddCivitasIdSwedenSchemas());
 
@@ -79,6 +92,13 @@ const string testBaseUrl = "http://127.0.0.1:5454";
 
 app.Urls.Add(testBaseUrl);
 await app.StartAsync();
+
+var aspNetCoreOptions = app.Services.GetRequiredService<IOptions<CivitasIdSwedenAspNetCoreOptions>>().Value;
+Assert.Equal(aspNetCoreOptions.JsonFormat, PnrFormat.LongFormatWithSeparator, "JsonFormat from configuration");
+Assert.Equal(aspNetCoreOptions.ProblemDetailsTypeBaseUri, "https://example.com/errors/", "Base URI from configuration");
+var jsonOptions = app.Services.GetRequiredService<IOptions<CivitasIdSwedenJsonOptions>>().Value;
+Assert.Equal(jsonOptions.PersonnummerFormat, PnrFormat.LongFormatWithStandardSeparator, "PersonnummerFormat from configuration");
+Console.WriteLine("  ✓ Options bound from configuration");
 
 using var http = new HttpClient();
 http.BaseAddress = new Uri(testBaseUrl);
@@ -117,7 +137,7 @@ await app.StopAsync();
 // This section asserts that the registration itself does not trip IL2026/IL3050 trimming
 // warnings under PublishAot=true — that's verified at publish time by the surrounding script.
 var mvcJsonSetupRegistered = builder.Services.Any(d =>
-    d.ServiceType == typeof(Microsoft.Extensions.Options.IConfigureOptions<Microsoft.AspNetCore.Mvc.JsonOptions>)
+    d.ServiceType == typeof(IConfigureOptions<Microsoft.AspNetCore.Mvc.JsonOptions>)
     && d.ImplementationType?.FullName == "Civitas.Id.Sweden.AspNetCore.Json.CivitasIdMvcJsonOptionsSetup");
 if (!mvcJsonSetupRegistered)
     throw new InvalidOperationException(

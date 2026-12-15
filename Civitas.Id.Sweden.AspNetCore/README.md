@@ -7,7 +7,7 @@ ASP.NET Core integration for `Civitas.Id.Sweden`:
 - System.Text.Json converter wiring on both `Microsoft.AspNetCore.Http.Json.JsonOptions` and `Microsoft.AspNetCore.Mvc.JsonOptions`.
 - `IExceptionHandler` adapter that turns `InvalidIdNumberException` into RFC 7807 `ProblemDetails`.
 - OpenAPI schema transformer for `PersonalId`, `CoordinationId`, `PhysicalPersonId`, `OrganisationId` and `SwedishOfficialId` (opt-in via `AddCivitasIdSwedenSchemas` on `OpenApiOptions`).
-- Startup-time validator (`IHostedService`) that fails fast if `AddProblemDetails()` was not called.
+- Startup-time validator (`IHostedService`) that fails fast if the HTTP JSON options cannot serialize `ProblemDetails`.
 
 ## Getting started
 
@@ -15,7 +15,7 @@ ASP.NET Core integration for `Civitas.Id.Sweden`:
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddCivitasIdSwedenAspNetCore();           // converters, exception handler, ProblemDetails
-builder.Services.AddControllers().AddCivitasIdSweden();    // MVC JSON bridge (only if you use MVC)
+builder.Services.AddControllers().AddCivitasIdSweden();    // type of automatic 400 responses (only if you use MVC)
 builder.Services.AddOpenApi(o => o.AddCivitasIdSwedenSchemas()); // opt-in OpenAPI schemas
 
 var app = builder.Build();

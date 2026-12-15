@@ -61,6 +61,36 @@ public class CivitasIdSwedenJsonServiceCollectionExtensionsTests
             await Assert.That(exception!.Failures).IsEquivalentTo([FailureFor(format)]);
         }
 
+        [Test]
+        public async Task MultipleCalls_ReportTheFailureOnce()
+        {
+            const PnrFormat format = PnrFormat.ShortFormat;
+            var services = new ServiceCollection();
+            services.AddCivitasIdSwedenJson(static o => o.PersonnummerFormat = format);
+            services.AddCivitasIdSwedenJson();
+
+            var exception = await Assert
+                .That(() => services.BuildServiceProvider()
+                    .GetRequiredService<IOptions<CivitasIdSwedenJsonOptions>>().Value)
+                .Throws<OptionsValidationException>();
+            await Assert.That(exception!.Failures).HasSingleItem();
+        }
+
+        // The generated binder skips an empty value, where the reflection binder threw.
+        [Test]
+        public async Task EmptyPersonnummerFormatInConfiguration_KeepsDefault()
+        {
+            var configuration = new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    [nameof(CivitasIdSwedenJsonOptions.PersonnummerFormat)] = ""
+                })
+                .Build();
+            var opts = new ServiceCollection().AddCivitasIdSwedenJson(configuration).BuildServiceProvider()
+                .GetRequiredService<IOptions<CivitasIdSwedenJsonOptions>>().Value;
+            await Assert.That(opts.PersonnummerFormat).IsEqualTo(PnrFormat.LongFormat);
+        }
+
         // Starting a host validates the options without anything resolving them, so a rejected format stops the app.
         [Test]
         [MatrixDataSource]
