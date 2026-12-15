@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Text;
 using Civitas.Id.Sweden.Core;
 using JetBrains.Annotations;
 
@@ -61,11 +62,26 @@ internal static class SwedishIdParsing
 
     /// <summary>
     ///     Defensive upper bound on input length. No valid Swedish ID number representation
-    ///     approaches this length (longest forms are 13 chars). A cheap length check rejects
+    ///     approaches this length (the longest has 15 characters). A cheap length check rejects
     ///     pathological inputs (e.g. 1MB of digits) before any per-character work runs.
-    ///     Declared here rather than on <c>SwedishOfficialId</c> to keep it co-located with its sole consumer.
     /// </summary>
     private const int MaxInputLength = 100;
+
+    /// <summary>
+    ///     Reads UTF-8 input as text. Swedish ID numbers are pure ASCII, so any other byte fails. The length limit
+    ///     applies to the whole input, surrounding whitespace included, so that nothing long is copied.
+    /// </summary>
+    /// <param name="utf8Source">The candidate bytes.</param>
+    /// <param name="text">The text on success.</param>
+    /// <returns><see langword="true"/> if the input is ASCII of an accepted length.</returns>
+    [Pure]
+    internal static bool TryReadAscii(ReadOnlySpan<byte> utf8Source, [NotNullWhen(true)] out string? text)
+    {
+        text = utf8Source.Length is > 0 and <= MaxInputLength && Ascii.IsValid(utf8Source)
+            ? Encoding.ASCII.GetString(utf8Source)
+            : null;
+        return text is not null;
+    }
 
     /// <summary>
     ///     Allocation-free hand-rolled structural parser for the Swedish ID grammar:
@@ -86,7 +102,7 @@ internal static class SwedishIdParsing
         var trimmed = input.Trim();
         if (trimmed.Length is 0 or > MaxInputLength) return false;
 
-        // ─── Optional literal "SE" prefix (case-sensitive — matches the regex literal) ───
+        // ─── Optional literal "SE" prefix (case-sensitive) ───
         var bodyStart = StartsWithSePrefix(trimmed) ? 2 : 0;
         var bodyLen = trimmed.Length - bodyStart;
 
@@ -125,10 +141,8 @@ internal static class SwedishIdParsing
         var yearStart = p;
         if (!TryReadTwoDigits(trimmed, p, out var year)) return false;
         p += 2;
-        var monthStart = p;
         if (!TryReadTwoDigits(trimmed, p, out var month)) return false;
         p += 2;
-        var dayStart = p;
         if (!TryReadTwoDigits(trimmed, p, out var day)) return false;
         p += 2;
 
@@ -152,8 +166,6 @@ internal static class SwedishIdParsing
             Day = day,
             Delimiter = delimiter,
             YearStart = yearStart,
-            MonthStart = monthStart,
-            DayStart = dayStart,
             UniqueStart = uniqueStart
         };
         return true;
@@ -225,7 +237,7 @@ internal static class SwedishIdParsing
     ///     firma branch of OrganisationId parsing. Caller has already resolved
     ///     <paramref name="fullYear"/> and <paramref name="realDay"/>.
     /// </summary>
-    /// <param name="match">The span match containing raw year/month/day/unique spans.</param>
+    /// <param name="match">The structural match, which supplies the month and the ten digits.</param>
     /// <param name="fullYear">The resolved year, which may be no calendar year.</param>
     /// <param name="realDay">
     ///     The calendar day (1..31). For samordningsnummer the caller passes
@@ -241,16 +253,14 @@ internal static class SwedishIdParsing
         if (realDay < 1 || realDay > DateTime.DaysInMonth(fullYear, match.Month)) return false;
 
         Span<char> tenDigits = stackalloc char[10];
-        match.YearTextSpan.CopyTo(tenDigits[..2]);
-        match.MonthTextSpan.CopyTo(tenDigits[2..4]);
-        match.DayTextSpan.CopyTo(tenDigits[4..6]);
-        match.UniqueSpan.CopyTo(tenDigits[6..10]);
+        match.CopyTenDigitsTo(tenDigits);
         return SwedishLuhnAlgorithm.IsValid(tenDigits);
     }
 
     /// <summary>
-    ///     Parses an organisation number (10 or 12 digits per Lag (1974:174) §4),
-    ///     accepting both legal-person and Enskild firma (sole-proprietor) shapes.
+    ///     Parses an organisation number, which Lag (1974:174) §4 gives 10 digits. Two 12-digit forms are
+    ///     also read: that number after the file-format prefix "16", and the personnummer or
+    ///     samordningsnummer of an Enskild firma (sole proprietor).
     /// </summary>
     /// <param name="s">The candidate input, or null.</param>
     /// <param name="result">The parsed organisation ID on success.</param>
@@ -278,7 +288,7 @@ internal static class SwedishIdParsing
         {
             case >= 20:
                 // Legal-person orgnummer — month/day are not calendar values.
-                // For 12-digit form, century must be "16" (legacy prefix).
+                // For 12-digit form, century must be "16" (the file-format prefix).
                 if (match.HasCentury && match.CenturyValue != 16) return false;
                 break;
             case >= 1 and <= 12 when day is >= 1 and <= 31:
@@ -309,31 +319,21 @@ internal static class SwedishIdParsing
         {
             // Legal-person branch — Luhn only, no calendar-date check.
             Span<char> tenDigits = stackalloc char[10];
-            match.YearTextSpan.CopyTo(tenDigits[..2]);
-            match.MonthTextSpan.CopyTo(tenDigits[2..4]);
-            match.DayTextSpan.CopyTo(tenDigits[4..6]);
-            match.UniqueSpan.CopyTo(tenDigits[6..10]);
+            match.CopyTenDigitsTo(tenDigits);
             if (!SwedishLuhnAlgorithm.IsValid(tenDigits)) return false;
         }
 
-        // Fast-path: input is already canonical 10-digit form, no SE prefix,
-        // no delimiter, no whitespace. Reuse the input string rather than
-        // allocating a new copy.
-        // s is non-null here: TryMatchSpan(s.AsSpan(), ...) returned true above,
-        // which requires a non-empty span — null s would have returned false at
-        // the top of TryParseOrganisation.
+        // Fast-path: 10 characters without a century or delimiter are 10 digits, so there is no SE
+        // prefix or whitespace and the input already is the canonical form. Reuse it instead of copying.
         string canonicalString;
-        if (s.Length == 10 && !match.HasCentury && match.Delimiter == '\0' && match.Source.Length == s.Length)
+        if (s.Length == 10 && !match.HasCentury && match.Delimiter == '\0')
         {
             canonicalString = s;
         }
         else
         {
             Span<char> canonical = stackalloc char[10];
-            match.YearTextSpan.CopyTo(canonical[..2]);
-            match.MonthTextSpan.CopyTo(canonical[2..4]);
-            match.DayTextSpan.CopyTo(canonical[4..6]);
-            match.UniqueSpan.CopyTo(canonical[6..10]);
+            match.CopyTenDigitsTo(canonical);
             canonicalString = new string(canonical);
         }
 

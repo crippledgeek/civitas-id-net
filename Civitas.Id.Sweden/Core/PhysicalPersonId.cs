@@ -246,24 +246,18 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
         if (!SwedishIdParsing.TryValidatePersonShapedBody(in match, fullYear, realDay))
             return false;
 
-        // Fast-path: input is already the canonical 12-digit form (YYYYMMDDXXXX),
-        // no SE prefix, no delimiter, no whitespace. Reuse the input string rather
-        // than allocating a new copy. The match.Source == trimmed body — if its
-        // length equals the input's length, no SE prefix was stripped and no
-        // whitespace was trimmed. Combined with HasCentury, no delimiter, and
-        // length 12, the input IS the canonical form bit-for-bit.
+        // Fast-path: 12 characters with a century and no delimiter are 12 digits, so there is no SE
+        // prefix or whitespace and the input already is the canonical form. Reuse it instead of copying.
         string normalised;
-        if (s.Length == 12 && match.HasCentury && match.Delimiter == '\0' && match.Source.Length == s.Length)
+        if (s.Length == 12 && match.HasCentury && match.Delimiter == '\0')
         {
             normalised = s;
         }
         else
         {
             Span<char> normalisedSpan = stackalloc char[12];
-            fullYear.TryFormat(normalisedSpan[..4], out _, "D4", CultureInfo.InvariantCulture);
-            match.MonthTextSpan.CopyTo(normalisedSpan[4..6]);
-            match.DayTextSpan.CopyTo(normalisedSpan[6..8]);
-            match.UniqueSpan.CopyTo(normalisedSpan[8..12]);
+            (fullYear / SwedishIdParsing.YearsPerCentury).TryFormat(normalisedSpan, out _, "D2", CultureInfo.InvariantCulture);
+            match.CopyTenDigitsTo(normalisedSpan[2..]);
             normalised = new string(normalisedSpan);
         }
         result = TSelf.FromValidated(normalised);
@@ -613,10 +607,8 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     }
 
     /// <summary>
-    ///     Shared UTF-8 parse entry point: ASCII-validates the input bytes and
-    ///     transcodes to a stackalloc char buffer before delegating to the
-    ///     existing UTF-16 parser. Swedish IDs are pure ASCII; non-ASCII bytes
-    ///     fail validation.
+    ///     Shared UTF-8 parse entry point: reads the bytes as ASCII text and hands it to the string
+    ///     parser, which can then reuse that string.
     /// </summary>
     /// <typeparam name="TSelf">The concrete person ID type.</typeparam>
     /// <param name="utf8Source">The candidate UTF-8 byte span.</param>
@@ -631,18 +623,6 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
         where TSelf : PhysicalPersonId, ISwedishPersonIdHooks<TSelf>
     {
         result = null;
-        // Defensive bound — same as MaxInputLength used by the char path.
-        if (utf8Source.Length is 0 or > 100) return false;
-        Span<char> charBuffer = stackalloc char[utf8Source.Length];
-        for (var i = 0; i < utf8Source.Length; i++)
-        {
-            var b = utf8Source[i];
-            if (b > 127) return false; // non-ASCII not valid for Swedish IDs
-            charBuffer[i] = (char)b;
-        }
-        // Delegate to the char-span parser via string allocation (parser entry
-        // requires a string for fast-path identity reuse).
-        var s = new string(charBuffer);
-        return TryParseCore(s, reference, out result);
+        return SwedishIdParsing.TryReadAscii(utf8Source, out var text) && TryParseCore(text, reference, out result);
     }
 }

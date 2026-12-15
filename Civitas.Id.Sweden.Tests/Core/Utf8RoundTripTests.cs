@@ -129,8 +129,7 @@ public class Utf8RoundTripTests
     }
 
     // ── CoordinationId empty UTF-8 branches ──
-    // These cover the `if (utf8Source.Length is 0 or > 100) return false;` guard
-    // in PhysicalPersonId.TryParseUtf8Core via the CoordinationId path.
+    // SwedishIdParsing.TryReadAscii rejects them; these reach it through the CoordinationId path.
 
     /// <summary>CoordinationId.TryParse returns false for an empty UTF-8 span.</summary>
     [Test]
@@ -148,5 +147,18 @@ public class Utf8RoundTripTests
         var emptyBytes = Array.Empty<byte>();
         await Assert.That(() => CoordinationId.Parse(emptyBytes.AsSpan(), CultureInfo.InvariantCulture))
             .Throws<Civitas.Id.Sweden.Errors.InvalidIdNumberException>();
+    }
+
+    /// <summary>The length limit counts the whitespace around the number.</summary>
+    [Test]
+    [Arguments(100, true)]
+    [Arguments(101, false)]
+    public async Task PaddedUtf8_ParsesUpToTheLengthLimit(int length, bool parses)
+    {
+        var person = Encoding.UTF8.GetBytes(OfficialNumbers.Modern.Long.PadLeft(length));
+        var organisation = Encoding.UTF8.GetBytes(LegalPersonNumbers.Aktiebolag.Digits.PadLeft(length));
+
+        await Assert.That(PersonalId.TryParse(person, CultureInfo.InvariantCulture, out _)).IsEqualTo(parses);
+        await Assert.That(OrganisationId.TryParse(organisation, CultureInfo.InvariantCulture, out _)).IsEqualTo(parses);
     }
 }

@@ -14,12 +14,11 @@ namespace Civitas.Id.Sweden.AspNetCore.OpenApi;
 /// </summary>
 internal sealed class SwedishIdSchemaTransformer : IOpenApiSchemaTransformer
 {
-    private const string PersonalIdPattern = @"^\d{6,8}[-+]?\d{4}$";
-    private const string CoordinationIdPattern = @"^\d{6,8}[-+]?\d{4}$";
-    // 10 digits, or 12: a sole trader's is written as the bearer's 12-digit number (OrganisationId.ToRoundTripString),
-    // and input may carry the "16" prefix. An optional separator, as the parser accepts.
-    private const string OrganisationIdPattern = @"^(\d{2})?\d{6}[-+]?\d{4}$";
-    private const string SwedishOfficialIdPattern = @"^\d{6,12}[-+]?\d{4}?$";
+    // The structure the parser accepts, the same for every type (SwedishIdParsing.TryMatchSpan). Dates, check digits and
+    // which centuries a type allows or requires are left to the parser. So is surrounding whitespace, which the parser
+    // trims but a client should not send. [0-9], because \d also matches other scripts' digits in some regex engines,
+    // and \-, because JavaScript's v flag, which the HTML pattern attribute uses, refuses a bare hyphen there.
+    private const string Pattern = @"^(SE)?([0-9]{2})?[0-9]{6}[\-+]?[0-9]{4}$";
 
     // Person numbers from Skatteverket's published test sets.
     private const string PersonalIdExample = "189001019802";
@@ -27,6 +26,22 @@ internal sealed class SwedishIdSchemaTransformer : IOpenApiSchemaTransformer
 
     // An aktiebolag's number, as in the organisationsnummer/meta test data.
     private const string OrganisationIdExample = "5560160680";
+
+    private static readonly Dictionary<Type, IdDescription> Descriptions = new()
+    {
+        [typeof(PersonalId)] = new IdDescription(
+            "personnummer", PersonalIdExample, "Swedish personal ID (personnummer)."),
+        [typeof(CoordinationId)] = new IdDescription(
+            "samordningsnummer", CoordinationIdExample, "Swedish coordination number (samordningsnummer)."),
+        [typeof(PhysicalPersonId)] = new IdDescription(
+            "swedish-person-id", PersonalIdExample,
+            "Swedish person number, either a personnummer or a samordningsnummer."),
+        [typeof(OrganisationId)] = new IdDescription(
+            "organisationsnummer", OrganisationIdExample, "Swedish organisation number (organisationsnummer)."),
+        [typeof(SwedishOfficialId)] = new IdDescription(
+            "swedish-official-id", PersonalIdExample,
+            "Swedish official ID — any of personnummer, samordningsnummer, or organisationsnummer.")
+    };
 
     /// <summary>
     /// Inspects the JSON type bound to the schema and, if it matches one of
@@ -53,44 +68,14 @@ internal sealed class SwedishIdSchemaTransformer : IOpenApiSchemaTransformer
     /// </summary>
     internal static void ApplyMetadata(OpenApiSchema schema, Type type)
     {
-        if (type == typeof(PersonalId))
-        {
-            Apply(schema, "personnummer", PersonalIdPattern,
-                PersonalIdExample, "Swedish personal ID (personnummer).");
-        }
-        else if (type == typeof(CoordinationId))
-        {
-            Apply(schema, "samordningsnummer", CoordinationIdPattern,
-                CoordinationIdExample, "Swedish coordination number (samordningsnummer).");
-        }
-        else if (type == typeof(PhysicalPersonId))
-        {
-            Apply(schema, "swedish-person-id", PersonalIdPattern,
-                PersonalIdExample, "Swedish person number, either a personnummer or a samordningsnummer.");
-        }
-        else if (type == typeof(OrganisationId))
-        {
-            Apply(schema, "organisationsnummer", OrganisationIdPattern,
-                OrganisationIdExample, "Swedish organisation number (organisationsnummer).");
-        }
-        else if (type == typeof(SwedishOfficialId))
-        {
-            Apply(schema, "swedish-official-id", SwedishOfficialIdPattern,
-                PersonalIdExample, "Swedish official ID — any of personnummer, samordningsnummer, or organisationsnummer.");
-        }
+        if (!Descriptions.TryGetValue(type, out var id)) return;
+
+        schema.Type = JsonSchemaType.String;
+        schema.Format = id.Format;
+        schema.Pattern = Pattern;
+        schema.Example = JsonValue.Create(id.Example);
+        schema.Description = id.Description;
     }
 
-    private static void Apply(
-        OpenApiSchema schema,
-        string format,
-        string pattern,
-        string example,
-        string description)
-    {
-        schema.Type = JsonSchemaType.String;
-        schema.Format = format;
-        schema.Pattern = pattern;
-        schema.Example = JsonValue.Create(example);
-        schema.Description = description;
-    }
+    private sealed record IdDescription(string Format, string Example, string Description);
 }

@@ -7,7 +7,6 @@ namespace Civitas.Id.Sweden.Tests.Helpers;
 internal sealed record LegalPersonNumber
 {
     private const int Length = 10;
-    private const int SerialLength = 4;
 
     public LegalPersonNumber(string digits)
     {
@@ -20,9 +19,12 @@ internal sealed record LegalPersonNumber
     public string Digits { get; }
 
     /// <summary>NNNNNN-NNNN.</summary>
-    public string WithHyphen => Digits[..^SerialLength] + '-' + Digits[^SerialLength..];
+    public string WithHyphen => OfficialNumber.Separated(Digits, "-");
 
-    /// <summary>The legacy form with the prefix 16.</summary>
+    /// <summary>NNNNNN+NNNN, which the parser reads although the plus says nothing about a legal person.</summary>
+    public string WithPlus => OfficialNumber.Separated(Digits, "+");
+
+    /// <summary>16NNNNNNNNNN, with the prefix that file formats put in front of the number.</summary>
     public string WithSixteenPrefix => "16" + Digits;
 
     /// <summary>The number after a person's century, which no legal person has.</summary>

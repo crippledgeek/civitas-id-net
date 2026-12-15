@@ -27,16 +27,16 @@ internal abstract record OfficialNumber
     public string Short => Long[CenturyLength..];
 
     /// <summary>YYYYMMDD-NNNN.</summary>
-    public string LongWithHyphen => Separated(Long, '-');
+    public string LongWithHyphen => Separated(Long, "-");
 
     /// <summary>YYYYMMDD+NNNN.</summary>
-    public string LongWithPlus => Separated(Long, '+');
+    public string LongWithPlus => Separated(Long, "+");
 
     /// <summary>YYMMDD-NNNN.</summary>
-    public string ShortWithHyphen => Separated(Short, '-');
+    public string ShortWithHyphen => Separated(Short, "-");
 
     /// <summary>YYMMDD+NNNN.</summary>
-    public string ShortWithPlus => Separated(Short, '+');
+    public string ShortWithPlus => Separated(Short, "+");
 
     /// <summary>The nine digits the check digit is computed over.</summary>
     public string Body => Short[..^1];
@@ -80,7 +80,8 @@ internal abstract record OfficialNumber
     /// <summary>The calendar day that the number's day part encodes.</summary>
     private protected abstract int CalendarDay(int encodedDay);
 
-    private static string Separated(string digits, char separator)
+    /// <summary>The digits with <paramref name="separator" /> before the last four.</summary>
+    internal static string Separated(string digits, string separator)
     {
         return digits[..^SerialLength] + separator + digits[^SerialLength..];
     }
