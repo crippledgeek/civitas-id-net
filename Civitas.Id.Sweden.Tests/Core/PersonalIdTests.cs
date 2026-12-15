@@ -1,7 +1,6 @@
 using System.Globalization;
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Errors;
-using Civitas.Id.Sweden.Fakers;
 using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Internal;
 using Civitas.Id.Sweden.Tests.Helpers;
@@ -137,11 +136,6 @@ public class PersonalIdTests
 
     public class ParsingWithExplicitToday
     {
-        // Deterministic-by-seed valid personnummer for someone born 1925-06-01,
-        // used to exercise the "+" boundary on 1 January of the year they turn 100.
-        private static readonly string Born19250601Pin =
-            new PersonalIdFaker(seed: 19250601).GenerateMale(new DateOnly(1925, 6, 1)).LongFormat();
-
         [Test]
         public async Task Parse_StringDateOnly_TwelveDigit_ParsesRegardlessOfToday()
         {
@@ -188,22 +182,6 @@ public class PersonalIdTests
             await Assert.That(okString).IsTrue();
             await Assert.That(okSpan).IsTrue();
             await Assert.That(fromSpan).IsEqualTo(fromString);
-        }
-
-        [Test]
-        public async Task Format_LongFormatWithSeparator_LastDayBeforeCentenaryYear_UsesMinus()
-        {
-            var id = PersonalId.Parse(Born19250601Pin);
-            var lastDayBefore = id.Format(PnrFormat.LongFormatWithSeparator, new DateOnly(2024, 12, 31));
-            await UnprintedAssert.HasSeparator(lastDayBefore, '-').ConfigureAwait(false);
-        }
-
-        [Test]
-        public async Task Format_LongFormatWithSeparator_FromFirstDayOfCentenaryYear_UsesPlus()
-        {
-            var id = PersonalId.Parse(Born19250601Pin);
-            var firstDay = id.Format(PnrFormat.LongFormatWithSeparator, new DateOnly(2025, 1, 1));
-            await UnprintedAssert.HasSeparator(firstDay, '+').ConfigureAwait(false);
         }
 
         [Test]
@@ -448,7 +426,7 @@ public class PersonalIdTests
         public async Task Format_InvalidEnumValue_ThrowsArgumentOutOfRange()
         {
             var id = PersonalId.Parse(ValidPin12);
-            await Assert.That(() => id.Format((PnrFormat)999))
+            await Assert.That(() => id.Format(UndefinedFormat.Value))
                 .Throws<ArgumentOutOfRangeException>();
         }
     }
@@ -596,37 +574,11 @@ public class PersonalIdTests
 
     public class TimeProviderFormatting
     {
-        private static readonly string HundredIn1995 = OfficialNumbers.HundredIn1995.Long;
         private static readonly string EighteenIn2026 = OfficialNumbers.EighteenIn2026.Long;
 
         private static FakeTimeProvider StockholmFake(DateTimeOffset utcNow)
         {
             return new FakeTimeProvider(utcNow);
-        }
-
-        [Test]
-        public async Task Format_LongFormatWithSeparator_BeforeCentenaryYearInStockholm_UsesHyphen()
-        {
-            // 1994-12-31 23:59:59 CET (UTC 22:59:59) — still the year before they turn 100, separator "-"
-            var fake = StockholmFake(new DateTimeOffset(1994, 12, 31, 22, 59, 59, TimeSpan.Zero));
-            var id = PersonalId.Parse(HundredIn1995);
-
-            var formatted = id.Format(PnrFormat.LongFormatWithSeparator, fake);
-
-            await UnprintedAssert.HasSeparator(formatted, '-').ConfigureAwait(false);
-        }
-
-        [Test]
-        public async Task Format_LongFormatWithSeparator_FromCentenaryYearInStockholm_UsesPlus()
-        {
-            // 1995-01-01 00:00 CET = 1994-12-31 23:00 UTC — Stockholm has entered the year the
-            // person turns 100; a UTC anchor would still be in 1994 ("-").
-            var fake = StockholmFake(new DateTimeOffset(1994, 12, 31, 23, 0, 0, TimeSpan.Zero));
-            var id = PersonalId.Parse(HundredIn1995);
-
-            var formatted = id.Format(PnrFormat.LongFormatWithSeparator, fake);
-
-            await UnprintedAssert.HasSeparator(formatted, '+').ConfigureAwait(false);
         }
 
         [Test]

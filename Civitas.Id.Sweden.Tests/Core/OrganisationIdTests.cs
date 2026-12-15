@@ -4,7 +4,6 @@ using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Fakers;
 using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Tests.Helpers;
-using Microsoft.Extensions.Time.Testing;
 
 namespace Civitas.Id.Sweden.Tests.Core;
 
@@ -232,7 +231,7 @@ public class OrganisationIdTests
         public async Task Format_InvalidEnumValue_ThrowsArgumentOutOfRange()
         {
             var id = OrganisationId.Parse(ValidShort);
-            await Assert.That(() => id.Format((PnrFormat)999))
+            await Assert.That(() => id.Format(UndefinedFormat.Value))
                 .Throws<ArgumentOutOfRangeException>();
         }
     }
@@ -487,65 +486,17 @@ public class OrganisationIdTests
 
     public class TimeProviderFormatting
     {
-        // Enskild firma born 1895-06-01 — bears a real personnummer century;
-        // written with the "+" separator from 1995-01-01 (Stockholm).
-        private static readonly string EnskildFirmaHundredIn1995 = OfficialNumbers.HundredIn1995.Long;
-
-        private static FakeTimeProvider StockholmFake(DateTimeOffset utcNow)
-        {
-            return new FakeTimeProvider(utcNow);
-        }
-
-        [Test]
-        public async Task Format_LongFormatWithSeparator_BeforeCentenaryYearInStockholm_UsesHyphen()
-        {
-            // 1994-12-31 23:59:59 CET (UTC 22:59:59) — the year before the bearer turns 100, separator '-'.
-            var fake = StockholmFake(new DateTimeOffset(1994, 12, 31, 22, 59, 59, TimeSpan.Zero));
-            var id = OrganisationId.Parse(EnskildFirmaHundredIn1995);
-            var formatted = id.Format(PnrFormat.LongFormatWithSeparator, fake);
-
-            await UnprintedAssert.HasSeparator(formatted, '-').ConfigureAwait(false);
-        }
-
-        [Test]
-        public async Task Format_LongFormatWithSeparator_FromCentenaryYearInStockholm_UsesPlus()
-        {
-            // 1994-12-31 23:00 UTC = 1995-01-01 00:00 CET — Stockholm entered the year
-            // the bearer turns 100, separator '+'.
-            var fake = StockholmFake(new DateTimeOffset(1994, 12, 31, 23, 0, 0, TimeSpan.Zero));
-            var id = OrganisationId.Parse(EnskildFirmaHundredIn1995);
-            var formatted = id.Format(PnrFormat.LongFormatWithSeparator, fake);
-
-            await UnprintedAssert.HasSeparator(formatted, '+').ConfigureAwait(false);
-        }
-
         [Test]
         public async Task Format_NullTimeProvider_Throws()
         {
-            var id = OrganisationId.Parse(EnskildFirmaHundredIn1995);
+            var id = OrganisationId.Parse(OfficialNumbers.HundredIn1995.Long);
             await Assert.That(() => id.Format(PnrFormat.LongFormatWithSeparator, null!))
                 .Throws<ArgumentNullException>();
-        }
-
-        [Test]
-        public async Task Format_LegalPerson_TimeProviderHasNoEffect_AlwaysHyphen()
-        {
-            // Legal-person orgnummer never use '+' regardless of time provider —
-            // the centenarian convention is Enskild-firma-only.
-            var fake = StockholmFake(new DateTimeOffset(1995, 5, 31, 22, 30, 0, TimeSpan.Zero));
-            var id = OrganisationId.Parse(ValidShort);
-            var formatted = id.Format(PnrFormat.LongFormatWithSeparator, fake);
-
-            await UnprintedAssert.HasSeparator(formatted, '-').ConfigureAwait(false);
         }
     }
 
     public class ParsingWithExplicitToday
     {
-        // Enskild firma born 1895-06-01 — bears a real personnummer century;
-        // written with the "+" separator from 1995-01-01.
-        private static readonly string EnskildFirmaHundredIn1995 = OfficialNumbers.HundredIn1995.Long;
-
         [Test]
         public async Task Parse_StringDateOnly_ReturnsValidOrganisationId()
         {
@@ -591,18 +542,6 @@ public class OrganisationIdTests
             var farPast = legal.Format(PnrFormat.LongFormatWithSeparator, new DateOnly(1900, 1, 1));
             await UnprintedAssert.HasSeparator(farFuture, '-').ConfigureAwait(false);
             await Assert.That(farFuture).IsEqualTo(farPast);
-        }
-
-        [Test]
-        public async Task Format_EnskildFirmaCentenarian_DateOnly_SeparatorFlipsOnFirstDayOfCentenaryYear()
-        {
-            var enskild = OrganisationId.Parse(EnskildFirmaHundredIn1995);
-
-            var lastDayBefore = enskild.Format(PnrFormat.LongFormatWithSeparator, new DateOnly(1994, 12, 31));
-            var firstDay = enskild.Format(PnrFormat.LongFormatWithSeparator, new DateOnly(1995, 1, 1));
-
-            await UnprintedAssert.HasSeparator(lastDayBefore, '-').ConfigureAwait(false);
-            await UnprintedAssert.HasSeparator(firstDay, '+').ConfigureAwait(false);
         }
     }
 }

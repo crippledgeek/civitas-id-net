@@ -10,9 +10,6 @@ namespace Civitas.Id.Sweden.Tests.Helpers;
 /// </summary>
 internal static class JsonFormats
 {
-    /// <summary>A value no <see cref="PnrFormat" /> member has.</summary>
-    private const PnrFormat Undefined = (PnrFormat)99;
-
     /// <summary>The four formats JSON accepts.</summary>
     public static IEnumerable<PnrFormat> AcceptedFormats() =>
     [
@@ -27,7 +24,7 @@ internal static class JsonFormats
     [
         PnrFormat.ShortFormat,
         PnrFormat.ShortFormatWithStandardSeparator,
-        Undefined
+        UndefinedFormat.Value
     ];
 
     /// <summary>The reason JSON gives for rejecting <paramref name="format" />, which must be rejected.</summary>

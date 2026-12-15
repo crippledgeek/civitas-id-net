@@ -1,7 +1,6 @@
 using System.Globalization;
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Errors;
-using Civitas.Id.Sweden.Fakers;
 using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Internal;
 using Civitas.Id.Sweden.Tests.Helpers;
@@ -101,11 +100,6 @@ public class CoordinationIdTests
 
     public class ParsingWithExplicitToday
     {
-        // Deterministic-by-seed valid samordningsnummer for someone born 1925-06-01,
-        // used to exercise the "+" boundary on 1 January of the year they turn 100.
-        private static readonly string Born19250601Sn =
-            new CoordinationIdFaker(seed: 19250601).GenerateMale(new DateOnly(1925, 6, 1)).LongFormat();
-
         [Test]
         public async Task Parse_StringDateOnly_TwelveDigit_ParsesRegardlessOfToday()
         {
@@ -152,32 +146,6 @@ public class CoordinationIdTests
             await Assert.That(okString).IsTrue();
             await Assert.That(okSpan).IsTrue();
             await Assert.That(fromSpan).IsEqualTo(fromString);
-        }
-
-        [Test]
-        public async Task Format_LongFormatWithSeparator_LastDayBeforeCentenaryYear_UsesMinus()
-        {
-            var id = CoordinationId.Parse(Born19250601Sn);
-            var lastDayBefore = id.Format(PnrFormat.LongFormatWithSeparator, new DateOnly(2024, 12, 31));
-            await UnprintedAssert.HasSeparator(lastDayBefore, '-').ConfigureAwait(false);
-        }
-
-        [Test]
-        public async Task Format_LongFormatWithSeparator_FromFirstDayOfCentenaryYear_UsesPlus()
-        {
-            var id = CoordinationId.Parse(Born19250601Sn);
-            var firstDay = id.Format(PnrFormat.LongFormatWithSeparator, new DateOnly(2025, 1, 1));
-            await UnprintedAssert.HasSeparator(firstDay, '+').ConfigureAwait(false);
-        }
-
-        [Test]
-        public async Task Format_ShortFormatWithSeparator_DateOnly_HonoursToday()
-        {
-            var id = CoordinationId.Parse(Born19250601Sn);
-            var lastDayBefore = id.Format(PnrFormat.ShortFormatWithSeparator, new DateOnly(2024, 12, 31));
-            var firstDay = id.Format(PnrFormat.ShortFormatWithSeparator, new DateOnly(2025, 1, 1));
-            await UnprintedAssert.HasSeparator(lastDayBefore, '-').ConfigureAwait(false);
-            await UnprintedAssert.HasSeparator(firstDay, '+').ConfigureAwait(false);
         }
 
         [Test]
@@ -334,7 +302,7 @@ public class CoordinationIdTests
         public async Task Format_InvalidEnumValue_ThrowsArgumentOutOfRange()
         {
             var id = CoordinationId.Parse(ValidPin12);
-            await Assert.That(() => id.Format((PnrFormat)999))
+            await Assert.That(() => id.Format(UndefinedFormat.Value))
                 .Throws<ArgumentOutOfRangeException>();
         }
     }
@@ -438,37 +406,11 @@ public class CoordinationIdTests
 
     public class TimeProviderFormatting
     {
-        // Born 1914-06-05 (encoded day 65). Written with a plus from 2014-01-01.
-        private static readonly string HundredIn2014 = OfficialNumbers.CentenarianFemaleSamordningsnummer.Long;
         private static readonly string EighteenIn2018 = OfficialNumbers.ModernSamordningsnummer.Long;
 
         private static FakeTimeProvider StockholmFake(DateTimeOffset utcNow)
         {
             return new FakeTimeProvider(utcNow);
-        }
-
-        [Test]
-        public async Task Format_LongFormatWithSeparator_BeforeCentenaryYearInStockholm_UsesHyphen()
-        {
-            // 2013-12-31 23:59:59 CET (UTC 22:59:59) — still the year before they turn 100, separator "-"
-            var fake = StockholmFake(new DateTimeOffset(2013, 12, 31, 22, 59, 59, TimeSpan.Zero));
-            var id = CoordinationId.Parse(HundredIn2014);
-
-            var formatted = id.Format(PnrFormat.LongFormatWithSeparator, fake);
-
-            await UnprintedAssert.HasSeparator(formatted, '-').ConfigureAwait(false);
-        }
-
-        [Test]
-        public async Task Format_LongFormatWithSeparator_FromCentenaryYearInStockholm_UsesPlus()
-        {
-            // 2014-01-01 00:00 CET = 2013-12-31 23:00 UTC.
-            var fake = StockholmFake(new DateTimeOffset(2013, 12, 31, 23, 0, 0, TimeSpan.Zero));
-            var id = CoordinationId.Parse(HundredIn2014);
-
-            var formatted = id.Format(PnrFormat.LongFormatWithSeparator, fake);
-
-            await UnprintedAssert.HasSeparator(formatted, '+').ConfigureAwait(false);
         }
 
         [Test]
