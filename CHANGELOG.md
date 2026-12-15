@@ -174,6 +174,11 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
 - **Civitas.Id.Sweden.AspNetCore**: the OpenAPI pattern for `OrganisationId` allowed 10 digits only, so it
   rejected the 12-digit number the JSON converter writes for a sole trader, and input with a separator or the
   "16" prefix, which the parser accepts. It now allows 10 or 12 digits with an optional separator. (#95)
+- **Civitas.Id.Sweden.AspNetCore**: the OpenAPI patterns of all ID types now describe the structure the parser accepts.
+  They rejected the `SE` prefix. Those for `PersonalId` and `CoordinationId` allowed 11 digits, and that
+  for `SwedishOfficialId` any number of digits from 10 to 16. They also used `\d`, which matches digits of other
+  scripts in some languages. Surrounding whitespace, which the parser trims, is left out on purpose. Regenerate
+  clients that validate against the pattern. (#99)
 - **Civitas.Id.Sweden**: the inferred separator of `PnrFormat.LongFormatWithSeparator` and
   `PnrFormat.ShortFormatWithSeparator` (`"LI"`, `"SI"`) is now `+` from 1 January of the year the person turns 100,
   for personnummer, samordningsnummer and a sole trader's organisation number: as folkbokföringslag (1991:481) 18 §

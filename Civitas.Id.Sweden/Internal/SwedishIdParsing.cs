@@ -61,7 +61,7 @@ internal static class SwedishIdParsing
 
     /// <summary>
     ///     Defensive upper bound on input length. No valid Swedish ID number representation
-    ///     approaches this length (longest forms are 13 chars). A cheap length check rejects
+    ///     approaches this length (the longest has 15 characters). A cheap length check rejects
     ///     pathological inputs (e.g. 1MB of digits) before any per-character work runs.
     ///     Declared here rather than on <c>SwedishOfficialId</c> to keep it co-located with its sole consumer.
     /// </summary>
@@ -86,7 +86,7 @@ internal static class SwedishIdParsing
         var trimmed = input.Trim();
         if (trimmed.Length is 0 or > MaxInputLength) return false;
 
-        // ─── Optional literal "SE" prefix (case-sensitive — matches the regex literal) ───
+        // ─── Optional literal "SE" prefix (case-sensitive) ───
         var bodyStart = StartsWithSePrefix(trimmed) ? 2 : 0;
         var bodyLen = trimmed.Length - bodyStart;
 

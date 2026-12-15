@@ -22,6 +22,9 @@ internal sealed record LegalPersonNumber
     /// <summary>NNNNNN-NNNN.</summary>
     public string WithHyphen => Digits[..^SerialLength] + '-' + Digits[^SerialLength..];
 
+    /// <summary>NNNNNN+NNNN, which the parser reads although the plus says nothing about a legal person.</summary>
+    public string WithPlus => Digits[..^SerialLength] + '+' + Digits[^SerialLength..];
+
     /// <summary>The legacy form with the prefix 16.</summary>
     public string WithSixteenPrefix => "16" + Digits;
 
