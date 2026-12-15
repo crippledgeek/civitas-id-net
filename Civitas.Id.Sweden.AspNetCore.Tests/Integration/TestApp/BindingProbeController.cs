@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Civitas.Id.Sweden.AspNetCore.Tests.Integration.TestApp;
 
-/// <summary>MVC actions that bind an ID from outside the body, one per type and source.</summary>
+/// <summary>MVC actions that bind an ID from a route, query, form or header value.</summary>
 [ApiController]
 [Route(Route)]
 public sealed class BindingProbeController : ControllerBase
