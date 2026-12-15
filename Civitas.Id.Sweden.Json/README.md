@@ -29,8 +29,15 @@ var json = JsonSerializer.Serialize(id, options);            // the number as a 
 var back = JsonSerializer.Deserialize<PersonalId>(json, options);
 ```
 
-This covers `PersonalId`, `CoordinationId`, `OrganisationId` and `SwedishOfficialId`. The same options work for an
-`HttpClient` that talks to a server using this library.
+This covers `PersonalId`, `CoordinationId`, `OrganisationId` and `SwedishOfficialId`.
+
+- **Do not serialize a property declared as `PhysicalPersonId`.** It has no converter and is written as an object with
+  the birth date and sex, without the number. Declare it as `PersonalId`, `CoordinationId` or `SwedishOfficialId`.
+- A sole trader's `OrganisationId` written through a `SwedishOfficialId` property reads back as the bearer's
+  `PersonalId` or `CoordinationId`.
+
+For an `HttpClient` that talks to a web API, start from `new JsonSerializerOptions(JsonSerializerDefaults.Web)`
+instead. With the plain options above, a property sent as `id` does not match `Id` and stays `null`, with no error.
 
 ### ASP.NET Core
 
@@ -43,15 +50,26 @@ validates the format when the host starts.
 
 ### Source generation and NativeAOT
 
-Add the converters as above, then chain your own `JsonSerializerContext` for your types. For an ID that is serialized
-on its own and not inside one of your types, also chain the library's context:
+A source-generated context has no converters of its own. Without them, yours or the library's writes an ID as an object
+with the birth date and sex, or the organisation form, and **without the number**. There is no error. So do not use
+`MyContext.Default.Customer` as it is. Either chain the context onto options that have the converters:
 
 ```csharp
-options.TypeInfoResolverChain.Add(CivitasIdSwedenJsonContext.Default);   // using Civitas.Id.Sweden.Json;
+options.TypeInfoResolverChain.Add(MyContext.Default);
+var json = JsonSerializer.Serialize(customer, options);
 ```
 
-Never use that context without the converters. It then writes an ID as an object with the birth date and sex, or the
-organisation form, and without the number.
+or put the converters on your context, which then writes `LongFormat`:
+
+```csharp
+[JsonSourceGenerationOptions(Converters = [typeof(PersonalIdJsonConverter), typeof(CoordinationIdJsonConverter),
+    typeof(OrganisationIdJsonConverter), typeof(SwedishOfficialIdJsonConverter)])]
+[JsonSerializable(typeof(Customer))]
+internal sealed partial class MyContext : JsonSerializerContext;
+```
+
+For an ID that is serialized on its own and not inside one of your types, also chain the library's
+`CivitasIdSwedenJsonContext.Default` (`using Civitas.Id.Sweden.Json;`) onto the options with the converters.
 
 ## Formats
 
@@ -65,11 +83,18 @@ person and as the bearer's 12-digit number for a sole trader (Enskild firma).
 | `LongFormatWithStandardSeparator` | 13 | Always `-` |
 | `ShortFormatWithSeparator` | 11 | `+` or `-` marks the century, which is right only in the calendar year it was written. Writing a birth year outside the 200 up to that year throws `JsonException` |
 
-`ShortFormat` and `ShortFormatWithStandardSeparator` are rejected: a person aged 100 or more would read back as
-someone born a century later. Prefer a long format unless the receiver needs the short one.
+`ShortFormat` and `ShortFormatWithStandardSeparator` cannot be chosen for writing: a person aged 100 or more would read
+back as someone born a century later. Prefer a long format unless the receiver needs the short one.
 
-`System.Text.Json` escapes `+` as `\u002B` by default. JSON parsers read it back as `+`; a receiver that compares the
-raw text does not.
+The format does not limit what is read. Every form the library parses is accepted, which has two consequences:
+
+- A 10-digit value is read with a century inferred from the clock, so a person aged 100 or more sent without a `+`
+  becomes someone born a century later. Ask senders for 12 digits.
+- With `ShortFormatWithSeparator`, a stored person born outside the 200 years makes every response that contains them
+  fail, lists included. Reject such birth years on input, or use a long format.
+
+A plain `JsonSerializerOptions` escapes `+` as `\u002B`. JSON parsers read it back as `+`; a receiver that compares the
+raw text does not. ASP.NET Core writes `+` as it is, unless you set another `Encoder`.
 
 ## Documentation
 

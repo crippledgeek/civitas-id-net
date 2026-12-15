@@ -179,15 +179,19 @@ The XML-comment source generator for OpenAPI emits interceptors in this namespac
 
 ### Client-side `JsonSerializerOptions`
 
-When using `HttpClient.PostAsJsonAsync` (or any client-side STJ serialization) to send DTOs with typed `PersonalId` properties to a Civitas-using server, the **client** must add the converters to its own options:
+When using `HttpClient.PostAsJsonAsync` (or any client-side STJ serialization) to send DTOs with typed `PersonalId` properties to a Civitas-using server, the **client** must add the converters to its own options. Install `Civitas.Id.Sweden.Json` in the client project:
 
 ```csharp
+using System.Text.Json;
+using Civitas.Id.Sweden.Format;
+using Civitas.Id.Sweden.Json.Converters;
+
 var clientOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
 CivitasIdSwedenJsonConverters.Add(clientOptions.Converters, PnrFormat.LongFormat);
 // ... use clientOptions in PostAsJsonAsync
 ```
 
-Otherwise the client writes a `PersonalId` as an object without the number, and the server rejects the payload. Chaining `CivitasIdSwedenJsonContext.Default` without the converters gives the same wrong result.
+Otherwise the client sends a `PersonalId` as an object with the birth date and sex, without the number, and the server rejects the payload. A source-generated context without the converters, yours or `CivitasIdSwedenJsonContext.Default`, gives the same wrong result.
 
 ### `[ValidPersonalId]` on C# records — attribute placement
 

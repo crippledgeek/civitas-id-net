@@ -12,7 +12,8 @@ namespace Civitas.Id.Sweden.Json;
 /// Use it only on <see cref="System.Text.Json.JsonSerializerOptions"/> that also have the converters, added with
 /// <see cref="Converters.CivitasIdSwedenJsonConverters.Add"/>; chain it with
 /// <c>options.TypeInfoResolverChain.Add(CivitasIdSwedenJsonContext.Default)</c>. Without them, an ID is written as
-/// an object that does not contain the number.
+/// an object with the birth date and sex, or the organisation form, and without the number. The same applies to a
+/// context of your own.
 /// </remarks>
 [JsonSerializable(typeof(PersonalId))]
 [JsonSerializable(typeof(CoordinationId))]

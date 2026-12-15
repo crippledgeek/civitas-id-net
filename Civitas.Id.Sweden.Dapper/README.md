@@ -165,8 +165,23 @@ A stored value that is not a valid ID makes the query throw. Which exception you
   library's `InvalidIdNumberException` as its inner exception. A type handler cannot prevent that.
 - **The ID type itself**, as in `Query<PersonalId>(...)`: the `InvalidIdNumberException`, without the value.
 
-Do not log the `DataException`'s message or its `ToString()` when the row holds ID numbers. Log the inner
-exception's `Reason` instead.
+Dapper does the same for every failure on a column, so the message can also contain a **valid** number: when
+`Register()` was not called before the first query, or when the column is not text. The inner exception is then of
+another type.
+
+Never log that `DataException`, its message or its `ToString()`. If you do not catch it, the host's logs, the developer
+exception page and crash reporters get it. Catch it at the query and throw one without the value:
+
+```csharp
+catch (DataException ex)   // using System.Data;
+{
+    var reason = (ex.InnerException as InvalidIdNumberException)?.Reason;   // using Civitas.Id.Sweden.Errors;
+    logger.LogError("Could not read Customer: {Reason}", reason);
+    throw new InvalidOperationException("Could not read Customer.");        // without ex: its message has the value
+}
+```
+
+The advice in the EF Core package's README to log `ex.Message` does not apply here.
 
 For data that may be invalid, map the column to a `string` and call `TryParse`:
 
