@@ -96,10 +96,10 @@ public class PersonalIdTypeConverterTests
             // when the parser is refined to distinguish checksum failures
             // (out of scope for v1.0), the assertion should tighten to
             // InvalidIdNumberReason.InvalidChecksum. Until then, assert
-            // that the exception's redacted input preserves the original
-            // prefix/suffix — a regression guard against the converter
-            // swallowing the value before constructing the exception.
-            await Assert.That(ex!.RedactedInput).IsEqualTo($"18******{input[^4..]}");
+            // that the exception's redacted input keeps the original length —
+            // a regression guard against the converter swallowing the value
+            // before constructing the exception.
+            await Assert.That(ex!.RedactedInput).IsEqualTo(new string('*', input.Length));
         }
 
         [Test]

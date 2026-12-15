@@ -32,9 +32,6 @@ internal sealed class IntegrationTestFixture : IAsyncDisposable
         builder.Services.AddCivitasIdSwedenAspNetCore(static o =>
         {
             o.JsonFormat = PnrFormat.LongFormat;
-            o.RedactInput = static s => s.Length >= 4
-                ? new string('*', s.Length - 4) + s[^4..]
-                : "****";
         });
 
         // MVC controllers — exercises [ApiController] auto-400 path used by

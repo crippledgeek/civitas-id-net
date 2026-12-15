@@ -30,7 +30,7 @@ public class InvalidIdNumberExceptionTests
         {
             var ex = new InvalidIdNumberException(WrongChecksum, InvalidIdNumberReason.InvalidChecksum);
             await Assert.That(ex.Message).Contains("checksum");
-            await Assert.That(ex.RedactedInput).IsEqualTo($"20******{WrongChecksum[^4..]}");
+            await Assert.That(ex.RedactedInput).IsEqualTo(new string('*', WrongChecksum.Length));
             await Assert.That(ex.Reason).IsEqualTo(InvalidIdNumberReason.InvalidChecksum);
         }
 
@@ -49,7 +49,7 @@ public class InvalidIdNumberExceptionTests
             var ex = new InvalidIdNumberException(
                 WrongChecksum, InvalidIdNumberReason.InvalidChecksum, inner);
             await Assert.That(ex.Message).Contains("checksum");
-            await Assert.That(ex.RedactedInput).IsEqualTo($"20******{WrongChecksum[^4..]}");
+            await Assert.That(ex.RedactedInput).IsEqualTo(new string('*', WrongChecksum.Length));
             await Assert.That(ex.Reason).IsEqualTo(InvalidIdNumberReason.InvalidChecksum);
             await Assert.That(ex.InnerException).IsEqualTo(inner);
         }
@@ -66,11 +66,11 @@ public class InvalidIdNumberExceptionTests
         }
 
         [Test]
-        public async Task RedactedInput_PreservesPrefixAndSuffix_MasksMiddle()
+        public async Task RedactedInput_WholeNumber_MasksEveryCharacter()
         {
             var ex = new InvalidIdNumberException(WrongChecksum, InvalidIdNumberReason.InvalidChecksum);
 
-            await Assert.That(ex.RedactedInput).IsEqualTo($"20******{WrongChecksum[^4..]}");
+            await Assert.That(ex.RedactedInput).IsEqualTo(new string('*', WrongChecksum.Length));
         }
 
         [Test]
@@ -88,7 +88,7 @@ public class InvalidIdNumberExceptionTests
         }
 
         [Test]
-        public async Task RedactedInput_VeryShortInput_AllAsterisks()
+        public async Task RedactedInput_VeryShortInput_MasksEveryCharacter()
         {
             var ex = new InvalidIdNumberException("abc", InvalidIdNumberReason.InvalidLength);
             await Assert.That(ex.RedactedInput).IsEqualTo("***");

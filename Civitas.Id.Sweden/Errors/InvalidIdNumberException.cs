@@ -17,10 +17,8 @@ namespace Civitas.Id.Sweden.Errors;
 ///         <see cref="System.Exception.Message" /> verbatim.
 ///     </para>
 ///     <para>
-///         For diagnostic correlation, <see cref="RedactedInput" /> exposes a
-///         partially-redacted form of the input (first two characters + asterisks
-///         + last four characters). This is non-recoverable but sufficient to
-///         distinguish formats and to correlate failures across logs.
+///         For diagnostics, <see cref="RedactedInput" /> exposes the length of the
+///         input: one asterisk per character. It reveals no character of it.
 ///     </para>
 /// </remarks>
 [PublicAPI]
@@ -108,14 +106,12 @@ public sealed class InvalidIdNumberException : FormatException
     }
 
     /// <summary>
-    ///     Gets a partially-redacted representation of the offending input for
-    ///     diagnostic correlation. The raw value is never stored.
+    ///     Gets the offending input with every character masked. The raw value is
+    ///     never stored.
     /// </summary>
     /// <remarks>
-    ///     Format: first two characters + asterisks for the middle + last four
-    ///     characters, or a stable placeholder for null / empty / very-short
-    ///     inputs. The redaction is non-recoverable; correlations are based on
-    ///     length and prefix/suffix only.
+    ///     Format: one asterisk per character, <c>[empty]</c> for empty input, and
+    ///     <see langword="null" /> for null input. Only the length survives.
     /// </remarks>
     public string? RedactedInput { get; }
 
@@ -141,18 +137,11 @@ public sealed class InvalidIdNumberException : FormatException
 
     private static string? Redact(string? input)
     {
-        return input?.Length switch
+        return input switch
         {
             null => null,
-            0 => "[empty]",
-            <= 6 => new string('*', input.Length),
-            // Keep first 2 + last 4 chars visible, mask middle.
-            _ => string.Create(input.Length, input, static (span, s) =>
-            {
-                s.AsSpan(0, 2).CopyTo(span);
-                span[2..^4].Fill('*');
-                s.AsSpan(s.Length - 4).CopyTo(span[^4..]);
-            })
+            "" => "[empty]",
+            _ => new string('*', input.Length)
         };
     }
 }
