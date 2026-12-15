@@ -9,11 +9,10 @@ namespace Civitas.Id.Sweden.Json;
 /// serialization of Civitas.Id.Sweden ID types.
 /// </summary>
 /// <remarks>
-/// Consumers chain this context onto their own <see cref="System.Text.Json.JsonSerializerOptions"/>
-/// via <c>options.TypeInfoResolverChain.Add(CivitasIdSwedenJsonContext.Default)</c>
-/// to get AOT-safe serialization of <see cref="PersonalId"/>,
-/// <see cref="CoordinationId"/>, <see cref="OrganisationId"/>, and
-/// <see cref="SwedishOfficialId"/>.
+/// Use it only on <see cref="System.Text.Json.JsonSerializerOptions"/> that also have the converters, added with
+/// <see cref="Converters.CivitasIdSwedenJsonConverters.Add"/>; chain it with
+/// <c>options.TypeInfoResolverChain.Add(CivitasIdSwedenJsonContext.Default)</c>. Without them, an ID is written as
+/// an object that does not contain the number.
 /// </remarks>
 [JsonSerializable(typeof(PersonalId))]
 [JsonSerializable(typeof(CoordinationId))]
