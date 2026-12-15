@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using Civitas.Id.Sweden.AspNetCore.ExceptionHandlers;
 using Civitas.Id.Sweden.AspNetCore.Json;
 using Civitas.Id.Sweden.AspNetCore.ModelBinding;
@@ -28,15 +27,6 @@ namespace Civitas.Id.Sweden.AspNetCore.Extensions;
 [PublicAPI]
 public static class CivitasIdSwedenAspNetCoreServiceCollectionExtensions
 {
-    private const string ProblemDetailsTypeBaseUriMessage =
-        "ProblemDetailsTypeBaseUri must be an absolute https or http URI ending with '/' and must not contain user info.";
-
-    private static readonly Func<CivitasIdSwedenAspNetCoreOptions, bool> ProblemDetailsTypeBaseUriRule = static o =>
-        Uri.TryCreate(o.ProblemDetailsTypeBaseUri, UriKind.Absolute, out var uri)
-        && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
-        && string.IsNullOrEmpty(uri.UserInfo)
-        && o.ProblemDetailsTypeBaseUri.EndsWith('/');
-
     /// <summary>
     /// Adds Civitas.Id.Sweden ASP.NET Core integration with default options.
     /// </summary>
@@ -91,8 +81,7 @@ public static class CivitasIdSwedenAspNetCoreServiceCollectionExtensions
         RegisterInfrastructure(services);
 
         services.AddOptions<CivitasIdSwedenAspNetCoreOptions>()
-            .Configure(configure)
-            .WithRules();
+            .Configure(configure);
 
         return services;
     }
@@ -105,8 +94,6 @@ public static class CivitasIdSwedenAspNetCoreServiceCollectionExtensions
     /// <param name="section">The configuration section to bind from.</param>
     /// <returns>The same service collection for chaining.</returns>
     /// <remarks>
-    /// For AOT-safe publishing, the consumer csproj must set
-    /// <c>&lt;EnableConfigurationBindingGenerator&gt;true&lt;/EnableConfigurationBindingGenerator&gt;</c>.
     /// <para>
     /// Note: <see cref="CivitasIdSwedenAspNetCoreOptions.RedactInput"/> is a delegate
     /// and is therefore NOT bound from JSON config; it stays <see langword="null"/>
@@ -122,8 +109,6 @@ public static class CivitasIdSwedenAspNetCoreServiceCollectionExtensions
     /// to register the schema transformer that enriches the emitted document.
     /// </para>
     /// </remarks>
-    [RequiresUnreferencedCode("Binds CivitasIdSwedenAspNetCoreOptions from configuration. Enable the configuration binding source generator (<EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>) for AOT/trim-safe builds.")]
-    [RequiresDynamicCode("Binds CivitasIdSwedenAspNetCoreOptions from configuration. Enable the configuration binding source generator (<EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>) for AOT/trim-safe builds.")]
     public static IServiceCollection AddCivitasIdSwedenAspNetCore(
         this IServiceCollection services,
         IConfiguration section)
@@ -134,25 +119,9 @@ public static class CivitasIdSwedenAspNetCoreServiceCollectionExtensions
         RegisterInfrastructure(services);
 
         services.AddOptions<CivitasIdSwedenAspNetCoreOptions>()
-            .Bind(section)
-            .WithRules();
+            .Bind(section);
 
         return services;
-    }
-
-    /// <summary>
-    /// Applies the rules every registration validates: <see cref="CivitasIdSwedenAspNetCoreOptions.JsonFormat"/> is a
-    /// format JSON can write, and <see cref="CivitasIdSwedenAspNetCoreOptions.ProblemDetailsTypeBaseUri"/> is a base
-    /// URI the <c>type</c> fragments can be appended to. They run at startup.
-    /// </summary>
-    private static OptionsBuilder<CivitasIdSwedenAspNetCoreOptions> WithRules(
-        this OptionsBuilder<CivitasIdSwedenAspNetCoreOptions> builder)
-    {
-        builder.Services.AddSingleton<IValidateOptions<CivitasIdSwedenAspNetCoreOptions>>(
-            new JsonFormatRule(builder.Name));
-        return builder
-            .Validate(ProblemDetailsTypeBaseUriRule, ProblemDetailsTypeBaseUriMessage)
-            .ValidateOnStart();
     }
 
     private static void RegisterInfrastructure(IServiceCollection services)
@@ -176,7 +145,7 @@ public static class CivitasIdSwedenAspNetCoreServiceCollectionExtensions
 
         services.TryAddEnumerable(ServiceDescriptor.Singleton<
             IValidateOptions<CivitasIdSwedenAspNetCoreOptions>,
-            ValidateCivitasIdSwedenAspNetCoreOptions>());
+            AspNetCoreOptionsRules>());
 
         // NOTE: NO services.AddOpenApi(...) — opt-in via
         // OpenApiOptions.AddCivitasIdSwedenSchemas(). AddOpenApi() is not
@@ -185,16 +154,18 @@ public static class CivitasIdSwedenAspNetCoreServiceCollectionExtensions
         // (OpenTelemetry rationale: library authors register transformers,
         // never call AddOpenApi() / AddOpenTelemetry()).
 
-        services.AddCivitasIdSwedenJson(static _ => { });
-        services.AddOptions<CivitasIdSwedenJsonOptions>()
-            .Configure<IOptions<CivitasIdSwedenAspNetCoreOptions>>(static (jsonOpts, aspOpts) =>
-                jsonOpts.PersonnummerFormat = aspOpts.Value.JsonFormat);
+        // The Json options are validated at startup, and JsonFormatSetup reads this package's options to fill them, so
+        // this package's rules run then too. ValidateOnStart here as well would report each failure twice.
+        services.AddCivitasIdSwedenJson();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<
+            IConfigureOptions<CivitasIdSwedenJsonOptions>,
+            JsonFormatSetup>());
 
         services.TryAddEnumerable(ServiceDescriptor.Singleton<
             IConfigureOptions<JsonOptions>,
             CivitasIdHttpJsonOptionsSetup>());
 
-        // Gap A bridge — mirror onto Mvc.JsonOptions so SystemTextJsonInputFormatter
+        // Mirror onto Mvc.JsonOptions so SystemTextJsonInputFormatter
         // (MVC [FromBody]) sees the converters. Safe no-op when AddControllers()
         // is never called: Mvc.JsonOptions is never resolved → Configure never fires.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<

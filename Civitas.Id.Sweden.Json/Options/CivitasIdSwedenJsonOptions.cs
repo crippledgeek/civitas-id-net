@@ -12,7 +12,7 @@ public sealed class CivitasIdSwedenJsonOptions
     /// The format used when serializing personnummer / samordningsnummer.
     /// Defaults to <see cref="PnrFormat.LongFormat"/>. <c>Civitas.Id.Sweden.AspNetCore</c> applies it, and sets it from
     /// its own <c>JsonFormat</c> option; this package alone applies it to no serializer options.
-    /// Registration fails at startup for a format JSON cannot write, with a message naming the format and the reason
+    /// The app fails to start with a format JSON cannot write, with a message naming the format and the reason
     /// <see cref="CivitasIdSwedenJsonConverters.RejectionReason"/> gives.
     /// </summary>
     /// <remarks>

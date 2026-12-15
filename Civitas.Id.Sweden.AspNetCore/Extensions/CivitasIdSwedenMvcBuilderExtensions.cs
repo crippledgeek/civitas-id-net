@@ -1,3 +1,4 @@
+using Civitas.Id.Sweden.AspNetCore.Constants;
 using Civitas.Id.Sweden.AspNetCore.Options;
 using JetBrains.Annotations;
 using Microsoft.AspNetCore.Http;
@@ -47,7 +48,7 @@ public static class CivitasIdSwedenMvcBuilderExtensions
                 apiOpts.ClientErrorMapping[StatusCodes.Status400BadRequest] = new ClientErrorData
                 {
                     Title = "Bad Request",
-                    Link = $"{civitasOpts.Value.ProblemDetailsTypeBaseUri}bad-request"
+                    Link = $"{civitasOpts.Value.ProblemDetailsTypeBaseUri}{ProblemTypeFragments.BadRequest}"
                 };
             });
 

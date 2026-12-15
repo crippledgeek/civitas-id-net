@@ -5,17 +5,16 @@ namespace Civitas.Id.Sweden.Json.Tests.Options;
 
 public class PersonnummerFormatRuleTests
 {
-    // The registration tests cover the rule's own name; these cover what it does with any other.
+    // The registration tests cover the rule on the default instance.
     public class Validate
     {
-        private static readonly PersonnummerFormatRule Rule = new(Microsoft.Extensions.Options.Options.DefaultName);
+        private static readonly PersonnummerFormatRule Rule = new();
 
         [Test]
-        public async Task OtherName_IsSkipped()
+        public async Task NamedInstance_IsValidated()
         {
-            var result = Rule.Validate("other",
-                new CivitasIdSwedenJsonOptions { PersonnummerFormat = PnrFormat.ShortFormat });
-            await Assert.That(result.Skipped).IsTrue();
+            var result = Rule.Validate("other", new CivitasIdSwedenJsonOptions { PersonnummerFormat = PnrFormat.ShortFormat });
+            await Assert.That(result.Failed).IsTrue();
         }
 
         [Test]

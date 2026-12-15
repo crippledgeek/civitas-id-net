@@ -3,6 +3,7 @@ using Civitas.Id.Sweden.Json.Options;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
 namespace Civitas.Id.Sweden.Json.Extensions;
@@ -55,11 +56,7 @@ public static class CivitasIdSwedenJsonServiceCollectionExtensions
         /// <remarks>
         /// Applies the format to no serializer options: use <see cref="Converters.CivitasIdSwedenJsonConverters.Add"/>
         /// for that, or <c>AddCivitasIdSwedenAspNetCore</c> in <c>Civitas.Id.Sweden.AspNetCore</c>.
-        /// For AOT-safe publishing, the consumer csproj must set
-        /// <c>&lt;EnableConfigurationBindingGenerator&gt;true&lt;/EnableConfigurationBindingGenerator&gt;</c>.
         /// </remarks>
-        [RequiresUnreferencedCode("Binds CivitasIdSwedenJsonOptions from configuration. Enable the configuration binding source generator (<EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>) for AOT/trim-safe builds.")]
-        [RequiresDynamicCode("Binds CivitasIdSwedenJsonOptions from configuration. Enable the configuration binding source generator (<EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>) for AOT/trim-safe builds.")]
         public IServiceCollection AddCivitasIdSwedenJson(IConfiguration section)
         {
             ArgumentNullException.ThrowIfNull(services);
@@ -75,13 +72,13 @@ public static class CivitasIdSwedenJsonServiceCollectionExtensions
 
     /// <summary>
     /// Applies the rules every registration validates: <see cref="CivitasIdSwedenJsonOptions.PersonnummerFormat"/>
-    /// is a format JSON can write. They run at startup.
+    /// is a format JSON can write. They are registered once, however often this is called, and run at startup.
     /// </summary>
     private static OptionsBuilder<CivitasIdSwedenJsonOptions> WithRules(
         this OptionsBuilder<CivitasIdSwedenJsonOptions> builder)
     {
-        builder.Services.AddSingleton<IValidateOptions<CivitasIdSwedenJsonOptions>>(
-            new PersonnummerFormatRule(builder.Name));
+        builder.Services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<CivitasIdSwedenJsonOptions>, PersonnummerFormatRule>());
         return builder.ValidateOnStart();
     }
 }

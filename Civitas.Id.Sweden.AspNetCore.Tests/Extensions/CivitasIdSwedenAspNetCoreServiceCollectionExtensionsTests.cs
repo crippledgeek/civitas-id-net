@@ -2,6 +2,7 @@ using Civitas.Id.Sweden.AspNetCore.ExceptionHandlers;
 using Civitas.Id.Sweden.AspNetCore.Extensions;
 using Civitas.Id.Sweden.AspNetCore.Options;
 using Civitas.Id.Sweden.Format;
+using Civitas.Id.Sweden.Json.Extensions;
 using Civitas.Id.Sweden.Json.Options;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.Extensions.Options;
@@ -93,19 +94,42 @@ public class CivitasIdSwedenAspNetCoreServiceCollectionExtensionsTests
             await Assert.That(handlers.Count).IsEqualTo(1);
         }
 
+        // Resolving runs every registered rule, so a rule registered twice reports its failure twice.
         [Test]
-        public async Task MultipleCalls_RegisterValidatorOnce()
+        public async Task MultipleCalls_ReportEachFailureOnce()
         {
             var services = new ServiceCollection();
-            services.AddCivitasIdSwedenAspNetCore();
+            services.AddCivitasIdSwedenAspNetCore(static o =>
+            {
+                o.JsonFormat = PnrFormat.ShortFormat;
+                o.ProblemDetailsTypeBaseUri = "errors/";
+            });
             services.AddCivitasIdSwedenAspNetCore();
 
-            var validators = services
-                .Where(s => s.ServiceType == typeof(IValidateOptions<CivitasIdSwedenAspNetCoreOptions>)
-                            && s.ImplementationType == typeof(ValidateCivitasIdSwedenAspNetCoreOptions))
-                .ToList();
-            await Assert.That(validators.Count).IsEqualTo(1);
+            var exception = await Assert
+                .That(() => services.BuildServiceProvider()
+                    .GetRequiredService<IOptions<CivitasIdSwedenAspNetCoreOptions>>().Value)
+                .Throws<OptionsValidationException>();
+            await Assert.That(exception!.Failures.Count()).IsEqualTo(2);
+            await Assert.That(exception.Failures.Distinct().Count()).IsEqualTo(2);
         }
+
+        [Test]
+        public async Task MultipleCalls_AndTheJsonPackagesOwn_RegisterNoMoreValidators()
+        {
+            var services = new ServiceCollection().AddCivitasIdSwedenAspNetCore();
+            var afterOneCall = ValidatorCount(services);
+
+            services.AddCivitasIdSwedenAspNetCore().AddCivitasIdSwedenJson();
+
+            await Assert.That(afterOneCall).IsGreaterThan(0);
+            await Assert.That(ValidatorCount(services)).IsEqualTo(afterOneCall);
+        }
+
+        private static int ValidatorCount(IServiceCollection services) =>
+            services.Count(static s =>
+                s.ServiceType == typeof(IValidateOptions<CivitasIdSwedenAspNetCoreOptions>)
+                || s.ServiceType == typeof(IValidateOptions<CivitasIdSwedenJsonOptions>));
     }
 
     public class OptionsValidation
@@ -134,7 +158,13 @@ public class CivitasIdSwedenAspNetCoreServiceCollectionExtensionsTests
         [MatrixDataSource]
         public async Task Accepts_HttpAndHttpsProblemDetailsTypeBaseUri(
             [Matrix] RegistrationOverload overload,
-            [Matrix("https://example.com/errors/", "http://example.com/errors/")] string configured)
+            [Matrix(
+                "https://example.com/errors/",
+                "http://example.com/errors/",
+                "http://localhost:5000/",
+                "http://[::1]/",
+                "https://example.com/my%20errors/",
+                "https://example.com/@errors/")] string configured)
         {
             var opts = Resolve(overload, PnrFormat.LongFormat, configured);
             await Assert.That(opts.ProblemDetailsTypeBaseUri).IsEqualTo(configured);
@@ -145,21 +175,68 @@ public class CivitasIdSwedenAspNetCoreServiceCollectionExtensionsTests
         public async Task Rejects_ProblemDetailsTypeBaseUri(
             [Matrix] RegistrationOverload overload,
             [Matrix(
+                "",
                 "errors/",
+                "https:example.com/",
                 "https://example.com/errors",
                 "ftp://example.com/errors/",
                 "file:///etc/passwd/",
                 "https://user@example.com/errors/",
-                "https://user:pass@example.com/errors/")] string configured)
+                "https://user:pass@example.com/errors/",
+                "https://@example.com/errors/",
+                " https://example.com/errors/",
+                "https://example.com/my errors/",
+                "https://example.com/my\terrors/",
+                "https://example.com/my\u00A0errors/",
+                "https://example.com/my\u200Berrors/",
+                "https://example.com/fel-på-numret/",
+                "https://exämple.com/errors/",
+                "https://example.com/<errors>/",
+                "https://example.com/%zz/",
+                "https://example.com/?a=/",
+                "https://example.com/#a/")] string configured)
         {
             var exception = await Assert
                 .That(() => Resolve(overload, PnrFormat.LongFormat, configured))
                 .Throws<OptionsValidationException>();
-            await Assert.That(exception!.Message).Contains("ProblemDetailsTypeBaseUri must be an absolute https or http URI");
+            await Assert.That(exception!.Failures.Count()).IsEqualTo(1);
+            await Assert.That(exception.Message).Contains("ProblemDetailsTypeBaseUri must be an absolute https or http URI");
         }
 
-        // What a user sees when a host starts with a rejected format: the bridge into the Json options reads these
-        // options first, so every failure is this package's JsonFormat rule.
+        [Test]
+        public async Task Rejects_NullProblemDetailsTypeBaseUri()
+        {
+            var exception = await Assert
+                .That(() => Resolve(RegistrationOverload.Action, PnrFormat.LongFormat, null!))
+                .Throws<OptionsValidationException>();
+            await Assert.That(exception!.Failures.Count()).IsEqualTo(1);
+        }
+
+        // The generated binder skips a null value, where the reflection binder assigned it.
+        [Test]
+        public async Task NullProblemDetailsTypeBaseUriInConfiguration_KeepsDefault()
+        {
+            var opts = Resolve(RegistrationOverload.Configuration, PnrFormat.LongFormat, null!);
+            await Assert.That(opts.ProblemDetailsTypeBaseUri).IsEqualTo(DefaultBaseUri);
+        }
+
+        // The generated binder skips an empty value, where the reflection binder threw.
+        [Test]
+        public async Task EmptyJsonFormatInConfiguration_KeepsDefault()
+        {
+            var configuration = new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    [nameof(CivitasIdSwedenAspNetCoreOptions.JsonFormat)] = ""
+                })
+                .Build();
+            var opts = new ServiceCollection().AddCivitasIdSwedenAspNetCore(configuration).BuildServiceProvider()
+                .GetRequiredService<IOptions<CivitasIdSwedenAspNetCoreOptions>>().Value;
+            await Assert.That(opts.JsonFormat).IsEqualTo(PnrFormat.LongFormat);
+        }
+
+        // What a user sees when a host starts with a rejected format: JsonFormatSetup reads these options
+        // first, so the one failure is this package's JsonFormat rule.
         [Test]
         [MatrixDataSource]
         public async Task HostStart_RejectsFormat([Matrix] RegistrationOverload overload)
@@ -196,6 +273,18 @@ public class CivitasIdSwedenAspNetCoreServiceCollectionExtensionsTests
                 .BuildServiceProvider();
             var jsonOpts = sp.GetRequiredService<IOptions<CivitasIdSwedenJsonOptions>>().Value;
             await Assert.That(jsonOpts.PersonnummerFormat).IsEqualTo(format);
+        }
+
+        [Test]
+        public async Task SecondCall_KeepsFormatSetOnJsonOptionsInBetween()
+        {
+            var sp = new ServiceCollection()
+                .AddCivitasIdSwedenAspNetCore()
+                .AddCivitasIdSwedenJson(static o => o.PersonnummerFormat = PnrFormat.LongFormatWithSeparator)
+                .AddCivitasIdSwedenAspNetCore()
+                .BuildServiceProvider();
+            var jsonOpts = sp.GetRequiredService<IOptions<CivitasIdSwedenJsonOptions>>().Value;
+            await Assert.That(jsonOpts.PersonnummerFormat).IsEqualTo(PnrFormat.LongFormatWithSeparator);
         }
 
         [Test]

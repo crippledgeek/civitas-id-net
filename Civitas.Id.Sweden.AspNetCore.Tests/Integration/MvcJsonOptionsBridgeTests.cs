@@ -14,7 +14,7 @@ using Microsoft.Extensions.Options;
 namespace Civitas.Id.Sweden.AspNetCore.Tests.Integration;
 
 /// <summary>
-/// Verifies that the Mvc.JsonOptions bridge (Gap A) wires Civitas converters
+/// Verifies that the Mvc.JsonOptions bridge wires Civitas converters
 /// into the MVC SystemTextJsonInputFormatter / SystemTextJsonOutputFormatter
 /// pipeline used by <c>[FromBody]</c> on controllers.
 /// </summary>

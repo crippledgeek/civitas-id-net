@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Json.Converters;
@@ -13,7 +12,7 @@ public sealed class CivitasIdSwedenAspNetCoreOptions
     /// <summary>
     /// The format used when serializing Swedish ID numbers to JSON.
     /// Defaults to <see cref="PnrFormat.LongFormat"/>.
-    /// Registration fails at startup for a format JSON cannot write, with a message naming the format and the reason
+    /// The app fails to start with a format JSON cannot write, with a message naming the format and the reason
     /// <see cref="CivitasIdSwedenJsonConverters.RejectionReason"/> gives.
     /// </summary>
     /// <remarks>
@@ -36,17 +35,18 @@ public sealed class CivitasIdSwedenAspNetCoreOptions
 
     /// <summary>
     /// Base URI prepended to per-reason error-type fragments in RFC 9457
-    /// ProblemDetails responses. Must be a non-empty absolute URI ending
-    /// with a forward slash. Default: <c>https://civitas-id.dev/errors/</c>.
+    /// ProblemDetails responses. Must be an absolute https or http URI that
+    /// ends with a forward slash and has no user info, query or fragment.
+    /// Whitespace and every other character a URI does not allow must be
+    /// percent-encoded, and an international host name written in its
+    /// <c>xn--</c> form; otherwise the app does not start. Default: <c>https://civitas-id.dev/errors/</c>.
     /// </summary>
     /// <remarks>
-    /// Typed as <see cref="string"/> rather than <see cref="Uri"/> so the
-    /// value binds cleanly from <c>appsettings.json</c> without a custom
-    /// converter; validated at startup via the options validation chain.
+    /// A <see cref="string"/> rather than a <see cref="Uri"/> because the fragments are appended to the text exactly
+    /// as configured, and changing the type would break callers of 1.0.
     /// </remarks>
-    [Required(AllowEmptyStrings = false)]
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1056:URI-like properties should not be strings",
-        Justification = "Bound from IConfiguration; Uri does not round-trip through JSON config without a converter.")]
+        Justification = "The fragments are appended to the text exactly as configured, and changing the type would break callers of 1.0.")]
     public string ProblemDetailsTypeBaseUri { get; set; } = "https://civitas-id.dev/errors/";
 
     /// <summary>
