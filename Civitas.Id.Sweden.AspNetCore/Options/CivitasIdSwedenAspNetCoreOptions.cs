@@ -52,7 +52,7 @@ public sealed class CivitasIdSwedenAspNetCoreOptions
     /// <summary>
     /// Optional delegate that replaces the <c>input</c> value in ProblemDetails responses, for example with a fixed
     /// text that hides the length too. It receives <see cref="InvalidIdNumberException.RedactedInput"/>, which has
-    /// every character masked, or <c>[null]</c> when the exception has none.
+    /// every character masked: <c>[empty]</c> for empty input, and <c>[null]</c> when the exception has none.
     /// </summary>
     /// <remarks>
     /// Not bindable from appsettings.json (delegate). Set via the
