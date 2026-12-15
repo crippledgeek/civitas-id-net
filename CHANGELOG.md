@@ -52,14 +52,18 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   the century before upgrading. The EF Core and Dapper packages already stored 12 digits. (#95)
 - **Civitas.Id.Sweden**: `System.Text.Json` now writes every ID type as a string with no converter added, and reads one
   from a string. It wrote an object without the number. A converter in the options, or on the property, still decides.
+  Before upgrading, look for code that serializes objects holding an ID to a log, a cache or a message without the
+  converters: that output now contains the full number.
   The converters moved here from `Civitas.Id.Sweden.Json` and kept their namespace, `Civitas.Id.Sweden.Json.Converters`.
   `OrganisationIdJsonConverter`, the only one of them 1.x had, is forwarded, so compiled code still finds it. Upgrade
   all `Civitas.Id.Sweden.*` packages together. (#113)
 - **Civitas.Id.Sweden**: a null ID is now written as a JSON `null`, and a JSON `null` reads as null, as for other
   reference types. The converters threw `ArgumentNullException` and `JsonException`, so an optional ID without a value
   could not be sent. A `null` sent for a property that is not nullable is therefore no longer rejected by the converter:
-  set `JsonSerializerOptions.RespectNullableAnnotations` to reject it. MVC still answers 400, because it treats such a
-  property as required; a minimal API handler gets the null. (#113)
+  set `JsonSerializerOptions.RespectNullableAnnotations` to reject it. Without it, an `[ApiController]` action still
+  answers 400, because MVC treats such a property as required, and a minimal API handler gets the null. Nothing rejects
+  a null element of a collection, such as `[null]` for a `List<PersonalId>`, or a null that is the whole JSON text:
+  check those yourself. (#113)
 - **Civitas.Id.Sweden.Json**: removed `CivitasIdSwedenJsonOptions.OrganisationIdLongFormat`. No converter read it;
   the form is now always the one above. Remove it from code and configuration. (#95)
 - **Civitas.Id.Sweden.Json**: removed `PersonalIdLongFormatJsonConverter`, `PersonalIdShortFormatJsonConverter`,

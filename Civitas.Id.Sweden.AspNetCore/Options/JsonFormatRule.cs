@@ -7,7 +7,7 @@ namespace Civitas.Id.Sweden.AspNetCore.Options;
 /// Fails <see cref="CivitasIdSwedenAspNetCoreOptions"/> whose
 /// <see cref="CivitasIdSwedenAspNetCoreOptions.JsonFormat"/> JSON cannot write, with the message <c>"JsonFormat
 /// {format}: {reason}"</c>, the reason being <see cref="CivitasIdSwedenJsonConverters.RejectionReason"/>. Plumbing
-/// only: which formats are rejected, and why, is the Json package's. A class of its own because
+/// only: which formats are rejected, and why, is the converters'. A class of its own because
 /// <c>OptionsBuilder.Validate</c> and <c>ValidateOptions&lt;T&gt;</c> take a fixed failure message. Its message is
 /// the one a user sees for a rejected format: the bridge that copies this format into the Json package's
 /// <c>PersonnummerFormat</c> reads these options first, so this failure stops it before the Json package's rule

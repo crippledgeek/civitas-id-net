@@ -40,7 +40,8 @@ var any = SwedishOfficialId.ParseAny("5560160680");  // OrganisationId
 ```
 
 `System.Text.Json` writes an ID as a string and reads it back with no setup: 12 digits for a person, 10 for a legal
-person. See [Civitas.Id.Sweden.Json](https://www.nuget.org/packages/Civitas.Id.Sweden.Json) for the other formats.
+person. See [Civitas.Id.Sweden.Json](https://www.nuget.org/packages/Civitas.Id.Sweden.Json) for the other formats
+and for null and invalid values.
 
 ## Birth years
 

@@ -100,6 +100,32 @@ public class IdWithoutSetupTests
             .Throws<JsonException>();
     }
 
+    // The README says so: RespectNullableAnnotations does not cover these.
+    [Test]
+    public async Task NullElementAndNullRoot_AreReadAsNullWithRespectNullableAnnotations()
+    {
+        var options = new JsonSerializerOptions { RespectNullableAnnotations = true };
+
+        var element = JsonSerializer.Deserialize<PersonalId[]>("[null]", options)!.Single();
+        var root = JsonSerializer.Deserialize<PersonalId>("null", options);
+
+        await UnprintedAssert.IsNull(element).ConfigureAwait(false);
+        await UnprintedAssert.IsNull(root).ConfigureAwait(false);
+    }
+
+    [Test]
+    public async Task MissingRequiredProperty_IsRejected()
+    {
+        await Assert.That(() => { _ = JsonSerializer.Deserialize<SwedishOfficialIdHolder>("{}"); }).Throws<JsonException>();
+    }
+
+    [Test]
+    public async Task DictionaryKey_IsNotSupported()
+    {
+        await Assert.That(() => JsonSerializer.Serialize(new Dictionary<PersonalId, int> { [Person] = 1 }))
+            .Throws<NotSupportedException>();
+    }
+
     private static async Task AssertNumber<T>(T id, JsonSerializerOptions options, string number)
     {
         await JsonFormats.AssertWrites(id, options, number).ConfigureAwait(false);

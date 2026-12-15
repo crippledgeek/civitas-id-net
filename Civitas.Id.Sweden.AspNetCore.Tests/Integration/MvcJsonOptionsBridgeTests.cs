@@ -1,9 +1,10 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using Civitas.Id.Sweden.AspNetCore.Extensions;
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Format;
-using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Options;
@@ -17,42 +18,14 @@ namespace Civitas.Id.Sweden.AspNetCore.Tests.Integration;
 /// </summary>
 public sealed class MvcJsonOptionsBridgeTests
 {
+    internal const string MvcPath = "/mvc-bridge-test";
+    private const string MinimalPath = "/minimal-bridge-test";
+
     private static StringContent JsonContent(string body)
     {
         var c = new StringContent(body, Encoding.UTF8);
         c.Headers.ContentType = new MediaTypeHeaderValue("application/json");
         return c;
-    }
-
-    [Test]
-    public async Task MvcController_FromBody_RoundTrips_PersonalId()
-    {
-        using var host = await new HostBuilder()
-            .ConfigureWebHost(web => web
-                .UseTestServer()
-                .ConfigureServices(s =>
-                {
-                    s.AddCivitasIdSwedenAspNetCore();
-                    s.AddControllers().AddApplicationPart(typeof(MvcJsonOptionsBridgeTests).Assembly);
-                })
-                .Configure(app => app
-                    .UseRouting()
-                    .UseEndpoints(e => e.MapControllers())))
-            .StartAsync();
-        var client = host.GetTestClient();
-
-        // Wire shape produced/consumed by the Civitas long-format string converter.
-        var body = $$"""{"id":"{{OfficialNumbers.Modern.Long}}"}""";
-        using var content = JsonContent(body);
-        var resp = await client.PostAsync(new Uri("/mvc-bridge-test", UriKind.Relative), content);
-        resp.EnsureSuccessStatusCode();
-        var echoed = await resp.Content.ReadAsStringAsync();
-
-        // Server-side: SystemTextJsonInputFormatter MUST use the Civitas converter
-        // to deserialize the string into a PersonalId — without the
-        // Mvc.JsonOptions bridge it would have failed with 400 model-binding error.
-        // Server-side output formatter MUST round-trip the same wire shape.
-        await Assert.That(echoed).Contains(OfficialNumbers.Modern.Long);
     }
 
     [Test]
@@ -82,34 +55,59 @@ public sealed class MvcJsonOptionsBridgeTests
     [Test]
     public async Task ConfiguredFormat_AppliesAcrossBothSurfaces()
     {
-        using var host = await new HostBuilder()
-            .ConfigureWebHost(web => web
-                .UseTestServer()
-                .ConfigureServices(s =>
-                {
-                    s.AddCivitasIdSwedenAspNetCore(o => o.JsonFormat = PnrFormat.LongFormatWithSeparator);
-                    s.AddControllers().AddApplicationPart(typeof(MvcJsonOptionsBridgeTests).Assembly);
-                })
-                .Configure(app => app.UseRouting().UseEndpoints(e =>
-                {
-                    e.MapControllers();
-                    e.MapGet("/minimal-bridge-test", () => PersonalId.Parse(OfficialNumbers.Modern.Long));
-                })))
-            .StartAsync();
+        using var host = await StartAsync(
+            static s => s.AddCivitasIdSwedenAspNetCore(o => o.JsonFormat = PnrFormat.LongFormatWithSeparator));
         var client = host.GetTestClient();
 
         // MVC body deserializes 12-digit input and re-emits the configured format, hyphenated.
         var requestBody = $$"""{"id":"{{OfficialNumbers.Modern.Long}}"}""";
         using var content = JsonContent(requestBody);
-        var mvcResp = await client.PostAsync(new Uri("/mvc-bridge-test", UriKind.Relative), content);
+        var mvcResp = await client.PostAsync(new Uri(MvcPath, UriKind.Relative), content);
         mvcResp.EnsureSuccessStatusCode();
         var mvcBody = await mvcResp.Content.ReadAsStringAsync();
         await UnprintedAssert.AreEqual(mvcBody, $$"""{"id":"{{OfficialNumbers.Modern.LongWithHyphen}}"}""").ConfigureAwait(false);
 
         // Minimal API emits the same format — proves the SAME PnrFormat option drives both surfaces.
-        var minimalBody = await client.GetStringAsync(new Uri("/minimal-bridge-test", UriKind.Relative));
-        await UnprintedAssert.AreEqual(minimalBody, $"\"{OfficialNumbers.Modern.LongWithHyphen}\"").ConfigureAwait(false);
+        using var minimalContent = JsonContent(requestBody);
+        var minimalResp = await client.PostAsync(new Uri(MinimalPath, UriKind.Relative), minimalContent);
+        var minimalBody = await minimalResp.Content.ReadAsStringAsync();
+        await UnprintedAssert.AreEqual(minimalBody, mvcBody).ConfigureAwait(false);
     }
+
+    /// <summary>A null for a property that is not nullable: MVC rejects it, a minimal API only when told to.</summary>
+    [Test]
+    [Arguments(MvcPath, false, HttpStatusCode.BadRequest)]
+    [Arguments(MinimalPath, false, HttpStatusCode.OK)]
+    [Arguments(MinimalPath, true, HttpStatusCode.BadRequest)]
+    public async Task NullId_IsRejectedAsTheReadmeSays(string path, bool respectNullable, HttpStatusCode expected)
+    {
+        using var host = await StartAsync(s => s
+            .AddCivitasIdSwedenAspNetCore()
+            .ConfigureHttpJsonOptions(o => o.SerializerOptions.RespectNullableAnnotations = respectNullable));
+        using var content = JsonContent("""{"id":null}""");
+
+        using var response = await host.GetTestClient().PostAsync(new Uri(path, UriKind.Relative), content);
+
+        await Assert.That(response.StatusCode).IsEqualTo(expected);
+    }
+
+    /// <summary>Starts a host with one MVC action and one minimal API endpoint that each echo a <see cref="TestDto"/>.</summary>
+    private static Task<IHost> StartAsync(Action<IServiceCollection> configure) =>
+        new HostBuilder()
+            .ConfigureWebHost(web => web
+                .UseTestServer()
+                .ConfigureServices(s =>
+                {
+                    configure(s);
+                    s.AddRouting();
+                    s.AddControllers().AddApplicationPart(typeof(MvcJsonOptionsBridgeTests).Assembly);
+                })
+                .Configure(app => app.UseRouting().UseEndpoints(e =>
+                {
+                    e.MapControllers();
+                    e.MapPost(MinimalPath, ([FromBody] TestDto dto) => dto);
+                })))
+            .StartAsync();
 
     /// <summary>DTO used by <see cref="MvcBridgeTestController"/> to exercise the [FromBody] formatter path.</summary>
     [SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Materialized by System.Text.Json.")]
@@ -122,7 +120,7 @@ public sealed class MvcJsonOptionsBridgeTests
 /// namespace scope so <c>AddControllers().AddApplicationPart(...)</c>
 /// discovers it.
 /// </summary>
-[Route("/mvc-bridge-test")]
+[Route(MvcJsonOptionsBridgeTests.MvcPath)]
 [ApiController]
 public sealed class MvcBridgeTestController : ControllerBase
 {

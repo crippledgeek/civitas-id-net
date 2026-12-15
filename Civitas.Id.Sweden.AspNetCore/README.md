@@ -6,7 +6,7 @@ ASP.NET Core integration for `Civitas.Id.Sweden`:
 - MVC controller binding through the same parsers + DataAnnotations validators.
 - System.Text.Json converter wiring on both `Microsoft.AspNetCore.Http.Json.JsonOptions` and `Microsoft.AspNetCore.Mvc.JsonOptions`.
 - `IExceptionHandler` adapter that turns `InvalidIdNumberException` into RFC 7807 `ProblemDetails`.
-- OpenAPI schema transformer for the three ID types (opt-in via `AddCivitasIdSwedenSchemas` on `OpenApiOptions`).
+- OpenAPI schema transformer for `PersonalId`, `CoordinationId`, `PhysicalPersonId`, `OrganisationId` and `SwedishOfficialId` (opt-in via `AddCivitasIdSwedenSchemas` on `OpenApiOptions`).
 - Startup-time validator (`IHostedService`) that fails fast if `AddProblemDetails()` was not called.
 
 ## Getting started
@@ -180,6 +180,16 @@ The XML-comment source generator for OpenAPI emits interceptors in this namespac
 ### Client-side `JsonSerializerOptions`
 
 `HttpClient.PostAsJsonAsync`, and any other client-side System.Text.Json call, needs no setup to send a DTO with a typed `PersonalId` property: the client needs only `Civitas.Id.Sweden`. The number is sent in `LongFormat`, which the server reads whatever its `JsonFormat`.
+
+### A null ID in a JSON body
+
+A JSON `null` for an ID reads as null. MVC answers 400 for a non-nullable property of an `[ApiController]` action's model. A minimal API handler gets the null, even when the property is not nullable; to answer 400 instead:
+
+```csharp
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.RespectNullableAnnotations = true);
+```
+
+Neither checks the elements of a collection: `[null]` gives a `List<PersonalId>` that holds a null, so check those yourself.
 
 ### `[ValidPersonalId]` on C# records — attribute placement
 

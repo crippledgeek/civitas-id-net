@@ -44,7 +44,7 @@ public static class CivitasIdSwedenAspNetCoreServiceCollectionExtensions
     /// <returns>The same service collection for chaining.</returns>
     /// <remarks>
     /// Registers: <c>ProblemDetails</c>, the
-    /// <see cref="InvalidIdNumberExceptionHandler"/>, the JSON package
+    /// <see cref="InvalidIdNumberExceptionHandler"/>, the ID
     /// converters bridged onto the ASP.NET Core JSON pipeline, MVC binding messages
     /// for the ID types that leave the rejected value out, validation
     /// for <see cref="CivitasIdSwedenAspNetCoreOptions"/>, and, for the whole app, a status
