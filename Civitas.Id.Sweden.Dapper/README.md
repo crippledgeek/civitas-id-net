@@ -194,15 +194,15 @@ var invalid = raw.Count(s => !PersonalId.TryParse(s, out _));
 
 ### `WHERE col IN @ids` with `IEnumerable<PersonalId>` — handler bypassed
 
-Dapper expands `IN @ids` to `IN (@ids0, @ids1, …)` but DOES NOT call registered `TypeHandler` instances for the expanded elements ([issue #1649](https://github.com/DapperLib/Dapper/issues/1649), open). Each element falls back to `Convert.ToString` / `obj.ToString()`. For our records, `ToString()` returns the record's default representation, not the 12-digit canonical, so the query returns no rows.
+Dapper expands `IN @ids` to `IN (@ids0, @ids1, …)` but DOES NOT call registered `TypeHandler` instances for the expanded elements ([issue #1649](https://github.com/DapperLib/Dapper/issues/1649), open). The provider gets the `PersonalId` object itself as the parameter value. `Microsoft.Data.Sqlite` throws `InvalidOperationException` on it; we have not tested other providers.
 
 **Workaround** — project to `IEnumerable<string>` before passing:
 
 ```csharp
-// Wrong — handler bypassed, ToString fallback used:
+// Wrong — handler bypassed, the provider gets the objects:
 var ids = new[] { PersonalId.Parse("189001019802"), PersonalId.Parse("189001029819") };
 var rows = await connection.QueryAsync<Customer>(
-    "SELECT * FROM Customer WHERE TaxpayerId IN @ids;", new { ids });   // returns 0 rows
+    "SELECT * FROM Customer WHERE TaxpayerId IN @ids;", new { ids });   // throws with Microsoft.Data.Sqlite
 
 // Right — pre-convert to canonical strings:
 var ids = personalIdList.Select(id => id.LongFormat()).ToList();
