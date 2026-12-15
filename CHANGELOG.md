@@ -101,7 +101,9 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   only the 200 birth years up to and including the year of writing, 1827 to 2026 in 2026, and the library accepts
   others, such as a year in the future. Writing a person born outside them as `ShortFormatWithSeparator` throws
   `JsonException`, because the text would not read back as the same person. The message names the type and the
-  reason, not the number. The long formats write every person. (#96, #98)
+  reason, not the number. The long formats write every person. Reading still accepts such a number, so an app that
+  stores one then fails every time it writes JSON that contains it, lists with other people included. With this
+  format, reject birth years outside the 200 on input, or use a long format. (#96, #98)
 - **Civitas.Id.Sweden.Json**, **Civitas.Id.Sweden.AspNetCore**: `PersonnummerFormat` and `JsonFormat` can now be
   `LongFormatWithSeparator`, `LongFormatWithStandardSeparator` and `ShortFormatWithSeparator`, which 1.x refused.
   (#96)

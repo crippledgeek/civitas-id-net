@@ -33,6 +33,11 @@ namespace Civitas.Id.Sweden.Json.Converters;
 /// The message names the type and the reason, never the number. The long formats carry the century and write every
 /// person.
 /// </para>
+/// <para>
+/// Reading still accepts such a number when it is sent with its century. An app that stores one then fails every
+/// time it writes JSON that contains it, lists with other people included. With this format, reject birth years
+/// outside the 200 on input, or use a long format.
+/// </para>
 /// </remarks>
 [PublicAPI]
 public static class CivitasIdSwedenJsonConverters

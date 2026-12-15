@@ -26,7 +26,9 @@ public sealed class CivitasIdSwedenAspNetCoreOptions
     /// <para>
     /// With <see cref="PnrFormat.ShortFormatWithSeparator"/>, writing a person whose birth year is not among the 200
     /// up to and including the year of writing throws <see cref="System.Text.Json.JsonException"/>, because the text
-    /// would not read back as the same person. The long formats write every person.
+    /// would not read back as the same person. The long formats write every person. Reading still accepts such a
+    /// number, so an app that stores one then fails every time it writes JSON that contains it: reject birth years
+    /// outside the 200 on input, or use a long format.
     /// </para>
     /// </remarks>
     public PnrFormat JsonFormat { get; set; } = PnrFormat.LongFormat;
