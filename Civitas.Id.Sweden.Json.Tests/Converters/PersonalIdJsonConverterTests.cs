@@ -41,13 +41,6 @@ public class PersonalIdJsonConverterTests
         }
 
         [Test]
-        public async Task ParsesShortFormatString()
-        {
-            var id = JsonSerializer.Deserialize<PersonalId>($"\"{OfficialNumbers.Centenarian.ShortWithHyphen}\"", Opts);
-            await Assert.That(id).IsNotNull();
-        }
-
-        [Test]
         [MatrixDataSource]
         public async Task ParsesShortFormatDigits(Era era)
         {

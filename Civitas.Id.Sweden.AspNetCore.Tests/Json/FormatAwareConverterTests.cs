@@ -22,12 +22,12 @@ public sealed class FormatAwareConverterTests
 
     /// <summary>
     ///     The registered clock, which pins the expected output to one year. It does not tell the registered clock from
-    ///     the real one: the centenarians written here get the same separator under both.
+    ///     the real one: the bearers written here get the same separator under both.
     ///     <c>RegisteredTimeProvider_DecidesTheSeparatorYear</c> pins the pass-through.
     /// </summary>
-    internal static readonly TimeProvider Clock = MidYear.ClockIn(2026);
+    private static readonly TimeProvider Clock = MidYear.ClockIn(2026);
 
-    internal static readonly Func<IServiceProvider, JsonSerializerOptions> HttpSerializer = static sp =>
+    private static readonly Func<IServiceProvider, JsonSerializerOptions> HttpSerializer = static sp =>
         sp.GetRequiredService<IOptions<HttpJsonOptions>>().Value.SerializerOptions;
 
     private static readonly Func<IServiceProvider, JsonSerializerOptions> MvcSerializer = static sp =>
@@ -91,18 +91,20 @@ public sealed class FormatAwareConverterTests
         _ => throw new UnreachableException($"Unknown surface {surface}.")
     };
 
-    // Writes a centenarian personnummer and samordningsnummer, whose separator the clock decides, and a sole trader,
-    // whose round-trip string the format does not touch, and reads each back.
+    // Writes a centenarian personnummer and samordningsnummer, whose inferred separator is "+", a modern personnummer,
+    // whose is "-", and a sole trader, whose round-trip string the format does not touch, and reads each back.
     private static async Task AssertWritesTheConfiguredFormat(
         RegistrationOverload overload, PnrFormat format, Func<IServiceProvider, JsonSerializerOptions> serializerOf)
     {
         await using var provider = Provider(overload, format, Clock);
         var options = serializerOf(provider);
         var personnummer = PersonalId.Parse(OfficialNumbers.Centenarian.Long);
+        var modern = PersonalId.Parse(OfficialNumbers.Modern.Long);
         var samordningsnummer = CoordinationId.Parse(OfficialNumbers.CentenarianSamordningsnummer.Long);
         var soleTrader = OrganisationId.Parse(SoleTraders.Number(SoleTrader.CentenarianPersonnummer).Long);
 
         await AssertWritesAndReadsBack(personnummer, options, personnummer.Format(format, Clock));
+        await AssertWritesAndReadsBack(modern, options, modern.Format(format, Clock));
         await AssertWritesAndReadsBack(samordningsnummer, options, samordningsnummer.Format(format, Clock));
         await AssertWritesAndReadsBack(soleTrader, options, soleTrader.ToRoundTripString());
     }
@@ -118,7 +120,7 @@ public sealed class FormatAwareConverterTests
     ///     <paramref name="format" />, with <paramref name="clock" /> registered as the <see cref="TimeProvider" /> when
     ///     it is not null.
     /// </summary>
-    internal static ServiceProvider Provider(RegistrationOverload overload, PnrFormat format, TimeProvider? clock)
+    private static ServiceProvider Provider(RegistrationOverload overload, PnrFormat format, TimeProvider? clock)
     {
         var services = new ServiceCollection();
         if (clock is not null)

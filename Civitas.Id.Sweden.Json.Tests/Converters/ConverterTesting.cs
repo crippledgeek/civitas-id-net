@@ -60,7 +60,9 @@ public enum NumberKind
 internal static class ConverterTesting
 {
     /// <summary>
-    ///     The year the formats are written in. It is in the past, so that no test reads the real clock by accident.
+    ///     The year the formats are written in, which pins the expected output to one year. It does not tell this clock
+    ///     from the real one: the bearers written here get the same separator and century under both. The
+    ///     <c>AcrossYears</c> tests pin that the converters read the clock they are given.
     /// </summary>
     private const int WrittenYear = 2020;
 

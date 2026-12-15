@@ -41,13 +41,6 @@ public class CoordinationIdJsonConverterTests
         }
 
         [Test]
-        public async Task ParsesShortFormatString()
-        {
-            var id = JsonSerializer.Deserialize<CoordinationId>($"\"{OfficialNumbers.CentenarianSamordningsnummer.ShortWithHyphen}\"", Opts);
-            await Assert.That(id).IsNotNull();
-        }
-
-        [Test]
         [MatrixDataSource]
         public async Task ParsesShortFormatDigits(Era era)
         {

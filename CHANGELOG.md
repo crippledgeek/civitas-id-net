@@ -57,7 +57,8 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   `PersonalIdJsonConverter`, `CoordinationIdJsonConverter` and `SwedishOfficialIdJsonConverter`, which take the
   format as a constructor argument. `new PersonalIdJsonConverter()` writes `LongFormat`, as the long-format
   converter did. The short-format converters have no direct replacement, because the new constructors reject
-  `ShortFormat` as well. Pass `LongFormat`, or `ShortFormatWithSeparator` with the caveat in the next entry.
+  `ShortFormat` as well. Pass one of the four formats they accept; the next entry names them and what limits
+  `ShortFormatWithSeparator`.
   Registration through `AddCivitasIdSwedenJson` and `AddCivitasIdSwedenAspNetCore` needs no change
   unless it set a short format, as the next entry says. (#96, #98)
 - **Civitas.Id.Sweden.Json**, **Civitas.Id.Sweden.AspNetCore**: `AddCivitasIdSwedenJson` (option
@@ -65,10 +66,12 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   and `PnrFormat.ShortFormatWithStandardSeparator`, as they reject an undefined value. The app fails at start with a
   message that gives the reason. Ten digits with no marker cannot tell a person aged 100 or more from one born a
   century later, so a centenarian read back as someone else, with no error. Version 1.x accepted `ShortFormat`; an
-  app that sets it must choose `LongFormat`, or `ShortFormatWithSeparator`, which marks the century with a `+`
-  or `-` but is right only in the year it was written. The written value grows from 10 characters to 11 with
-  `ShortFormatWithSeparator`, to 12 with `LongFormat` and to 13 with `LongFormatWithSeparator`, so a column or
-  check sized for 10 must change. (#98)
+  app that sets it must choose one of the four accepted formats: `LongFormat`, `LongFormatWithSeparator`,
+  `LongFormatWithStandardSeparator` or `ShortFormatWithSeparator`. The last marks the century with a `+` or `-`, is
+  right only in the year it was written, and cannot write a birth year outside the 200 up to that year: the
+  converter throws `JsonException`. The written value grows from 10 characters to 11 with
+  `ShortFormatWithSeparator`, to 12 with `LongFormat` and to 13 with `LongFormatWithSeparator` or
+  `LongFormatWithStandardSeparator`, so a column or check sized for 10 must change. (#98)
 - **Civitas.Id.Sweden.Json**, **Civitas.Id.Sweden.AspNetCore**: `CivitasIdSwedenJsonOptions.PersonnummerFormat` and
   `CivitasIdSwedenAspNetCoreOptions.JsonFormat` no longer carry `[EnumDataType]`. An undefined value now fails with
   one validation failure per options type instead of two, with the message that names the format and the reason
@@ -94,21 +97,28 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   turns 100, read from the `TimeProvider` or, without one, the system clock in Stockholm civil time.
   `LongFormatWithStandardSeparator` always writes a hyphen and reads no clock. A separated short form is right only
   in the year it was written: read in a later year, a person who has turned 100 since comes back as someone born a
-  century later, so a long format is the safer choice for stored data. (#96)
+  century later, so a long format is the safer choice for stored data. A separated short form can express
+  only the 200 birth years up to and including the year of writing, 1827 to 2026 in 2026, and the library accepts
+  others, such as a year in the future. Writing a person born outside them as `ShortFormatWithSeparator` throws
+  `JsonException`, because the text would not read back as the same person. The message names the type and the
+  reason, not the number. The long formats write every person. (#96, #98)
 - **Civitas.Id.Sweden.Json**, **Civitas.Id.Sweden.AspNetCore**: `PersonnummerFormat` and `JsonFormat` can now be
   `LongFormatWithSeparator`, `LongFormatWithStandardSeparator` and `ShortFormatWithSeparator`, which 1.x refused.
   (#96)
-- **Civitas.Id.Sweden.AspNetCore**: the inferred separator and the century of a 10-digit input are read against
-  the `TimeProvider` registered in the app's services, so a test can fix the date. Without one, they are read against
-  the system clock in Stockholm civil time. (#96)
+- **Civitas.Id.Sweden.AspNetCore**: the inferred separator written to JSON and the century of a 10-digit value read
+  from JSON are decided by the `TimeProvider` registered in the app's services, so a test can fix the date. Without
+  one, the system clock in Stockholm civil time decides them. Route and query binding do not use the registered
+  `TimeProvider`: the century of a 10-digit value there is always read against the system clock. (#96)
 
 ### Fixed
 - **Civitas.Id.Sweden.Json**, **Civitas.Id.Sweden.AspNetCore**: a value JSON writes no longer reads a person aged 100
   or more back as someone born a century later: a long format never does, and a separated short form does not in the
   year it was written. JSON no longer writes the short form without a separator, which caused it: registration
   refuses it when the app starts and the converters refuse it in their constructors. Every format that remains writes
-  the century, or a separator that marks it in the year of writing. Values that 1.x wrote, and 10-digit input, are
-  covered under BREAKING CHANGES and Added. (#98)
+  the century, or a separator that marks it in the year of writing; where the separator cannot mark it, because the
+  birth year is not among the 200 up to the year of writing, the converter throws `JsonException` instead of writing
+  a number that reads back as someone else. Values that 1.x wrote, and 10-digit input, are covered under BREAKING
+  CHANGES and Added. (#98)
 
 - **Civitas.Id.Sweden.AspNetCore**: the OpenAPI pattern for `OrganisationId` allowed 10 digits only, so it
   rejected the 12-digit number the JSON converter writes for a sole trader, and input with a separator or the

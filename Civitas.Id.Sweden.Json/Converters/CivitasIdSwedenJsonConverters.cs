@@ -26,6 +26,13 @@ namespace Civitas.Id.Sweden.Json.Converters;
 /// since turned 100 comes back as someone born a century later. Use a long format to avoid this. The clock is
 /// the one given, or the system clock in Stockholm civil time.
 /// </para>
+/// <para>
+/// <see cref="PnrFormat.ShortFormatWithSeparator"/> can express only the 200 birth years up to and including the
+/// year of writing: in 2026, 1827 to 2026. Writing a person born outside them, such as one with a birth year in the
+/// future, throws <see cref="System.Text.Json.JsonException"/>, because the text would not read back as the same person.
+/// The message names the type and the reason, never the number. The long formats carry the century and write every
+/// person.
+/// </para>
 /// </remarks>
 [PublicAPI]
 public static class CivitasIdSwedenJsonConverters
@@ -79,7 +86,7 @@ public static class CivitasIdSwedenJsonConverters
     /// <param name="timeProvider">
     /// The clock the separator and the century are read against, or <see langword="null"/> for the system clock
     /// (read in Stockholm civil time). A separated short form is accurate only for the calendar year it was
-    /// written in.
+    /// written in, and writing one throws for a birth year outside the 200 up to that year.
     /// </param>
     /// <exception cref="ArgumentNullException"><paramref name="converters"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentOutOfRangeException">

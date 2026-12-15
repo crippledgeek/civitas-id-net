@@ -14,5 +14,10 @@ public sealed class CivitasIdSwedenJsonOptions
     /// Registration fails at startup for a format JSON cannot write, with a message naming the format and the reason
     /// <see cref="CivitasIdSwedenJsonConverters.RejectionReason"/> gives.
     /// </summary>
+    /// <remarks>
+    /// With <see cref="PnrFormat.ShortFormatWithSeparator"/>, writing a person whose birth year is not among the 200
+    /// up to and including the year of writing throws <see cref="System.Text.Json.JsonException"/>, because the text
+    /// would not read back as the same person. The long formats write every person.
+    /// </remarks>
     public PnrFormat PersonnummerFormat { get; set; } = PnrFormat.LongFormat;
 }
