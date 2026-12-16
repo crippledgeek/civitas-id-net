@@ -86,13 +86,10 @@ public class IdNotationTests
         await Assert.That(forPersons.Count).IsEqualTo(PersonNotations);
         await Assert.That(forLegalPersons.Count).IsEqualTo(LegalPersonNotations);
 
-        foreach (var (type, id) in Persons)
-        {
-            foreach (var notation in forPersons)
-                await AssertAcceptedAsync(type, id, notation).ConfigureAwait(false);
-            foreach (var notation in legalPersonOnly)
-                await Assert.That(() => id.Render(notation)).Throws<ArgumentOutOfRangeException>();
-        }
+        foreach (var (person, notation) in Persons.SelectMany(_ => forPersons, (person, notation) => (person, notation)))
+            await AssertAcceptedAsync(person.Type, person.Id, notation).ConfigureAwait(false);
+        foreach (var (person, notation) in Persons.SelectMany(_ => legalPersonOnly, (person, notation) => (person, notation)))
+            await Assert.That(() => person.Id.Render(notation)).Throws<ArgumentOutOfRangeException>();
 
         foreach (var notation in forLegalPersons)
             await AssertAcceptedAsync(typeof(OrganisationId), LegalPerson, notation).ConfigureAwait(false);
@@ -111,13 +108,12 @@ public class IdNotationTests
             Generation.DraftSamordningsnummer(Centenarian, Serial, GenderDigit)
         ];
 
-        foreach (var notation in notations)
-            foreach (var draft in drafts)
-            {
-                var tooEarly = draft with { Century = 0 };
-                await Assert.That(ParserProbe.AcceptedBy(NotationCatalog.Render(notation, draft, Today))).IsNotEmpty();
-                await Assert.That(ParserProbe.AcceptedBy(NotationCatalog.Render(notation, tooEarly, Today))).IsEmpty();
-            }
+        foreach (var (notation, draft) in notations.SelectMany(_ => drafts, (notation, draft) => (notation, draft)))
+        {
+            var tooEarly = draft with { Century = 0 };
+            await Assert.That(ParserProbe.AcceptedBy(NotationCatalog.Render(notation, draft, Today))).IsNotEmpty();
+            await Assert.That(ParserProbe.AcceptedBy(NotationCatalog.Render(notation, tooEarly, Today))).IsEmpty();
+        }
     }
 
     [Test]

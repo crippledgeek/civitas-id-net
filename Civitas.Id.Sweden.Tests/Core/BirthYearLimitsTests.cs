@@ -6,8 +6,8 @@ using Civitas.Id.Sweden.TypeConverters;
 
 namespace Civitas.Id.Sweden.Tests.Core;
 
-/// <summary>The first accepted birth year, at every way in. A number is never printed.</summary>
-public class BirthYearFloorTests
+/// <summary>The first and the last accepted birth year, at every way in. A number is never printed.</summary>
+public class BirthYearLimitsTests
 {
     private const int YearsPerCentury = 100;
     private const int SeparatorForms = 3;
@@ -17,24 +17,20 @@ public class BirthYearFloorTests
     public class ExplicitCentury
     {
         [Test]
-        public async Task FirstAcceptedYear_IsAcceptedAndKept()
+        [Arguments(BirthYearCases.FirstAcceptedYear)]
+        [Arguments(1899)]
+        [Arguments(1900)]
+        [Arguments(1999)]
+        [Arguments(2000)]
+        [Arguments(BirthYearCases.LastAcceptedYear)]
+        public async Task AcceptedYear_IsKept(int year)
         {
-            await Assert.That(PersonalId.Parse(BirthYearCases.Personnummer.Accepted).BirthDate.Year)
-                .IsEqualTo(BirthYearCases.FirstAcceptedYear);
-            await Assert.That(CoordinationId.Parse(BirthYearCases.Samordningsnummer.Accepted).BirthDate.Year)
-                .IsEqualTo(BirthYearCases.FirstAcceptedYear);
+            await Assert.That(PersonalId.Parse(BirthYearCases.Personnummer.BornIn(year)).BirthDate.Year).IsEqualTo(year);
+            await Assert.That(CoordinationId.Parse(BirthYearCases.Samordningsnummer.BornIn(year)).BirthDate.Year)
+                .IsEqualTo(year);
             foreach (var cases in BirthYearCases.All)
-                await Assert.That(OrganisationId.Parse(cases.Accepted).ToPhysicalPersonId()?.BirthDate.Year)
-                    .IsEqualTo(BirthYearCases.FirstAcceptedYear);
-        }
-
-        [Test]
-        public async Task LastCalendarYear_IsAccepted()
-        {
-            var last = DateOnly.MaxValue.Year;
-
-            await Assert.That(PersonalId.Parse(BirthYearCases.Personnummer.BornIn(last)).BirthDate.Year)
-                .IsEqualTo(last);
+                await Assert.That(OrganisationId.Parse(cases.BornIn(year)).ToPhysicalPersonId()?.BirthDate.Year)
+                    .IsEqualTo(year);
         }
 
         /// <summary>No calendar type holds year zero, so a check that asks one about it throws.</summary>
@@ -42,26 +38,28 @@ public class BirthYearFloorTests
         [Arguments(0)]
         [Arguments(1)]
         [Arguments(1799)]
-        public async Task EarlyYear_IsAcceptedByNoEntryPoint(int year)
+        [Arguments(2100)]
+        [Arguments(9999)]
+        public async Task YearOutsideTheLimits_IsAcceptedByNoEntryPoint(int year)
         {
             foreach (var cases in BirthYearCases.All)
                 await Assert.That(ParserProbe.AcceptedBy(cases.BornIn(year))).IsEmpty();
         }
 
         [Test]
-        public async Task EarlyYears_AreRejectedByEveryEntryPointForTheirDate()
+        public async Task YearsOutsideTheLimits_AreRejectedByEveryEntryPointForTheirDate()
         {
             foreach (var cases in BirthYearCases.All)
             {
-                await Assert.That(cases.Early).IsNotEmpty();
-                await Assert.That(cases.Early.IndexesWhere(text => ExpectedRejection
+                await Assert.That(cases.Rejected).IsNotEmpty();
+                await Assert.That(cases.Rejected.IndexesWhere(text => ExpectedRejection
                     .NotRejected(text, ExpectedRejection.ByEveryType(InvalidIdNumberReason.InvalidDate)).Count > 0)).IsEmpty();
             }
         }
 
-        /// <summary>The accepted number shows that only the year stands in the way of these forms.</summary>
+        /// <summary>The accepted numbers show that only the year stands in the way of these forms.</summary>
         [Test]
-        public async Task DecoratedForms_AreAcceptedFromTheFirstAcceptedYear()
+        public async Task DecoratedForms_AreAcceptedWithinTheLimits()
         {
             IReadOnlyList<(string EntryPoint, BirthYearCases Cases)> kinds =
             [
@@ -70,13 +68,11 @@ public class BirthYearFloorTests
             ];
             foreach (var (entryPoint, cases) in kinds)
             {
-                foreach (var text in BirthYearForms.DecoratedForms(cases.Accepted))
-                {
-                    await Assert.That(ParserProbe.AcceptedBy(text)).Contains(entryPoint);
-                    await Assert.That(ParserProbe.AcceptedBy(text)).Contains("OrganisationId/plain");
-                }
+                string[] expected = [entryPoint, "OrganisationId/plain"];
 
-                await Assert.That(cases.Early.SelectMany(BirthYearForms.DecoratedForms)
+                await Assert.That(cases.Accepted.SelectMany(BirthYearForms.DecoratedForms)
+                    .IndexesWhere(text => expected.Except(ParserProbe.AcceptedBy(text)).Any())).IsEmpty();
+                await Assert.That(cases.Rejected.SelectMany(BirthYearForms.DecoratedForms)
                     .IndexesWhere(text => ParserProbe.AcceptedBy(text).Count > 0)).IsEmpty();
             }
         }
@@ -119,15 +115,16 @@ public class BirthYearFloorTests
         [Test]
         public async Task EarlyReferenceYear_ParseRejectsTheDate()
         {
-            foreach (var year in EarlyReferenceYears)
+            var samples = EarlyReferenceYears
+                .SelectMany(_ => BirthYearCases.Personnummer.ShortForms(0), (year, text) => (Year: year, Text: text))
+                .ToList();
+
+            foreach (var (year, text) in samples)
             {
-                foreach (var text in BirthYearCases.Personnummer.ShortForms(0))
-                {
-                    await Assert.That(Rejections.ReasonOf(() => PersonalId.Parse(text, MidYear.DateIn(year))))
-                        .IsEqualTo(InvalidIdNumberReason.InvalidDate);
-                    await Assert.That(Rejections.ReasonOf(() => SwedishOfficialId.ParseAny(text, MidYear.ClockIn(year))))
-                        .IsEqualTo(InvalidIdNumberReason.UnsupportedIdType);
-                }
+                await Assert.That(Rejections.ReasonOf(() => PersonalId.Parse(text, MidYear.DateIn(year))))
+                    .IsEqualTo(InvalidIdNumberReason.InvalidDate);
+                await Assert.That(Rejections.ReasonOf(() => SwedishOfficialId.ParseAny(text, MidYear.ClockIn(year))))
+                    .IsEqualTo(InvalidIdNumberReason.UnsupportedIdType);
             }
         }
 
@@ -138,7 +135,11 @@ public class BirthYearFloorTests
         [Arguments(1899, 99, new[] { 1899, 1899, 0 })]
         [Arguments(1900, 0, new[] { 1900, 1900, 1800 })]
         [Arguments(1900, 1, new[] { 1801, 1801, 0 })]
-        [Arguments(9999, 0, new[] { 9900, 9900, 9800 })]
+        [Arguments(2099, 99, new[] { 2099, 2099, 1999 })]
+        [Arguments(2100, 0, new[] { 0, 0, 2000 })]
+        [Arguments(2100, 1, new[] { 2001, 2001, 1901 })]
+        [Arguments(2199, 99, new[] { 0, 0, 2099 })]
+        [Arguments(9999, 0, new[] { 0, 0, 0 })]
         public async Task ReferenceYear_DecidesWhetherAShortFormIsAccepted(
             int referenceYear, int twoDigitYear, int[] expected)
         {
@@ -177,8 +178,9 @@ public class BirthYearFloorTests
             var last = new FixedClock(DateTimeOffset.MaxValue);
             var text = BirthYearCases.Personnummer.ShortForms(0)[0];
 
-            await Assert.That(PersonalId.TryParse(text, first, out _)).IsFalse();
-            await Assert.That(PersonalId.TryParse(text, last, out _)).IsTrue();
+            foreach (var clock in new[] { first, last })
+                await Assert.That(Rejections.ReasonOf(() => PersonalId.Parse(text, clock)))
+                    .IsEqualTo(InvalidIdNumberReason.InvalidDate);
             await Assert.That(Person.IsAdult(first)).IsFalse();
             await Assert.That(Person.IsAdult(last)).IsTrue();
         }
@@ -195,21 +197,21 @@ public class BirthYearFloorTests
     public class ConvertFrom
     {
         [Test]
-        public async Task EarlyYears_AreRejected()
+        public async Task YearsOutsideTheLimits_AreRejected()
         {
-            await BirthYearFloorAssert
+            await BirthYearLimitsAssert
                 .HoldsAsync(new PersonalIdTypeConverter().ConvertFromInvariantString,
                     [BirthYearCases.Personnummer], InvalidIdNumberReason.InvalidDate)
                 .ConfigureAwait(false);
-            await BirthYearFloorAssert
+            await BirthYearLimitsAssert
                 .HoldsAsync(new CoordinationIdTypeConverter().ConvertFromInvariantString,
                     [BirthYearCases.Samordningsnummer], InvalidIdNumberReason.InvalidDate)
                 .ConfigureAwait(false);
-            await BirthYearFloorAssert
+            await BirthYearLimitsAssert
                 .HoldsAsync(new OrganisationIdTypeConverter().ConvertFromInvariantString,
                     BirthYearCases.All, InvalidIdNumberReason.InvalidDate)
                 .ConfigureAwait(false);
-            await BirthYearFloorAssert
+            await BirthYearLimitsAssert
                 .HoldsAsync(new SwedishOfficialIdTypeConverter().ConvertFromInvariantString,
                     BirthYearCases.All, InvalidIdNumberReason.UnsupportedIdType)
                 .ConfigureAwait(false);

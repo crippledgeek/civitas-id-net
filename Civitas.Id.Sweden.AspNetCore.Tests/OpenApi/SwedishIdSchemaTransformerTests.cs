@@ -128,17 +128,13 @@ public class SwedishIdSchemaTransformerTests
         private static IEnumerable<Form> Edits(Form form)
         {
             var (name, text) = form;
-            for (var i = 0; i <= text.Length; i++)
-            {
-                foreach (var part in Parts)
-                    yield return new Form($"{name}, '{part}' put in at {i}", text.Insert(i, part));
-                if (i == text.Length) yield break;
-
-                var without = text.Remove(i, 1);
-                yield return new Form($"{name}, without character {i}", without);
-                foreach (var part in Parts)
-                    yield return new Form($"{name}, '{part}' in place of character {i}", without.Insert(i, part));
-            }
+            var characters = Enumerable.Range(0, text.Length).ToList();
+            var shortened = characters.Select(i => new Form($"{name}, without character {i}", text.Remove(i, 1)));
+            var replaced = characters.SelectMany(_ => Parts, (i, part) =>
+                new Form($"{name}, '{part}' in place of character {i}", text.Remove(i, 1).Insert(i, part)));
+            var extended = characters.Append(text.Length).SelectMany(_ => Parts, (i, part) =>
+                new Form($"{name}, '{part}' put in at {i}", text.Insert(i, part)));
+            return [.. shortened, .. replaced, .. extended];
         }
 
         private static string[] Names(IEnumerable<Form> forms, Func<Form, bool> failing)

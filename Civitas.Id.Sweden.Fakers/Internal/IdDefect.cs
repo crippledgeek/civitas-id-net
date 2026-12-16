@@ -18,6 +18,9 @@ internal enum IdDefect
     /// <summary>The date is a real one, in a year before the first accepted birth year. Year zero included.</summary>
     BirthYearBelowMinimum,
 
+    /// <summary>The date is a real one, in a year after the last accepted birth year.</summary>
+    BirthYearAboveMaximum,
+
     /// <summary>The three digits before the check digit are 000, which no person's number has.</summary>
     SerialZero,
 

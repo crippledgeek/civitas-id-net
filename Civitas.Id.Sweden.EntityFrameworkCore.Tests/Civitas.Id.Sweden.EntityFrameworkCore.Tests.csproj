@@ -26,7 +26,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <OfficialTestDataSource Include="BirthYearFloorAssert;Rejections;UnprintedAssert" />
+    <OfficialTestDataSource Include="BirthYearLimitsAssert;Rejections;UnprintedAssert" />
   </ItemGroup>
 
   <Import Project="..\Civitas.Id.Sweden.Tests\OfficialTestData.props" />

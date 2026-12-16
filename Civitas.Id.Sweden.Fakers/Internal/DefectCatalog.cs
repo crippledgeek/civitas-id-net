@@ -21,11 +21,9 @@ internal sealed class DefectCatalog
 
     private static readonly InclusiveRange ImpossibleMonths = new(13, 19);
 
-    private static readonly int[] YearsBelowMinimum = [.. Enumerable.Range(0, SwedishIdParsing.MinimumBirthYear)];
-
-    /// <summary>The years that keep a leap day real. Not year zero, which <see cref="DateTime" /> does not hold.</summary>
-    private static readonly int[] LeapYearsBelowMinimum =
-        [.. YearsBelowMinimum.Where(year => year > 0 && DateTime.IsLeapYear(year))];
+    private static readonly InclusiveRange YearsBelowMinimum = new(0, SwedishIdParsing.MinimumBirthYear - 1);
+    private static readonly InclusiveRange YearsAboveMaximum =
+        new(SwedishIdParsing.MaximumBirthYear + 1, DateOnly.MaxValue.Year);
 
     /// <summary>Replaces the last digit with another one.</summary>
     private static readonly Func<string, Func<int, int, int>, string> BreakCheckDigit = (text, next) =>
@@ -136,13 +134,8 @@ internal sealed class DefectCatalog
             {
                 Allows = birthDate => birthDate is not { } date || !DateTime.IsLeapYear(date.Year)
             },
-            new DefectRule(IdDefect.BirthYearBelowMinimum, InFields((draft, next) =>
-            {
-                var years = draft.Month == February && draft.Day == LeapDay + dayOffset
-                    ? LeapYearsBelowMinimum
-                    : YearsBelowMinimum;
-                return draft.BornIn(years[next(0, years.Length)]);
-            })),
+            new DefectRule(IdDefect.BirthYearBelowMinimum, BornInOneOf(YearsBelowMinimum, dayOffset)),
+            new DefectRule(IdDefect.BirthYearAboveMaximum, BornInOneOf(YearsAboveMaximum, dayOffset)),
             new DefectRule(IdDefect.SerialZero, InFields((draft, _) => draft with { Serial = 0 })),
             .. LengthAndCharacterRules
         ]);
@@ -152,6 +145,19 @@ internal sealed class DefectCatalog
     private static int NonLeapYear(IdDraft draft, Func<int, int, int> next)
     {
         return DateTime.IsLeapYear(draft.FullYear) ? draft.Year + next(1, LeapCycle) : draft.Year;
+    }
+
+    /// <summary>Replaces the birth year with one of <paramref name="range" /> that keeps the date real.</summary>
+    private static Corruption BornInOneOf(InclusiveRange range, int dayOffset)
+    {
+        int[] years = [.. Enumerable.Range(range.First, range.Last - range.First + 1)];
+        // Not year zero, which DateTime does not hold.
+        int[] leapYears = [.. years.Where(year => year > 0 && DateTime.IsLeapYear(year))];
+        return InFields((draft, next) =>
+        {
+            var candidates = draft.Month == February && draft.Day == LeapDay + dayOffset ? leapYears : years;
+            return draft.BornIn(candidates[next(0, candidates.Length)]);
+        });
     }
 
     private static Corruption InFields(Func<IdDraft, Func<int, int, int>, IdDraft> edit)

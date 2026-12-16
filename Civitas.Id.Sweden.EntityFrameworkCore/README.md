@@ -106,19 +106,19 @@ If your column stores a different format (hyphenated short, "16"-prefixed 12-dig
 
 ## Upgrading from version 1
 
-Version 2 accepts no birth year before 1800. Version 1 read and wrote values that a mistyped century had put
-before that year. Reading such a row now throws `InvalidIdNumberException`, which fails the whole query that the row
+Version 2 accepts no birth year before 1800 or after 2099. Version 1 read and wrote values that a mistyped century
+had put outside those years. Reading such a row now throws `InvalidIdNumberException`, which fails the whole query that the row
 is part of. Before upgrading, find and correct those rows. The comparison is between texts of digits, so it needs a
 column of canonical values:
 
 ```sql
 -- PersonalId and CoordinationId
-SELECT * FROM Customer WHERE TaxpayerId < '1800';
+SELECT * FROM Customer WHERE TaxpayerId < '1800' OR TaxpayerId >= '2100';
 
 -- OrganisationId: the twelfth character singles out twelve-character values, and the last line keeps legal
 -- persons with the file-format prefix 16, which still read
 SELECT * FROM Company
-WHERE OrgId < '1800'
+WHERE (OrgId < '1800' OR OrgId >= '2100')
   AND SUBSTRING(OrgId, 12, 1) BETWEEN '0' AND '9'
   AND NOT (SUBSTRING(OrgId, 1, 2) = '16' AND SUBSTRING(OrgId, 5, 2) >= '20');
 ```

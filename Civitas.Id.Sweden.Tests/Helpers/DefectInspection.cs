@@ -50,7 +50,10 @@ internal static class DefectInspection
                                           ? ImpossibleCoordinationDays
                                           : ImpossiblePersonalDays).Contains(Day(text)),
             IdDefect.NonLeapFebruary29 => IsNonLeapFebruary29(text, valid),
-            IdDefect.BirthYearBelowMinimum => IsRealDateBelowMinimum(text, valid),
+            IdDefect.BirthYearBelowMinimum =>
+                IsRealDateInYear(text, valid, static year => year < BirthYearCases.FirstAcceptedYear),
+            IdDefect.BirthYearAboveMaximum =>
+                IsRealDateInYear(text, valid, static year => year > BirthYearCases.LastAcceptedYear),
             IdDefect.SerialZero => KeepsAllBut(SerialDigits, text, valid) && Part(SerialDigits, text) == 0,
             IdDefect.LeadingZero => KeepsAllBut(FirstTwoDigits, text, valid) && text[0] == '0' && text[1] == valid[1],
             IdDefect.TooShort => text.Length == valid.Length - 1 && IsSubsequence(text, valid),
@@ -109,15 +112,16 @@ internal static class DefectInspection
     }
 
     /// <summary>
-    ///     Whether only the year and the check digit may differ, the year is too early, and the date is real. Leap
-    ///     years are decided here, because the calendar types throw for year zero.
+    ///     Whether only the year and the check digit may differ, the year is one that
+    ///     <paramref name="isOutside" /> asks for, and the date is real. Leap years are decided here, because the
+    ///     calendar types throw for year zero.
     /// </summary>
-    private static bool IsRealDateBelowMinimum(string text, string valid)
+    private static bool IsRealDateInYear(string text, string valid, Predicate<int> isOutside)
     {
         if (text.Length != valid.Length || !text.All(char.IsAsciiDigit)) return false;
         var year = FullYear(text);
         var isLeapDay = Month(text) == February && Day(text) is LeapDay or CoordinationLeapDay;
-        return year < BirthYearCases.FirstAcceptedYear && (!isLeapDay || IsLeapYear(year)) &&
+        return isOutside(year) && (!isLeapDay || IsLeapYear(year)) &&
                text[YearLength..^1] == valid[YearLength..^1] && IndependentLuhn.IsValid(text);
     }
 

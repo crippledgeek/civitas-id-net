@@ -86,11 +86,11 @@ public sealed class SwedishOfficialIdFaker
     /// </summary>
     /// <param name="date">The birth date, or the registration date when a legal person's number is drawn.</param>
     /// <exception cref="ArgumentOutOfRangeException">
-    ///     <paramref name="date" /> is before 1800, whichever subtype would be drawn.
+    ///     <paramref name="date" /> is before 1800 or after 2099, whichever subtype would be drawn.
     /// </exception>
     public SwedishOfficialId Generate(DateOnly date)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThan(date, Generation.MinimumBirthDate);
+        Generation.RequireAcceptedBirthYear(date.Year, nameof(date));
         return _next(0, 3) switch
         {
             0 => _personalIdFaker.Generate(date),

@@ -17,8 +17,8 @@ internal sealed class PersonIdGenerator(
     /// <param name="gender">The gender, or <see langword="null" /> for a random one.</param>
     /// <returns>The parts.</returns>
     /// <exception cref="ArgumentOutOfRangeException">
-    ///     <paramref name="gender" /> is not defined, or <paramref name="birthDate" /> is before
-    ///     <see cref="Generation.MinimumBirthDate" />.
+    ///     <paramref name="gender" /> is not defined, or <paramref name="birthDate" /> is in a
+    ///     year that the library does not accept.
     /// </exception>
     public IdDraft Draw(DateOnly birthDate, IdGender? gender)
     {
@@ -40,8 +40,8 @@ internal sealed class PersonIdGenerator(
     /// <param name="gender">The gender, or <see langword="null" /> for a random one.</param>
     /// <returns>The number.</returns>
     /// <exception cref="ArgumentOutOfRangeException">
-    ///     An argument is not defined, or <paramref name="birthDate" /> is before
-    ///     <see cref="Generation.MinimumBirthDate" />.
+    ///     An argument is not defined, or <paramref name="birthDate" /> is in a
+    ///     year that the library does not accept.
     /// </exception>
     public GeneratedId Generate(IdValidity validity, DateOnly? birthDate, IdGender? gender)
     {
@@ -57,8 +57,8 @@ internal sealed class PersonIdGenerator(
     /// <param name="gender">The gender, or <see langword="null" /> for a random one.</param>
     /// <returns>The invalid number.</returns>
     /// <exception cref="ArgumentOutOfRangeException">
-    ///     An argument is not defined or not supported, or <paramref name="birthDate" /> is before
-    ///     <see cref="Generation.MinimumBirthDate" />.
+    ///     An argument is not defined or not supported, or <paramref name="birthDate" /> is in a
+    ///     year that the library does not accept.
     /// </exception>
     /// <exception cref="ArgumentException">The defect cannot be made from <paramref name="birthDate" />.</exception>
     public InvalidGeneratedId Generate(IdDefect defect, DateOnly? birthDate, IdGender? gender)
@@ -69,11 +69,10 @@ internal sealed class PersonIdGenerator(
             : throw new ArgumentException($"{defect} cannot be made from this date.", nameof(birthDate));
     }
 
-    /// <summary>Called before anything is drawn or decided, so that an early date always gives the same exception.</summary>
+    /// <summary>Called before anything is drawn or decided, so that a rejected date always gives the same exception.</summary>
     private static void RequireAccepted(DateOnly? birthDate)
     {
-        if (birthDate is { } date)
-            ArgumentOutOfRangeException.ThrowIfLessThan(date, Generation.MinimumBirthDate, nameof(birthDate));
+        if (birthDate is { } date) Generation.RequireAcceptedBirthYear(date.Year, nameof(birthDate));
     }
 
     private IdDraft DrawFor(DateOnly? birthDate, IdGender? gender)

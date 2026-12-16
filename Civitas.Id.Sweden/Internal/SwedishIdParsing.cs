@@ -26,9 +26,11 @@ internal static class SwedishIdParsing
     /// <summary>
     ///     The first birth year accepted, for personnummer, samordningsnummer and sole traders. Library policy, not
     ///     law: Skatteverket's SKV 704 and the KU schema 12.0 give a person's number the centuries 18, 19 and 20.
-    ///     There is no upper bound.
     /// </summary>
     public const int MinimumBirthYear = 1800;
+
+    /// <summary>The last birth year accepted, for the reason given at <see cref="MinimumBirthYear" />.</summary>
+    public const int MaximumBirthYear = 2099;
 
     /// <summary>
     ///     The lowest first two digits of a legal person's number. Library policy, not law: the schema of Skatteverket's
@@ -62,7 +64,7 @@ internal static class SwedishIdParsing
     /// <param name="reference">The date that inference starts from, normally the current one in Sweden.</param>
     /// <returns>
     ///     The year, unchecked. It can be zero, or negative with a reference year below 200, and a calendar type
-    ///     throws on those, so it must be compared with <see cref="MinimumBirthYear" /> first.
+    ///     throws on those, so it must be compared with the limits first.
     /// </returns>
     public static int ResolveBirthYear(BirthYearDigits digits, ReferenceDate reference)
     {
@@ -280,7 +282,7 @@ internal static class SwedishIdParsing
     {
         if (match.SerialSpan is UnissuedSerial) return InvalidIdNumberReason.InvalidFormat;
         // Before the day, because DaysInMonth throws for a year that no calendar type holds.
-        if (fullYear < MinimumBirthYear) return InvalidIdNumberReason.InvalidDate;
+        if (fullYear is < MinimumBirthYear or > MaximumBirthYear) return InvalidIdNumberReason.InvalidDate;
         if (realDay < 1 || realDay > DateTime.DaysInMonth(fullYear, match.Month)) return InvalidIdNumberReason.InvalidDate;
         return RejectCheckDigit(in match);
     }
