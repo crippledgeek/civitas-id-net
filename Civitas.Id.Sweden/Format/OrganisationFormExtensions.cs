@@ -59,7 +59,7 @@ public static class OrganisationFormExtensions
 
     extension(OrganisationForm form)
     {
-        /// <summary>The two-digit form code (positions 1-2 of the organisation number).</summary>
+        /// <summary>The two-digit form code.</summary>
         public int Code => (int)form;
 
         /// <summary>Swedish-language description of the form.</summary>

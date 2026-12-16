@@ -170,6 +170,12 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   app configures and reads itself, is now validated like the default one. (#93)
 
 ### Added
+- **Civitas.Id.Sweden**: `OrganisationId.Series`, the kind of organisation that the first three digits suggest:
+  `LimitedCompany`, `Partnership`, `CooperativeOrHousing`, `PublicBody` or `Unknown`. It is observed in the open
+  registers of Bolagsverket and SCB, not guaranteed. (#42)
+- **Civitas.Id.Sweden**: `OrganisationId.IsPersonNumber`, true when the number is a person's personnummer or
+  samordningsnummer, as a sole trader's is. False does not mean that the number is not personal data: natural persons
+  can hold other organisation numbers too, such as those that start with 302. (#42)
 - **Civitas.Id.Sweden**: `SwedishOfficialId.ToRoundTripString()`, the form to store or send and read back: a
   person's 12 digits, and for an `OrganisationId` the form `OrganisationId.Parse` reads back as an equal value,
   10 digits for a legal person and the bearer's 12 for a sole trader. `SwedishOfficialIdTypeConverter` writes
