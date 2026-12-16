@@ -165,6 +165,22 @@ follow it: that is normally a VAT number, and what is left can read as a differe
 SELECT * FROM Customer WHERE TaxpayerId LIKE '%SE%';
 ```
 
+Version 2 also rejects a person's number, a sole trader's included, with 000 before the check digit, and a legal
+person's that starts with 0. Version 1 read both, and `Civitas.Id.Sweden.Fakers` 1.x could generate the first. Look up
+the right number, or replace the test data. Like the query for birth years, this needs a column of canonical values: it
+misses a number with a separator or whitespace, and a person's without its century.
+
+```sql
+-- PersonalId and CoordinationId
+SELECT * FROM Customer WHERE TaxpayerId LIKE '________000_';
+
+-- OrganisationId: a sole trader's, then a legal person's without and with the file-format prefix 16
+SELECT * FROM Customer
+WHERE (OrgId LIKE '________000_' AND SUBSTRING(OrgId, 5, 2) < '20')
+   OR OrgId LIKE '0_________'
+   OR OrgId LIKE '160_________';
+```
+
 Version 2 also rejects a value of more than 100 characters, surrounding whitespace included. Version 1 trimmed it
 first. Only a column wider than that can hold one. Run the line for your database for each such ID column:
 

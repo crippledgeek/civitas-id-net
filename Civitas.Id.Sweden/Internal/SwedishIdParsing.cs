@@ -30,6 +30,20 @@ internal static class SwedishIdParsing
     /// </summary>
     public const int MinimumBirthYear = 1800;
 
+    /// <summary>
+    ///     The lowest first two digits of a legal person's number. Library policy, not law: the schema of Skatteverket's
+    ///     employer declaration leaves out 00-09, and so do the organisationsnummer libraries. The schema also leaves
+    ///     out 40-49, 65, 67 and 69. Those are accepted, because no other source excludes them and some are forms in
+    ///     <see cref="Format.OrganisationForm" />.
+    /// </summary>
+    public const int MinimumLegalPersonPrefix = 10;
+
+    /// <summary>
+    ///     The serial that no person's number has: SKV 704 and SKV 707 give the series 001-999. A legal person's number
+    ///     can have it.
+    /// </summary>
+    private const string UnissuedSerial = "000";
+
     /// <summary>The year of a century and its last two digits, as written.</summary>
     [Pure]
     public static int ComposeYear(int century, int twoDigitYear)
@@ -249,11 +263,11 @@ internal static class SwedishIdParsing
     }
 
     /// <summary>
-    ///     The first rule that the date and the check digit of a person's number break. Used for persons and for the
-    ///     sole traders among organisation numbers. Caller has already resolved <paramref name="fullYear"/> and
-    ///     <paramref name="realDay"/>.
+    ///     The first rule that the serial, the date and the check digit of a person's number break. Used for persons
+    ///     and for the sole traders among organisation numbers. Caller has already resolved
+    ///     <paramref name="fullYear"/> and <paramref name="realDay"/>.
     /// </summary>
-    /// <param name="match">The structural match, which supplies the month and the ten digits.</param>
+    /// <param name="match">The structural match, which supplies the serial, the month and the ten digits.</param>
     /// <param name="fullYear">The resolved year, which may be no calendar year.</param>
     /// <param name="realDay">
     ///     The calendar day (1..31). For samordningsnummer the caller passes
@@ -264,7 +278,8 @@ internal static class SwedishIdParsing
     internal static InvalidIdNumberReason? RejectPersonShapedBody(
         in SwedishIdSpanMatch match, int fullYear, int realDay)
     {
-        // First, because DaysInMonth throws for a year that no calendar type holds.
+        if (match.SerialSpan is UnissuedSerial) return InvalidIdNumberReason.InvalidFormat;
+        // Before the day, because DaysInMonth throws for a year that no calendar type holds.
         if (fullYear < MinimumBirthYear) return InvalidIdNumberReason.InvalidDate;
         if (realDay < 1 || realDay > DateTime.DaysInMonth(fullYear, match.Month)) return InvalidIdNumberReason.InvalidDate;
         return RejectCheckDigit(in match);
@@ -298,7 +313,9 @@ internal static class SwedishIdParsing
             case >= 20:
                 // Legal person: month and day are not calendar values, and only the file-format prefix "16" may
                 // stand where a person's number has its century.
-                rejection = personCentury is null or 16 ? RejectCheckDigit(in match) : InvalidIdNumberReason.InvalidFormat;
+                rejection = personCentury is null or 16 && match.Year >= MinimumLegalPersonPrefix
+                    ? RejectCheckDigit(in match)
+                    : InvalidIdNumberReason.InvalidFormat;
                 personCentury = null;
                 break;
             case >= 1 and <= 12 when match.Day is >= 1 and <= 31 or >= 61 and <= 91:

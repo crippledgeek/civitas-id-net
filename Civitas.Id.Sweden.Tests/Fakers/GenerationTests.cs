@@ -34,13 +34,28 @@ public class GenerationTests
 
     public class RandomGenderDigit
     {
+        /// <summary>The first serial whose first two digits are not both zero.</summary>
+        private const int FirstSerialWithoutTwoZeros = 10;
+
+        /// <summary>The source is the lowest or the highest draw, so that both ends are reached.</summary>
+        [Test]
+        [Arguments(true, 0, 1, 9)]
+        [Arguments(false, 0, 2, 8)]
+        [Arguments(false, 9, 2, 8)]
+        [Arguments(false, 10, 0, 8)]
+        public async Task RandomGenderDigit_IsNeverTheThirdZero(bool male, int serial, int lowest, int highest)
+        {
+            await Assert.That(Generation.RandomGenderDigit((min, _) => min, male, serial)).IsEqualTo(lowest);
+            await Assert.That(Generation.RandomGenderDigit((_, max) => max - 1, male, serial)).IsEqualTo(highest);
+        }
+
         [Test]
         public async Task RandomGenderDigit_Male_AlwaysOdd()
         {
             var rng = new Random(1);
             for (var i = 0; i < 100; i++)
             {
-                var d = Generation.RandomGenderDigit(rng.Next, true);
+                var d = Generation.RandomGenderDigit(rng.Next, true, 0);
                 await Assert.That(d % 2).IsEqualTo(1);
                 await Assert.That(d).IsGreaterThanOrEqualTo(0);
                 await Assert.That(d).IsLessThanOrEqualTo(9);
@@ -53,7 +68,7 @@ public class GenerationTests
             var rng = new Random(1);
             for (var i = 0; i < 100; i++)
             {
-                var d = Generation.RandomGenderDigit(rng.Next, false);
+                var d = Generation.RandomGenderDigit(rng.Next, false, FirstSerialWithoutTwoZeros);
                 await Assert.That(d % 2).IsEqualTo(0);
                 await Assert.That(d).IsGreaterThanOrEqualTo(0);
                 await Assert.That(d).IsLessThanOrEqualTo(9);
@@ -67,7 +82,7 @@ public class GenerationTests
         public async Task DraftPersonnummer_ProducesValidLuhn12Digit()
         {
             var birth = new DateOnly(2008, 5, 8);
-            var built = Generation.DraftPersonnummer(birth, 0, 0).Render();
+            var built = Generation.DraftPersonnummer(birth, 0, 1).Render();
 
             await Assert.That(built.Length).IsEqualTo(12);
             await Assert.That(PersonalId.IsValid(built)).IsTrue();
@@ -80,7 +95,7 @@ public class GenerationTests
         public async Task DraftSamordningsnummer_DayOffsetBy60()
         {
             var birth = new DateOnly(2008, 5, 8);
-            var built = Generation.DraftSamordningsnummer(birth, 0, 0).Render();
+            var built = Generation.DraftSamordningsnummer(birth, 0, 1).Render();
 
             await Assert.That(built.Length).IsEqualTo(12);
             await Assert.That(built.Substring(6, 2)).IsEqualTo("68");

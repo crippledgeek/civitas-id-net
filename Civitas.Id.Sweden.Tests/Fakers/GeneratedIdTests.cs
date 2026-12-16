@@ -39,7 +39,8 @@ public class GeneratedIdTests
         IdDefect[] agreed =
         [
             IdDefect.WrongCheckDigit, IdDefect.ImpossibleMonth, IdDefect.ImpossibleDay, IdDefect.NonLeapFebruary29,
-            IdDefect.BirthYearBelowMinimum, IdDefect.TooShort, IdDefect.TooLong, IdDefect.NonAsciiDigit, IdDefect.MisplacedSeparator
+            IdDefect.BirthYearBelowMinimum, IdDefect.SerialZero, IdDefect.LeadingZero, IdDefect.TooShort,
+            IdDefect.TooLong, IdDefect.NonAsciiDigit, IdDefect.MisplacedSeparator
         ];
 
         await Assert.That(Enum.GetValues<IdDefect>().SequenceEqual(agreed)).IsTrue();

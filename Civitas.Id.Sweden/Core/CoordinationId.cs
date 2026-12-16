@@ -19,7 +19,8 @@ namespace Civitas.Id.Sweden.Core;
 /// <remarks>
 ///     A birth year before 1800 is not accepted, whether the century is written out or inferred. This is
 ///     library policy, not law: Skatteverket's SKV 704 and the KU schema 12.0 give a person's number the centuries
-///     18, 19 and 20. There is no upper bound.
+///     18, 19 and 20. There is no upper bound. The serial 000 is not accepted either: SKV 707
+///     gives the series 001-999.
 /// </remarks>
 [TypeConverter(typeof(CoordinationIdTypeConverter))]
 [JsonConverter(typeof(CoordinationIdJsonConverter))]

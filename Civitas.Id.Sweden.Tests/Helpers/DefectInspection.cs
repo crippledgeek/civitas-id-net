@@ -9,9 +9,11 @@ internal static class DefectInspection
     /// <summary>The parts are positions in the last ten digits, which leave out any century.</summary>
     private const int BodyLength = 10;
 
-    private const int MonthOffset = 2;
-    private const int DayOffset = 4;
-    private const int PartLength = 2;
+    private static readonly Range FirstTwoDigits = ..2;
+    private static readonly Range MonthDigits = 2..4;
+    private static readonly Range DayDigits = 4..6;
+    private static readonly Range SerialDigits = 6..9;
+
     private const int DigitsAfterSeparator = 4;
     private const int YearLength = 4;
     private const int February = 2;
@@ -42,13 +44,15 @@ internal static class DefectInspection
             IdDefect.WrongCheckDigit =>
                 text.Length == valid.Length && text[..^1] == valid[..^1] && char.IsAsciiDigit(text[^1]) &&
                 !IndependentLuhn.IsValid(text),
-            IdDefect.ImpossibleMonth => KeepsAllBut(MonthOffset, text, valid) && ImpossibleMonths.Contains(Month(text)),
-            IdDefect.ImpossibleDay => KeepsAllBut(DayOffset, text, valid) &&
+            IdDefect.ImpossibleMonth => KeepsAllBut(MonthDigits, text, valid) && ImpossibleMonths.Contains(Month(text)),
+            IdDefect.ImpossibleDay => KeepsAllBut(DayDigits, text, valid) &&
                                       (IsCoordinationDay(Day(valid))
                                           ? ImpossibleCoordinationDays
                                           : ImpossiblePersonalDays).Contains(Day(text)),
             IdDefect.NonLeapFebruary29 => IsNonLeapFebruary29(text, valid),
             IdDefect.BirthYearBelowMinimum => IsRealDateBelowMinimum(text, valid),
+            IdDefect.SerialZero => KeepsAllBut(SerialDigits, text, valid) && Part(SerialDigits, text) == 0,
+            IdDefect.LeadingZero => KeepsAllBut(FirstTwoDigits, text, valid) && text[0] == '0' && text[1] == valid[1],
             IdDefect.TooShort => text.Length == valid.Length - 1 && IsSubsequence(text, valid),
             IdDefect.TooLong =>
                 text.Length == valid.Length + 1 && text.All(char.IsAsciiDigit) && IsSubsequence(valid, text),
@@ -63,12 +67,12 @@ internal static class DefectInspection
 
     public static int Month(string text)
     {
-        return Part(MonthOffset, text);
+        return Part(MonthDigits, text);
     }
 
     public static int Day(string text)
     {
-        return Part(DayOffset, text);
+        return Part(DayDigits, text);
     }
 
     public static int FullYear(string text)
@@ -76,17 +80,17 @@ internal static class DefectInspection
         return int.Parse(text.AsSpan(0, YearLength), NumberStyles.None, CultureInfo.InvariantCulture);
     }
 
-    private static int Part(int offset, string text)
+    private static int Part(Range digits, string text)
     {
-        return int.Parse(text.AsSpan(text.Length - BodyLength + offset, PartLength), NumberStyles.None,
-            CultureInfo.InvariantCulture);
+        return int.Parse(text.AsSpan(text.Length - BodyLength)[digits], NumberStyles.None, CultureInfo.InvariantCulture);
     }
 
-    /// <summary>Whether only the part at <paramref name="offset" /> and the check digit may differ.</summary>
-    private static bool KeepsAllBut(int offset, string text, string valid)
+    /// <summary>Whether only <paramref name="digits" /> of the last ten and the check digit may differ.</summary>
+    private static bool KeepsAllBut(Range digits, string text, string valid)
     {
+        var (offset, length) = digits.GetOffsetAndLength(BodyLength);
         var start = valid.Length - BodyLength + offset;
-        var end = start + PartLength;
+        var end = start + length;
         return text.Length == valid.Length && text[..start] == valid[..start] &&
                text[end..^1] == valid[end..^1] && IndependentLuhn.IsValid(text);
     }

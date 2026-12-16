@@ -64,7 +64,12 @@ internal sealed class DefectCatalog
         ForPersons(new InclusiveRange(92, 99), IdDraft.CoordinationDayOffset);
 
     /// <summary>The defects of a legal person's number, which has no date to break.</summary>
-    public static DefectCatalog LegalPerson { get; } = new([WrongCheckDigit, .. LengthAndCharacterRules]);
+    public static DefectCatalog LegalPerson { get; } = new(
+    [
+        WrongCheckDigit,
+        new DefectRule(IdDefect.LeadingZero, InFields((draft, _) => draft with { Year = draft.Year % DecimalBase })),
+        .. LengthAndCharacterRules
+    ]);
 
     /// <summary>The supported defects, in a stable order.</summary>
     public IReadOnlyList<IdDefect> Supported { get; }
@@ -138,6 +143,7 @@ internal sealed class DefectCatalog
                     : YearsBelowMinimum;
                 return draft.BornIn(years[next(0, years.Length)]);
             })),
+            new DefectRule(IdDefect.SerialZero, InFields((draft, _) => draft with { Serial = 0 })),
             .. LengthAndCharacterRules
         ]);
     }

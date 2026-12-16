@@ -38,6 +38,9 @@ internal readonly ref struct SwedishIdSpanMatch
     /// <summary>Allocation-free span over the 4-digit unique suffix.</summary>
     public ReadOnlySpan<char> UniqueSpan => Source.Slice(UniqueStart, 4);
 
+    /// <summary>The three digits before the check digit.</summary>
+    public ReadOnlySpan<char> SerialSpan => UniqueSpan[..3];
+
     /// <summary>Writes the ten digits, without century or separator, to the start of <paramref name="destination"/>.</summary>
     public void CopyTenDigitsTo(Span<char> destination)
     {

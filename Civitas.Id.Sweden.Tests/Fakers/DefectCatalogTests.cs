@@ -10,8 +10,8 @@ public class DefectCatalogTests
     private const int Seed = 7;
     private const int Samples = 2000;
     private const int ReasonSamples = 100;
-    private const int PersonDefects = 9;
-    private const int LegalPersonDefects = 5;
+    private const int PersonDefects = 10;
+    private const int LegalPersonDefects = 6;
     private const int LegalPersonKind = 2;
     private const int Serial = 120;
     private const int GenderDigit = 4;
@@ -43,22 +43,22 @@ public class DefectCatalogTests
     public class Supported
     {
         [Test]
-        public async Task Persons_SupportEveryDefectInOrder()
+        public async Task Persons_SupportEveryOtherDefectInOrder()
         {
-            var every = Enum.GetValues<IdDefect>();
+            var every = Enum.GetValues<IdDefect>().Where(defect => defect != IdDefect.LeadingZero).ToList();
 
-            await Assert.That(every.Length).IsEqualTo(PersonDefects);
+            await Assert.That(every.Count).IsEqualTo(PersonDefects);
             await Assert.That(DefectCatalog.Personnummer.Supported.SequenceEqual(every)).IsTrue();
             await Assert.That(DefectCatalog.Samordningsnummer.Supported.SequenceEqual(every)).IsTrue();
         }
 
         [Test]
-        public async Task LegalPersons_SupportTheTextualDefectsInOrder()
+        public async Task LegalPersons_SupportTheDefectsWithoutADateInOrder()
         {
             IdDefect[] expected =
             [
-                IdDefect.WrongCheckDigit, IdDefect.TooShort, IdDefect.TooLong, IdDefect.NonAsciiDigit,
-                IdDefect.MisplacedSeparator
+                IdDefect.WrongCheckDigit, IdDefect.LeadingZero, IdDefect.TooShort, IdDefect.TooLong,
+                IdDefect.NonAsciiDigit, IdDefect.MisplacedSeparator
             ];
 
             await Assert.That(DefectCatalog.LegalPerson.Supported.SequenceEqual(expected)).IsTrue();
@@ -97,18 +97,13 @@ public class DefectCatalogTests
             }
         }
 
-        /// <summary>A wrong check digit is seen only by the types whose dates the number has.</summary>
+        /// <summary>A type that cannot have the number's date gives that as the reason, whatever else is wrong.</summary>
         private static IReadOnlyList<ExpectedRejection> ReasonsOf(int kind, IdDefect defect)
         {
             return defect switch
             {
-                IdDefect.WrongCheckDigit =>
-                [
-                    ExpectedRejection.For<PersonalId>(ReasonIf(kind == 0)),
-                    ExpectedRejection.For<CoordinationId>(ReasonIf(kind == 1)),
-                    ExpectedRejection.For<OrganisationId>(InvalidIdNumberReason.InvalidChecksum),
-                    ExpectedRejection.ByAny(InvalidIdNumberReason.InvalidChecksum)
-                ],
+                IdDefect.WrongCheckDigit => ForTheTypesOf(InvalidIdNumberReason.InvalidChecksum),
+                IdDefect.SerialZero or IdDefect.LeadingZero => ForTheTypesOf(InvalidIdNumberReason.InvalidFormat),
                 IdDefect.TooShort or IdDefect.TooLong =>
                     ExpectedRejection.ByEveryType(InvalidIdNumberReason.InvalidLength),
                 IdDefect.NonAsciiDigit or IdDefect.MisplacedSeparator =>
@@ -116,9 +111,15 @@ public class DefectCatalogTests
                 _ => ExpectedRejection.ByEveryType(InvalidIdNumberReason.InvalidDate)
             };
 
-            static InvalidIdNumberReason ReasonIf(bool ownType)
+            IReadOnlyList<ExpectedRejection> ForTheTypesOf(InvalidIdNumberReason reason)
             {
-                return ownType ? InvalidIdNumberReason.InvalidChecksum : InvalidIdNumberReason.InvalidDate;
+                return
+                [
+                    ExpectedRejection.For<PersonalId>(kind == 0 ? reason : InvalidIdNumberReason.InvalidDate),
+                    ExpectedRejection.For<CoordinationId>(kind == 1 ? reason : InvalidIdNumberReason.InvalidDate),
+                    ExpectedRejection.For<OrganisationId>(reason),
+                    ExpectedRejection.ByAny(reason)
+                ];
             }
         }
 
@@ -280,7 +281,7 @@ public class DefectCatalogTests
                     DefectCatalog.LegalPerson.Corrupt(IdDefect.ImpossibleMonth, draft, new Random(Seed).Next))
                 .Throws<ArgumentOutOfRangeException>();
             await Assert.That(() =>
-                    DefectCatalog.Personnummer.Corrupt((IdDefect)PersonDefects, draft, new Random(Seed).Next))
+                    DefectCatalog.Personnummer.Corrupt((IdDefect)(-1), draft, new Random(Seed).Next))
                 .Throws<ArgumentOutOfRangeException>();
         }
     }

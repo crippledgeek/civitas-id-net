@@ -118,7 +118,7 @@ Returns 400 with body:
 }
 ```
 
-The `reason` value is the first rule that the input broke, in this order: `Empty`, `InvalidLength`, `InvalidFormat`, `InvalidDate`, `InvalidChecksum`. `SwedishOfficialId.ParseAny` asks several types, so it gives `UnsupportedIdType` for everything but the first two.
+The `reason` value is the first rule that the input broke, in this order: `Empty`, `InvalidLength`, `InvalidFormat`, `InvalidDate`, `InvalidChecksum`. One exception: a month or a day that the type never has, such as month 13, is found before the serial 000, which is an `InvalidFormat`. `SwedishOfficialId.ParseAny` asks several types, so it gives `UnsupportedIdType` for everything but the first two.
 
 Row 3 — MVC `[ApiController]` ModelState failure:
 

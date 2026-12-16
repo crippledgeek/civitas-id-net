@@ -30,10 +30,22 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   correct them before upgrading. One such row fails the whole query with `Civitas.Id.Sweden.EntityFrameworkCore` or
   `Civitas.Id.Sweden.Dapper`, whose READMEs have a query that finds them. Dapper's exception message can contain the
   stored value. (#30)
+- **Civitas.Id.Sweden**: two kinds of number are no longer accepted, by any entry point: a personnummer, a
+  samordningsnummer or a sole trader's organisation number with the serial 000, and a legal person's organisation
+  number that starts with 0. The reason is `InvalidFormat`. The serial 000 is never issued: SKV 704 and SKV 707 give
+  persons the series 001 to 999. Rejecting the leading 0 is library policy: the schema of the employer declaration
+  leaves it out. Stored ones no longer read, and one such row fails the whole query with
+  `Civitas.Id.Sweden.EntityFrameworkCore` or `Civitas.Id.Sweden.Dapper`, whose READMEs have a query that finds them in
+  a column of canonical values. Dapper's exception message can contain the stored value. (#30)
+- **Civitas.Id.Sweden.Fakers**: `PersonalIdFaker`, `CoordinationIdFaker`, `OrganisationIdFaker` (for sole traders) and
+  `SwedishOfficialIdFaker` no longer generate the serial 000. Version 1 did for about one in five hundred women, so
+  test data generated and stored with it can hold numbers that version 2 rejects. Only those numbers change for a
+  given seed. `OrganisationIdFaker.Generate(OrganisationForm)` throws
+  `ArgumentOutOfRangeException` for every value below 10, and not only for `None`. (#30)
 - **Civitas.Id.Sweden.Fakers**: for a person's birth date before 1800, `Generate`, `GenerateMale` and
   `GenerateFemale` throw `ArgumentOutOfRangeException`, and so does `SwedishOfficialIdFaker.Generate(DateOnly)`,
   whichever type it would draw. `GenerateCentenarian` throws it with a clock before 1900 and, from 1900 to 1909,
-  generates no one born before 1800. Other seeded output is unchanged. (#50)
+  generates no one born before 1800. This changes no other seeded output. (#50)
 - **Civitas.Id.Sweden.DataAnnotations**: a value of the wrong type, such as an `int`, now fails the four `Valid*Id`
   attributes with the attribute's error message, as it does for any `ValidationAttribute`, where it gave
   "Type Int32 is not a PersonalId." and its like. (#57)
@@ -107,7 +119,8 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   `Civitas.Id.Sweden.Json` no longer depends on `Microsoft.Extensions.Options.DataAnnotations`. (#96)
 - **Civitas.Id.Sweden**, **Civitas.Id.Sweden.AspNetCore**: `InvalidIdNumberException.Reason`, its message and the
   `reason` member of the 400 response now say what is wrong with the number: the first of `Empty`, `InvalidLength`,
-  `InvalidFormat`, `InvalidDate` and `InvalidChecksum`. From `PersonalId`, `CoordinationId` and `OrganisationId` it
+  `InvalidFormat`, `InvalidDate` and `InvalidChecksum`, except that a month or a day that the type never has, such as
+  month 13, is found before the serial 000. From `PersonalId`, `CoordinationId` and `OrganisationId` it
   was always `InvalidFormat`. A number of another type has a date that the type cannot have, so a samordningsnummer
   read as a `PersonalId` gives `InvalidDate`. `SwedishOfficialId.ParseAny` still gives `UnsupportedIdType`, except for
   empty input and a wrong length. This does not change what is accepted. Code that compares the reason with

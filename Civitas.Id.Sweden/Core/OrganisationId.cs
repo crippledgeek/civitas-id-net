@@ -19,7 +19,9 @@ namespace Civitas.Id.Sweden.Core;
 /// <remarks>
 ///     A sole trader's number (Enskild firma) with a birth year before 1800 is not accepted. This is library policy,
 ///     not law: Skatteverket's SKV 704 and the KU schema 12.0 give a person's number the centuries 18, 19 and 20.
-///     There is no upper bound, and a legal person's number has no birth year.
+///     There is no upper bound, and a legal person's number has no birth year. A sole trader's number with the serial 000
+///     is not accepted either, because it is never issued. Nor is a legal person's that starts with 0, which is library
+///     policy: the schema of Skatteverket's employer declaration leaves it out.
 /// </remarks>
 [TypeConverter(typeof(OrganisationIdTypeConverter))]
 [JsonConverter(typeof(OrganisationIdJsonConverter))]
