@@ -68,12 +68,10 @@ public class BirthYearLimitsTests
             ];
             foreach (var (entryPoint, cases) in kinds)
             {
-                foreach (var text in cases.Accepted.SelectMany(BirthYearForms.DecoratedForms))
-                {
-                    await Assert.That(ParserProbe.AcceptedBy(text)).Contains(entryPoint);
-                    await Assert.That(ParserProbe.AcceptedBy(text)).Contains("OrganisationId/plain");
-                }
+                string[] expected = [entryPoint, "OrganisationId/plain"];
 
+                await Assert.That(cases.Accepted.SelectMany(BirthYearForms.DecoratedForms)
+                    .IndexesWhere(text => expected.Except(ParserProbe.AcceptedBy(text)).Any())).IsEmpty();
                 await Assert.That(cases.Rejected.SelectMany(BirthYearForms.DecoratedForms)
                     .IndexesWhere(text => ParserProbe.AcceptedBy(text).Count > 0)).IsEmpty();
             }
@@ -117,15 +115,16 @@ public class BirthYearLimitsTests
         [Test]
         public async Task EarlyReferenceYear_ParseRejectsTheDate()
         {
-            foreach (var year in EarlyReferenceYears)
+            var samples = EarlyReferenceYears
+                .SelectMany(_ => BirthYearCases.Personnummer.ShortForms(0), (year, text) => (Year: year, Text: text))
+                .ToList();
+
+            foreach (var (year, text) in samples)
             {
-                foreach (var text in BirthYearCases.Personnummer.ShortForms(0))
-                {
-                    await Assert.That(Rejections.ReasonOf(() => PersonalId.Parse(text, MidYear.DateIn(year))))
-                        .IsEqualTo(InvalidIdNumberReason.InvalidDate);
-                    await Assert.That(Rejections.ReasonOf(() => SwedishOfficialId.ParseAny(text, MidYear.ClockIn(year))))
-                        .IsEqualTo(InvalidIdNumberReason.UnsupportedIdType);
-                }
+                await Assert.That(Rejections.ReasonOf(() => PersonalId.Parse(text, MidYear.DateIn(year))))
+                    .IsEqualTo(InvalidIdNumberReason.InvalidDate);
+                await Assert.That(Rejections.ReasonOf(() => SwedishOfficialId.ParseAny(text, MidYear.ClockIn(year))))
+                    .IsEqualTo(InvalidIdNumberReason.UnsupportedIdType);
             }
         }
 

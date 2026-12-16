@@ -86,23 +86,16 @@ public class TypedParameterStatusTests
             ("/personal/", BirthYearCases.Personnummer), ("/coordination/", BirthYearCases.Samordningsnummer),
             .. BirthYearCases.All.Select(static cases => ("/organisation/", cases))
         ];
-        foreach (var (route, cases) in routes)
-        {
-            foreach (var text in cases.Accepted)
-            {
-                var accepted = await GetAsync(environment, route + text).ConfigureAwait(false);
-                await Assert.That(accepted.Status).IsEqualTo(HttpStatusCode.OK);
-            }
 
-            var rejection = await GetAsync(environment, route + cases.WithWrongCheckDigit).ConfigureAwait(false);
-            await Assert.That(rejection.Status).IsEqualTo(HttpStatusCode.BadRequest);
-            foreach (var text in cases.Rejected)
-            {
-                var response = await GetAsync(environment, route + text).ConfigureAwait(false);
-                await Assert.That(response.Status).IsEqualTo(HttpStatusCode.BadRequest);
-                await UnprintedAssert.AreEqual(response.WithoutTraceId, rejection.WithoutTraceId).ConfigureAwait(false);
-            }
-        }
+        var accepted = await GetAllAsync(environment, routes
+            .SelectMany(kind => kind.Cases.Accepted, (kind, number) => kind.Route + number)).ConfigureAwait(false);
+        var rejected = await GetAllAsync(environment, routes
+            .SelectMany(kind => kind.Cases.Rejected.Append(kind.Cases.WithWrongCheckDigit),
+                (kind, number) => kind.Route + number)).ConfigureAwait(false);
+
+        await Assert.That(accepted.IndexesWhere(answer => answer.Status != HttpStatusCode.OK)).IsEmpty();
+        await Assert.That(rejected.IndexesWhere(answer => answer.Status != HttpStatusCode.BadRequest)).IsEmpty();
+        await Assert.That(rejected.Select(answer => answer.WithoutTraceId).Distinct().Count()).IsEqualTo(1);
     }
 
     [Test]
@@ -255,6 +248,9 @@ public class TypedParameterStatusTests
 
     private static Task<ProbeResponse> GetAsync(string environment, string path, Action<WebApplication> use)
         => GetAsync(new TestHostSetup(environment) { Use = use }, path);
+
+    private static Task<ProbeResponse[]> GetAllAsync(string environment, IEnumerable<string> paths)
+        => Task.WhenAll(paths.Select(path => GetAsync(environment, path)));
 
     private static async Task<ProbeResponse> GetAsync(TestHostSetup setup, string path)
     {

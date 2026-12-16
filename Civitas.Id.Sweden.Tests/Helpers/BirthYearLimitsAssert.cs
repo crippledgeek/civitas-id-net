@@ -15,14 +15,11 @@ internal static class BirthYearLimitsAssert
     {
         var wrongCheckDigit =
             expected is InvalidIdNumberReason.InvalidDate ? InvalidIdNumberReason.InvalidChecksum : expected;
-        foreach (var cases in kinds)
-        {
-            foreach (var text in cases.Accepted)
-                await Assert.That(read(text) is not null).IsTrue();
 
-            await Assert.That(Rejections.ReasonOf(() => read(cases.WithWrongCheckDigit))).IsEqualTo(wrongCheckDigit);
-            foreach (var text in cases.Rejected)
-                await Assert.That(Rejections.ReasonOf(() => read(text))).IsEqualTo(expected);
-        }
+        await Assert.That(kinds.SelectMany(cases => cases.Accepted).IndexesWhere(text => read(text) is null)).IsEmpty();
+        await Assert.That(kinds.Select(cases => cases.WithWrongCheckDigit)
+            .IndexesWhere(text => Rejections.ReasonOf(() => read(text)) != wrongCheckDigit)).IsEmpty();
+        await Assert.That(kinds.SelectMany(cases => cases.Rejected)
+            .IndexesWhere(text => Rejections.ReasonOf(() => read(text)) != expected)).IsEmpty();
     }
 }

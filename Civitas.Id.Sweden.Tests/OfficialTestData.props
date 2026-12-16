@@ -7,7 +7,7 @@
     <OfficialTestDataSource Include="CsvLoader;FixtureFiles;FixtureSpec" />
     <OfficialTestDataSource Include="CheckDigits;LegalPersonNumber;LegalPersonNumbers" />
     <OfficialTestDataSource Include="OfficialNumber;OfficialNumbers;OfficialPersonnummer;OfficialSamordningsnummer" />
-    <OfficialTestDataSource Include="BirthYearCases;BirthYearSamples;GeneratedNumbers" />
+    <OfficialTestDataSource Include="BirthYearCases;BirthYearSamples;GeneratedNumbers;SampleIndexes" />
     <Compile Include="@(OfficialTestDataSource->'$(MSBuildThisFileDirectory)Helpers\%(Identity).cs')" Link="OfficialTestData\%(Filename)%(Extension)" />
     <OfficialTestDataFile Include="Testpersonnummer 1890-1899.csv;Testpersonnummer_2000-2009_official.csv" />
     <OfficialTestDataFile Include="Testsamordningsnummer_2019_official.csv;Testsamordningsnummer_2020_official.csv" />

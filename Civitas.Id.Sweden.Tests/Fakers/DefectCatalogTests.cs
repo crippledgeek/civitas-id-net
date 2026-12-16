@@ -130,9 +130,8 @@ public class DefectCatalogTests
             {
                 var text = drafts[0].Render();
                 await Assert.That(ParserProbe.AcceptedBy(text)).IsNotEmpty();
-                foreach (var defect in catalog.Supported)
-                    await Assert.That(DefectInspection.BreaksOnlyItsRule(new InvalidGeneratedId(text, defect), text))
-                        .IsFalse();
+                await Assert.That(catalog.Supported.Where(defect =>
+                    DefectInspection.BreaksOnlyItsRule(new InvalidGeneratedId(text, defect), text))).IsEmpty();
             }
         }
 

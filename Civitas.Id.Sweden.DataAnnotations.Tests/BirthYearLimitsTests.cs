@@ -8,16 +8,14 @@ public class BirthYearLimitsTests
     private static async Task AssertLimitsAsync(ValidationAttribute sut, IReadOnlyList<BirthYearCases> kinds)
     {
         var context = new ValidationContext(new object());
-        foreach (var cases in kinds)
-        {
-            foreach (var text in cases.Accepted)
-                await Assert.That(sut.GetValidationResult(text, context) is null).IsTrue();
+        var accepted = kinds.SelectMany(cases => cases.Accepted)
+            .Select(text => sut.GetValidationResult(text, context));
+        var rejected = kinds.SelectMany(cases => cases.Rejected.Append(cases.WithWrongCheckDigit))
+            .Select(text => sut.GetValidationResult(text, context)).ToList();
 
-            var rejection = sut.GetValidationResult(cases.WithWrongCheckDigit, context);
-            await Assert.That(rejection is null).IsFalse();
-            foreach (var text in cases.Rejected)
-                await Assert.That(sut.GetValidationResult(text, context)?.ErrorMessage == rejection!.ErrorMessage).IsTrue();
-        }
+        await Assert.That(accepted.IndexesWhere(result => result is not null)).IsEmpty();
+        await Assert.That(rejected.IndexesWhere(result => result is null)).IsEmpty();
+        await Assert.That(rejected.Select(result => result?.ErrorMessage).Distinct().Count()).IsEqualTo(1);
     }
 
     [Test]

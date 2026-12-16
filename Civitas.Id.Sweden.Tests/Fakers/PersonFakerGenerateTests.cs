@@ -153,16 +153,15 @@ public abstract class PersonFakerGenerateTests
                 (Action<PersonGeneration, DateOnly>)((faker, date) => faker.GenerateDefect(defect, date, null))))
             .ToList();
 
-        foreach (var call in calls)
-            foreach (var date in outside)
-            {
-                var faker = Create(Seed);
+        foreach (var (call, date) in calls.SelectMany(_ => outside, (call, date) => (call, date)))
+        {
+            var faker = Create(Seed);
 
-                var thrown = await Assert.That(() => call(faker, date)).ThrowsExactly<ArgumentOutOfRangeException>();
-                await Assert.That(thrown!.ParamName).IsEqualTo("birthDate");
-                await Assert.That(faker.Generate(IdValidity.Valid, null, null))
-                    .IsEqualTo(Create(Seed).Generate(IdValidity.Valid, null, null));
-            }
+            var thrown = await Assert.That(() => call(faker, date)).ThrowsExactly<ArgumentOutOfRangeException>();
+            await Assert.That(thrown!.ParamName).IsEqualTo("birthDate");
+            await Assert.That(faker.Generate(IdValidity.Valid, null, null))
+                .IsEqualTo(Create(Seed).Generate(IdValidity.Valid, null, null));
+        }
     }
 
     [Test]

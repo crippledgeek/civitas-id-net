@@ -34,22 +34,28 @@ public class FakerBirthYearTests
         new("year", (faker, date) => faker.GenerateFemale(date.Year, date.Month, date.Day))
     ];
 
+    /// <summary>Every faker with every method and every one of the dates.</summary>
+    private static IEnumerable<(Func<int, IPersonIdFaker<PhysicalPersonId>> Create, Method Method, DateOnly Date)> Calls(
+        IReadOnlyList<DateOnly> dates)
+    {
+        return PersonFakers.SelectMany(_ => Methods, (create, method) => (create, method))
+            .SelectMany(_ => dates, (pair, date) => (pair.create, pair.method, date));
+    }
+
     public class ForADate
     {
         [Test]
         public async Task OutsideTheAcceptedYears_ThrowsWithoutADraw()
         {
-            foreach (var create in PersonFakers)
-                foreach (var method in Methods)
-                    foreach (var date in Rejected)
-                    {
-                        var faker = create(Seed);
+            foreach (var (create, method, date) in Calls(Rejected))
+            {
+                var faker = create(Seed);
 
-                        var thrown = await Assert.That(() => { _ = method.Generate(faker, date); })
-                            .ThrowsExactly<ArgumentOutOfRangeException>();
-                        await Assert.That(thrown!.ParamName).IsEqualTo(method.DateParameter);
-                        await UnprintedAssert.AreEqual(faker.Generate(), create(Seed).Generate()).ConfigureAwait(false);
-                    }
+                var thrown = await Assert.That(() => { _ = method.Generate(faker, date); })
+                    .ThrowsExactly<ArgumentOutOfRangeException>();
+                await Assert.That(thrown!.ParamName).IsEqualTo(method.DateParameter);
+                await UnprintedAssert.AreEqual(faker.Generate(), create(Seed).Generate()).ConfigureAwait(false);
+            }
         }
 
         /// <summary>No date at all comes before a date that is not accepted.</summary>
@@ -69,15 +75,13 @@ public class FakerBirthYearTests
         [Test]
         public async Task InTheAcceptedYears_GeneratesANumberThatParses()
         {
-            foreach (var create in PersonFakers)
-                foreach (var method in Methods)
-                    foreach (var date in Accepted)
-                    {
-                        var id = method.Generate(create(Seed), date);
+            foreach (var (create, method, date) in Calls(Accepted))
+            {
+                var id = method.Generate(create(Seed), date);
 
-                        await Assert.That(id.BirthDate).IsEqualTo(date);
-                        await UnprintedAssert.AreEqual(SwedishOfficialId.ParseAny(id.LongFormat()), id).ConfigureAwait(false);
-                    }
+                await Assert.That(id.BirthDate).IsEqualTo(date);
+                await UnprintedAssert.AreEqual(SwedishOfficialId.ParseAny(id.LongFormat()), id).ConfigureAwait(false);
+            }
         }
 
         [Test]
@@ -100,13 +104,12 @@ public class FakerBirthYearTests
                 await Assert.That(generated.IndexesWhere(id => !SwedishOfficialId.IsValid(id.LongFormat()))).IsEmpty();
             }
 
-            foreach (var seed in Enumerable.Range(0, Seeds))
-                foreach (var date in Rejected)
-                {
-                    var thrown = await Assert.That(() => { _ = new SwedishOfficialIdFaker(seed).Generate(date); })
-                        .ThrowsExactly<ArgumentOutOfRangeException>();
-                    await Assert.That(thrown!.ParamName).IsEqualTo("date");
-                }
+            foreach (var (seed, date) in Enumerable.Range(0, Seeds).SelectMany(_ => Rejected, (seed, date) => (seed, date)))
+            {
+                var thrown = await Assert.That(() => { _ = new SwedishOfficialIdFaker(seed).Generate(date); })
+                    .ThrowsExactly<ArgumentOutOfRangeException>();
+                await Assert.That(thrown!.ParamName).IsEqualTo("date");
+            }
         }
     }
 
@@ -120,13 +123,12 @@ public class FakerBirthYearTests
         [Arguments(9999)]
         public async Task ClockWithoutAnyAcceptedCentenarian_Throws(int year)
         {
-            foreach (var create in PersonFakers)
-                foreach (var seed in Enumerable.Range(0, Seeds))
-                {
-                    var thrown = await Assert.That(() => { _ = create(seed).GenerateCentenarian(MidYear.ClockIn(year)); })
-                        .ThrowsExactly<ArgumentOutOfRangeException>();
-                    await Assert.That(thrown!.ParamName).IsEqualTo("timeProvider");
-                }
+            foreach (var faker in PersonFakers.SelectMany(create => Enumerable.Range(0, Seeds).Select(create)))
+            {
+                var thrown = await Assert.That(() => { _ = faker.GenerateCentenarian(MidYear.ClockIn(year)); })
+                    .ThrowsExactly<ArgumentOutOfRangeException>();
+                await Assert.That(thrown!.ParamName).IsEqualTo("timeProvider");
+            }
         }
 
         /// <summary>
