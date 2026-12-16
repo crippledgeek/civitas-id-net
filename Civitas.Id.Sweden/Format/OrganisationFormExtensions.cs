@@ -13,61 +13,32 @@ public static class OrganisationFormExtensions
 {
     /// <summary>
     ///     Looks up an <see cref="OrganisationForm" /> by its numeric code.
-    ///     Returns null when the code is not a recognised form.
+    ///     Returns null when the code is not a recognised form, as 0 is not.
     /// </summary>
     /// <param name="code">The two-digit form code.</param>
     /// <returns>The matching <see cref="OrganisationForm" />, or null if unknown.</returns>
     [Pure]
     public static OrganisationForm? FromCode(int code)
     {
-        return Enum.IsDefined((OrganisationForm)code) ? (OrganisationForm)code : null;
-    }
-
-    /// <summary>
-    ///     Extracts the organisation form encoded in an organisation number string.
-    ///     Accepts 10-digit, 12-digit (16NNNNNNNNNN), and separated forms.
-    ///     Returns <see cref="OrganisationForm.JuridiskFormEjUtredd" /> when the code is unknown.
-    /// </summary>
-    /// <param name="organisationNumber">The organisation number to parse.</param>
-    /// <returns>
-    ///     The encoded <see cref="OrganisationForm" />, or <see cref="OrganisationForm.JuridiskFormEjUtredd" /> on
-    ///     unknown.
-    /// </returns>
-    [Pure]
-    public static OrganisationForm FromOrganisationNumber(string organisationNumber)
-    {
-        ArgumentNullException.ThrowIfNull(organisationNumber);
-
-        var cleaned = organisationNumber
-            .Replace("-", string.Empty, StringComparison.Ordinal)
-            .Replace("+", string.Empty, StringComparison.Ordinal)
-            .Replace(" ", string.Empty, StringComparison.Ordinal);
-
-        var startPos = cleaned switch
-        {
-            { Length: 10 } => 0,
-            { Length: 12 } when cleaned.StartsWith("16", StringComparison.Ordinal) => 2,
-            _ => -1
-        };
-
-        if (startPos < 0 || cleaned.Length < startPos + 2
-            || !int.TryParse(cleaned.AsSpan(startPos, 2), out var formCode))
-            return OrganisationForm.JuridiskFormEjUtredd;
-
-        return FromCode(formCode) ?? OrganisationForm.JuridiskFormEjUtredd;
+        var form = (OrganisationForm)code;
+        return form != OrganisationForm.Unspecified && Enum.IsDefined(form) ? form : null;
     }
 
     extension(OrganisationForm form)
     {
-        /// <summary>The two-digit form code.</summary>
+        /// <summary>The two-digit form code, or 0 for <see cref="OrganisationForm.Unspecified" />.</summary>
         public int Code => (int)form;
 
-        /// <summary>Swedish-language description of the form.</summary>
+        /// <summary>
+        ///     The form in Swedish. The wording is the library's and can differ from SCB's, which has abbreviations.
+        /// </summary>
         public string Description => form switch
         {
-            OrganisationForm.None => "Ingen organisationsform - Fysisk person",
+            OrganisationForm.Unspecified => "Juridisk form ej angiven",
+            OrganisationForm.FysiskaPersoner => "Fysiska personer",
             OrganisationForm.EnklaBolag => "Enkla bolag",
             OrganisationForm.Partrederier => "Partrederier",
+            OrganisationForm.Vardepappersfonder => "Värdepappersfonder",
             OrganisationForm.HandelsbolagKommanditbolag => "Handelsbolag, kommanditbolag",
             OrganisationForm.Gruvbolag => "Gruvbolag",
             OrganisationForm.Bankaktiebolag => "Bankaktiebolag",
@@ -105,10 +76,5 @@ public static class OrganisationFormExtensions
             // Per CA1065, property getters MUST NOT throw — return the unknown-form description instead.
             _ => "Juridisk form ej utredd"
         };
-
-        /// <summary>Whether this form represents a legal person or a physical person.</summary>
-        public OrganisationNumberType NumberType => form == OrganisationForm.None
-            ? OrganisationNumberType.PhysicalPerson
-            : OrganisationNumberType.LegalPerson;
     }
 }

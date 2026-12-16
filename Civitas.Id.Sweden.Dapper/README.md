@@ -140,6 +140,20 @@ CREATE TABLE Customer (
 
 ## Upgrading from version 1
 
+An `OrganisationForm` column that your code filled from `OrganisationId.Form` holds 0 for sole traders, or `None` if it
+stores the names. Version 2 reads 0 as `Unspecified`, no form set, and cannot read `None`. Change both to
+`FysiskaPersoner`, 10, when version 1 has stopped and before version 2 starts: version 1 takes 10 for a legal person and
+cannot read the new name. Every other value was a guess from the first digits: replace it with the form from a register.
+The statement is for a column of numbers, and needs organisation numbers in the library's canonical form:
+
+```sql
+-- The twelfth character singles out twelve-character values, which a sole trader's number is. The last line leaves out
+-- legal persons with the file-format prefix 16, and values that start with SE
+UPDATE Customer SET Form = 10
+WHERE Form = 0 AND SUBSTRING(OrgId, 12, 1) BETWEEN '0' AND '9'
+  AND OrgId NOT LIKE '16%' AND OrgId NOT LIKE 'SE%';
+```
+
 Version 2 accepts no birth year before 1800 or after 2099. Version 1 read and wrote values that a mistyped century
 had put outside those years. Reading such a row now throws, which fails the whole query that the row is part of; the exception
 can contain the stored value, see [Invalid stored values](#invalid-stored-values). Before upgrading, find and correct those rows. The comparison is between texts of digits, so it needs a
@@ -257,7 +271,7 @@ There is no `SwedishOfficialIdHandler` for the abstract base. If your column may
 
 ### Queries on the legal form
 
-An organisation number does not contain the legal form. If you filter by form, read it from a register, such as Bolagsverket's, and store it in a column of its own.
+An organisation number does not contain the legal form. If you filter by form, read it from a register, such as SCB's, and store it in a column of its own.
 
 ### NativeAOT — not supported
 

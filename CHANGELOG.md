@@ -9,6 +9,22 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
 `## [Unreleased]` above it (Keep a Changelog convention)._
 
 ### BREAKING CHANGES
+- **Civitas.Id.Sweden**: removed `OrganisationId.Form`, `OrganisationId.NumberType`, the enum `OrganisationNumberType`,
+  and `FromOrganisationNumber` and `NumberType` of `OrganisationFormExtensions`. The legal form is not part of an
+  organisation number: `Form` guessed it from the first digits, and was often wrong. Every value stored from it is such
+  a guess, except `None`, which meant what `IsPersonNumber` means now. Read the form from a register.
+  `OrganisationId.Series` gives the kind of organisation that the digits suggest. `OrganisationId.IsPersonNumber`
+  replaces `OrganisationId.NumberType`, but false does not mean that the number is not personal data. For a form from a
+  register, compare with `OrganisationForm.FysiskaPersoner` instead of reading `NumberType`. (#42)
+- **Civitas.Id.Sweden**: `OrganisationForm` now has the codes of SCB's list, which adds `FysiskaPersoner` (10) and
+  `Vardepappersfonder` (23). `None` (0), which version 1 gave for every sole trader, is removed, and `FromCode(0)`
+  returns null. JSON that holds `"None"` no longer reads. The number 0, in a database or in JSON, still does, but as the
+  new `Unspecified`, which means that no form was set. Change it to 10 where the organisation number is a person's, when
+  version 1 has stopped and before version 2 starts, because version 1 takes 10 for a legal person. The READMEs of
+  `Civitas.Id.Sweden.EntityFrameworkCore` and `Civitas.Id.Sweden.Dapper` have a statement for that. (#42)
+- **Civitas.Id.Sweden.Fakers**: removed `OrganisationIdFaker.Generate(OrganisationForm)` and
+  `Generate(OrganisationNumberType)`. A number does not contain a form, so none can be asked for. Use
+  `GenerateLegalPerson()` for a legal person and `GeneratePhysicalPerson()` for a sole trader. (#42)
 - **Civitas.Id.Sweden**: no concrete type outside the library can derive from `SwedishOfficialId` or
   `PhysicalPersonId`. They were documented as closed, but the copy constructor of a record let another assembly derive
   from them, and a `switch` over the library's types then met a type it did not know. `PhysicalPersonId.GenderDigit`,
@@ -58,8 +74,7 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
 - **Civitas.Id.Sweden.Fakers**: `PersonalIdFaker`, `CoordinationIdFaker`, `OrganisationIdFaker` (for sole traders) and
   `SwedishOfficialIdFaker` no longer generate the serial 000. Version 1 did for about one in five hundred women, so
   test data generated and stored with it can hold numbers that version 2 rejects. Only those numbers change for a
-  given seed. `OrganisationIdFaker.Generate(OrganisationForm)` throws
-  `ArgumentOutOfRangeException` for every value below 10, and not only for `None`. (#30)
+  given seed. (#30)
 - **Civitas.Id.Sweden.Fakers**: for a person's birth date before 1800 or after 2099, `Generate`, `GenerateMale` and
   `GenerateFemale` throw `ArgumentOutOfRangeException`, and so does `SwedishOfficialIdFaker.Generate(DateOnly)`,
   whichever type it would draw. `GenerateCentenarian` throws it with a clock before 1900 or after 2209 and, from 1900

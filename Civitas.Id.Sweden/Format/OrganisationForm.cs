@@ -3,21 +3,34 @@ using System.Text.Json.Serialization;
 namespace Civitas.Id.Sweden.Format;
 
 /// <summary>
-///     Swedish organisation legal forms ("organisationsform").
-///     The form code comes from a register. It is not part of the organisation number.
-///     Source: Bolagsverket. Underlying integer value of each member is the form code.
+///     The legal form (juridisk form) of an organisation. The value of each member but
+///     <see cref="Unspecified" /> is its two-digit code.
 /// </summary>
+/// <remarks>
+///     The codes are those that SCB lists for "Juridisk form" in the API description of its business register
+///     (July 2025), at
+///     <see href="https://www.scb.se/contentassets/8a8eb5c3d45f461ea93482f8e8d4de4f/variabelbeskrivning-api.pdf" />.
+///     Read the code from a register: it is not part of the organisation number. The number only suggests a kind of
+///     organisation, <see cref="Core.OrganisationId.Series" />, and shows whether it is a person's,
+///     <see cref="Core.OrganisationId.IsPersonNumber" />.
+/// </remarks>
 [JsonConverter(typeof(JsonStringEnumConverter<OrganisationForm>))]
 public enum OrganisationForm
 {
-    /// <summary>Ingen organisationsform — Fysisk person (sole proprietor).</summary>
-    None = 0,
+    /// <summary>No form was set: the default value, and not a code in the list. Version 1 stored 0 for sole traders.</summary>
+    Unspecified = 0,
+
+    /// <summary>Fysiska personer (natural persons), such as sole traders.</summary>
+    FysiskaPersoner = 10,
 
     /// <summary>Enkla bolag (simple companies).</summary>
     EnklaBolag = 21,
 
     /// <summary>Partrederier (shipping partnerships).</summary>
     Partrederier = 22,
+
+    /// <summary>Värdepappersfonder (securities funds).</summary>
+    Vardepappersfonder = 23,
 
     /// <summary>Handelsbolag, kommanditbolag (trading / limited partnerships).</summary>
     HandelsbolagKommanditbolag = 31,
@@ -46,16 +59,7 @@ public enum OrganisationForm
     /// <summary>Kooperativ Hyresrättsförening (cooperative rental associations).</summary>
     KooperativHyresrattsforening = 54,
 
-    /// <summary>Europakooperativ, EGTS och Eric-konsortier (form code 55).</summary>
-    /// <remarks>
-    ///     NOTE: orgnummer in the sub-ranges <c>556…</c> and <c>559…</c> have first
-    ///     two digits <c>55</c> but are <see cref="AktiebolagOvriga" /> (form 49),
-    ///     not Europakooperativ. Bolagsverket announced 2015-01-12 that newly issued
-    ///     Aktiebolag use the <c>559…</c> prefix because the historical <c>556…</c>
-    ///     range was exhausted (last <c>556999-9997</c>, first <c>559000-0005</c>).
-    ///     <see cref="Civitas.Id.Sweden.Core.OrganisationId.Form" /> handles this
-    ///     carve-out automatically.
-    /// </remarks>
+    /// <summary>Europakooperativ, EGTS och Eric-konsortier (European cooperatives and groupings).</summary>
     EuropakooperativEgtsEric = 55,
 
     /// <summary>Ideella föreningar (non-profit associations).</summary>

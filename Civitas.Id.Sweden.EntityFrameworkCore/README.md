@@ -84,7 +84,7 @@ public sealed class Company
 {
     public Guid Id { get; init; }
     public OrganisationId OrgId { get; set; } = null!;
-    public OrganisationForm Form { get; set; }  // from a register, such as Bolagsverket's
+    public OrganisationForm Form { get; set; }  // from a register, such as SCB's
 }
 ```
 
@@ -105,6 +105,20 @@ If your column already stores the library's canonical form (12-digit for `Person
 If your column stores a different format (hyphenated short, "16"-prefixed 12-digit, etc.) — write a one-off `migrationBuilder.Sql` to normalise before adding the converter.
 
 ## Upgrading from version 1
+
+An `OrganisationForm` column that your code filled from `OrganisationId.Form` holds 0 for sole traders, or `None` if it
+stores the names. Version 2 reads 0 as `Unspecified`, no form set, and cannot read `None`. Change both to
+`FysiskaPersoner`, 10, when version 1 has stopped and before version 2 starts: version 1 takes 10 for a legal person and
+cannot read the new name. Every other value was a guess from the first digits: replace it with the form from a register.
+The statement is for a column of numbers, and needs organisation numbers in the library's canonical form:
+
+```sql
+-- The twelfth character singles out twelve-character values, which a sole trader's number is. The last line leaves out
+-- legal persons with the file-format prefix 16, and values that start with SE
+UPDATE Company SET Form = 10
+WHERE Form = 0 AND SUBSTRING(OrgId, 12, 1) BETWEEN '0' AND '9'
+  AND OrgId NOT LIKE '16%' AND OrgId NOT LIKE 'SE%';
+```
 
 Version 2 accepts no birth year before 1800 or after 2099. Version 1 read and wrote values that a mistyped century
 had put outside those years. Reading such a row now throws `InvalidIdNumberException`, which fails the whole query that the row
