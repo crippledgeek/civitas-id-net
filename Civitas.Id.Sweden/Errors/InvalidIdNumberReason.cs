@@ -28,8 +28,8 @@ public enum InvalidIdNumberReason
     InvalidFormat,
 
     /// <summary>
-    ///     The encoded date is not one the ID type can have: no calendar date, a birth year before 1800, or the date of
-    ///     the other person type.
+    ///     The encoded date is not one the ID type can have: no calendar date, a birth year before 1800 or after 2099,
+    ///     or the date of the other person type.
     /// </summary>
     InvalidDate,
 

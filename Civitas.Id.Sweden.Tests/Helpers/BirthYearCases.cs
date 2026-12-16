@@ -11,6 +11,9 @@ internal sealed class BirthYearCases
     /// <summary>Written here and not taken from the library, so that a wrong one there is seen.</summary>
     public const int FirstAcceptedYear = 1800;
 
+    /// <inheritdoc cref="FirstAcceptedYear" />
+    public const int LastAcceptedYear = 2099;
+
     private const int Serial = 120;
     private const int GenderDigit = 4;
 

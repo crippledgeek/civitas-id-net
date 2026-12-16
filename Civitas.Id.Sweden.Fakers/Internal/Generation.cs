@@ -26,9 +26,6 @@ internal static class Generation
 
     private const int LowestNonzeroEvenDigit = 2;
 
-    /// <summary>The first birth date a person's number is generated for.</summary>
-    public static readonly DateOnly MinimumBirthDate = new(SwedishIdParsing.MinimumBirthYear, 1, 1);
-
     /// <summary>The exclusive upper-bound year. Last actually-generated year: 2019.</summary>
     private const int FakerMaxYearExclusive = 2020;
 
@@ -63,13 +60,23 @@ internal static class Generation
     /// <inheritdoc cref="ParseDateOrThrow" />
     /// <summary>As <see cref="ParseDateOrThrow" />, for a date of birth.</summary>
     /// <exception cref="ArgumentOutOfRangeException">
-    ///     Thrown when the components form a date before <see cref="MinimumBirthDate" />.
+    ///     Thrown when the components form a date in a year that no person's number is accepted for.
     /// </exception>
     public static DateOnly ParseBirthDateOrThrow(int year, int month, int day)
     {
         var date = ParseDateOrThrow(year, month, day);
-        ArgumentOutOfRangeException.ThrowIfLessThan(year, MinimumBirthDate.Year);
+        RequireAcceptedBirthYear(year, nameof(year));
         return date;
+    }
+
+    /// <summary>Throws when the library accepts no person's number with the birth year.</summary>
+    /// <param name="year">The birth year.</param>
+    /// <param name="parameter">What the public method calls the argument that holds the year.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The year is outside the accepted ones.</exception>
+    public static void RequireAcceptedBirthYear(int year, string parameter)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(year, SwedishIdParsing.MinimumBirthYear, parameter);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(year, SwedishIdParsing.MaximumBirthYear, parameter);
     }
 
     /// <summary>
@@ -93,18 +100,21 @@ internal static class Generation
     /// </summary>
     /// <param name="next">A delegate matching <c>(minInclusive, maxExclusive) =&gt; int</c>; the random source.</param>
     /// <param name="today">The reference "today" used to compute the age window.</param>
-    /// <returns>A 1 January birth date in the centenarian range, not before <see cref="MinimumBirthDate" />.</returns>
+    /// <returns>A 1 January birth date in the centenarian range, in a year that the library accepts.</returns>
     /// <exception cref="ArgumentOutOfRangeException">
-    ///     Everyone of that age on <paramref name="today" /> was born before <see cref="MinimumBirthDate" />.
+    ///     Everyone of that age on <paramref name="today" /> was born in a year that the library does not accept.
     /// </exception>
     public static DateOnly RandomCentenarianBirthDate(Func<int, int, int> next, DateOnly today)
     {
         ArgumentNullException.ThrowIfNull(next);
         ArgumentOutOfRangeException.ThrowIfLessThan(
-            today, MinimumBirthDate.AddYears(YoungestCentenarian), ClockParameter);
+            today.Year, SwedishIdParsing.MinimumBirthYear + YoungestCentenarian, ClockParameter);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(
+            today.Year, SwedishIdParsing.MaximumBirthYear + OldestCentenarian, ClockParameter);
         var ageYears = next(YoungestCentenarian, OldestCentenarian + 1);
-        // Lowering the age, rather than drawing from fewer, keeps what a seed gives on every other clock.
-        var year = Math.Max(today.Year - ageYears, MinimumBirthDate.Year);
+        // Changing the age, rather than drawing from fewer, keeps what a seed gives on every other clock.
+        var year = Math.Clamp(
+            today.Year - ageYears, SwedishIdParsing.MinimumBirthYear, SwedishIdParsing.MaximumBirthYear);
         return new DateOnly(year, 1, 1);
     }
 

@@ -39,8 +39,8 @@ public interface IIdFaker<out T>
     ///     Thrown when the date cannot form a valid Swedish ID (invalid for the subtype).
     /// </exception>
     /// <exception cref="ArgumentOutOfRangeException">
-    ///     Thrown when a person's number is asked for and <paramref name="birthDate" /> is before 1800. A legal
-    ///     person's number has no birth date, so its registration date has no such limit.
+    ///     Thrown when a person's number is asked for and <paramref name="birthDate" /> is before 1800 or after 2099.
+    ///     A legal person's number has no birth date, so its registration date has no such limits.
     /// </exception>
     T Generate(DateOnly birthDate);
 
@@ -51,7 +51,8 @@ public interface IIdFaker<out T>
     ///     Thrown when the date components do not form a valid calendar date.
     /// </exception>
     /// <exception cref="ArgumentOutOfRangeException">
-    ///     Thrown when a person's number is asked for and the components form a calendar date before 1800.
+    ///     Thrown when a person's number is asked for and the components form a calendar date before 1800 or after
+    ///     2099.
     /// </exception>
     T Generate(int year, int month, int day);
 }

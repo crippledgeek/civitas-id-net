@@ -53,9 +53,9 @@ A person's number without its century is read against today's date in Sweden, wh
 
 ## Birth years
 
-A birth year before 1800 is not accepted in a personnummer, a samordningsnummer or a sole trader's organisation
-number, whether the century is written out or inferred. This is library policy, not law: SKV 704 and the KU schema
-12.0 give a person's number the centuries 18, 19 and 20. There is no upper bound.
+A birth year before 1800 or after 2099 is not accepted in a personnummer, a samordningsnummer or a sole trader's
+organisation number, whether the century is written out or inferred. This is library policy, not law: SKV 704 and the
+KU schema 12.0 give a person's number the centuries 18, 19 and 20.
 
 ## Numbers that are not accepted
 

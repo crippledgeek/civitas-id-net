@@ -17,9 +17,9 @@ namespace Civitas.Id.Sweden.Core;
 ///     serialisers write <see cref="ToRoundTripString" />, which for a sole trader is the bearer's 12-digit number.
 /// </summary>
 /// <remarks>
-///     A sole trader's number (Enskild firma) with a birth year before 1800 is not accepted. This is library policy,
-///     not law: Skatteverket's SKV 704 and the KU schema 12.0 give a person's number the centuries 18, 19 and 20.
-///     There is no upper bound, and a legal person's number has no birth year. A sole trader's number with the serial 000
+///     A sole trader's number (Enskild firma) with a birth year before 1800 or after 2099 is not accepted. This is
+///     library policy, not law: Skatteverket's SKV 704 and the KU schema 12.0 give a person's number the centuries
+///     18, 19 and 20. A legal person's number has no birth year. A sole trader's number with the serial 000
 ///     is not accepted either, because it is never issued. Nor is a legal person's that starts with 0, which is library
 ///     policy: the schema of Skatteverket's employer declaration leaves it out.
 /// </remarks>

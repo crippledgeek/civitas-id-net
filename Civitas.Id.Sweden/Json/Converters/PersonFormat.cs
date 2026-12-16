@@ -48,8 +48,8 @@ internal sealed record PersonFormat
 
     /// <summary>
     /// The text of <paramref name="id"/>, once it has read back as the same person. Two digits and a separator tell
-    /// apart only the 200 birth years up to the year of writing, and a number can carry any year from 1800. The
-    /// text is read back, rather than the year compared, so that core's century rule is not repeated here. The date
+    /// apart only the 200 birth years up to the year of writing, and a number can carry any year from 1800 to
+    /// 2099. The text is read back, rather than the year compared, so that core's century rule is not repeated here. The date
     /// is resolved once, so that a new year cannot start between writing and reading.
     /// </summary>
     private string CheckedTextOf(PhysicalPersonId id)

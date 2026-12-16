@@ -10,14 +10,14 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
 
 ### BREAKING CHANGES
 - **Civitas.Id.Sweden**: a personnummer, a samordningsnummer or a sole trader's organisation number with a birth
-  year before 1800 is no longer accepted, whether the century is written out or inferred. Every entry point, the
-  converters, attributes and endpoints included, rejects it as it rejects any other invalid number. This is
+  year before 1800 or after 2099 is no longer accepted, whether the century is written out or inferred. Every entry
+  point, the converters, attributes and endpoints included, rejects it as it rejects any other invalid number. This is
   library policy, not law: SKV 704 and the KU schema 12.0 give a person's number the centuries 18, 19 and 20.
-  There is no upper bound, and legal persons' numbers are unaffected.
+  Legal persons' numbers are unaffected.
   Earlier versions read and wrote such values, so stored ones no longer read: find and correct them before
   upgrading. One such row fails the whole query with `Civitas.Id.Sweden.EntityFrameworkCore` or
   `Civitas.Id.Sweden.Dapper`, whose READMEs have a query that finds them. Dapper's exception message can contain the
-  stored value, as that package's README explains. (#50, #109)
+  stored value, as that package's README explains. (#30, #50, #109)
 - **Civitas.Id.Sweden**: input that starts with `SE` is no longer accepted, for any ID type and by any entry point.
   The laws that define the numbers give them no such prefix. `SE` and 12 digits is a VAT number, and `SE` and 10
   digits an EORI number. This is library policy: no law says what a parser may accept. A few VAT numbers were read as
@@ -42,10 +42,11 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   test data generated and stored with it can hold numbers that version 2 rejects. Only those numbers change for a
   given seed. `OrganisationIdFaker.Generate(OrganisationForm)` throws
   `ArgumentOutOfRangeException` for every value below 10, and not only for `None`. (#30)
-- **Civitas.Id.Sweden.Fakers**: for a person's birth date before 1800, `Generate`, `GenerateMale` and
+- **Civitas.Id.Sweden.Fakers**: for a person's birth date before 1800 or after 2099, `Generate`, `GenerateMale` and
   `GenerateFemale` throw `ArgumentOutOfRangeException`, and so does `SwedishOfficialIdFaker.Generate(DateOnly)`,
-  whichever type it would draw. `GenerateCentenarian` throws it with a clock before 1900 and, from 1900 to 1909,
-  generates no one born before 1800. This changes no other seeded output. (#50)
+  whichever type it would draw. `GenerateCentenarian` throws it with a clock before 1900 or after 2209 and, from 1900
+  to 1909 and from 2200 to 2209, generates no one born outside those years. This changes no other seeded output.
+  (#30, #50)
 - **Civitas.Id.Sweden.DataAnnotations**: a value of the wrong type, such as an `int`, now fails the four `Valid*Id`
   attributes with the attribute's error message, as it does for any `ValidationAttribute`, where it gave
   "Type Int32 is not a PersonalId." and its like. (#57)

@@ -8,7 +8,7 @@ public abstract class PersonFakerGenerateTests
 {
     private const int Seed = 11;
     private const int Samples = 2000;
-    private const int Defects = 10;
+    private const int Defects = 11;
     private const int DateAndGenderCases = 8;
 
     private static readonly DateOnly LeapDay = new(2000, 2, 29);
@@ -138,12 +138,15 @@ public abstract class PersonFakerGenerateTests
             .ThrowsExactly<ArgumentException>();
     }
 
-    /// <summary>The last date is a leap day, which the defect of another rule would be refused for.</summary>
+    /// <summary>Two dates are leap days, which the defect of another rule would be refused for.</summary>
     [Test]
-    public async Task Generate_BirthDateBeforeTheFirstAccepted_ThrowsWithoutADraw()
+    public async Task Generate_BirthDateOutsideTheLimits_ThrowsWithoutADraw()
     {
-        IReadOnlyList<DateOnly> early =
-            [DateOnly.MinValue, new(BirthYearCases.FirstAcceptedYear - 1, 12, 31), new(1796, 2, 29)];
+        IReadOnlyList<DateOnly> outside =
+        [
+            DateOnly.MinValue, new(BirthYearCases.FirstAcceptedYear - 1, 12, 31), new(1796, 2, 29),
+            new(BirthYearCases.LastAcceptedYear + 1, 1, 1), new(2104, 2, 29), DateOnly.MaxValue
+        ];
         var calls = Enum.GetValues<IdValidity>()
             .Select(validity => (Action<PersonGeneration, DateOnly>)((faker, date) => faker.Generate(validity, date, null)))
             .Concat(Enum.GetValues<IdDefect>().Select(defect =>
@@ -151,7 +154,7 @@ public abstract class PersonFakerGenerateTests
             .ToList();
 
         foreach (var call in calls)
-            foreach (var date in early)
+            foreach (var date in outside)
             {
                 var faker = Create(Seed);
 

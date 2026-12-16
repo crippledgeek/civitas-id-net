@@ -69,15 +69,18 @@ public class RejectPersonShapedBodyTests
         await Assert.That(reason).IsEqualTo(InvalidIdNumberReason.InvalidChecksum);
     }
 
-    /// <summary>The year is the caller's, and a calendar type throws on those below one.</summary>
+    /// <summary>The year is the caller's, and a calendar type throws on those below one or above 9999.</summary>
     [Test]
     [Arguments(int.MinValue, false)]
     [Arguments(-1, false)]
     [Arguments(0, false)]
     [Arguments(1799, false)]
     [Arguments(1800, true)]
-    [Arguments(9999, true)]
-    public async Task BirthYear_IsAcceptedFrom1800(int fullYear, bool expected)
+    [Arguments(2099, true)]
+    [Arguments(2100, false)]
+    [Arguments(9999, false)]
+    [Arguments(int.MaxValue, false)]
+    public async Task BirthYear_IsAcceptedFrom1800To2099(int fullYear, bool expected)
     {
         var (matched, reason) = Run(ValidLong12, fullYear, 1);
         await Assert.That(matched).IsTrue();

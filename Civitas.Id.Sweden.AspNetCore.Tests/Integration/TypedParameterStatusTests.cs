@@ -79,7 +79,7 @@ public class TypedParameterStatusTests
 
     [Test]
     [MethodDataSource(nameof(EnvironmentNames))]
-    public async Task EarlyBirthYear_Gives400AsAWrongCheckDigitDoes(string environment)
+    public async Task BirthYearOutsideTheLimits_Gives400AsAWrongCheckDigitDoes(string environment)
     {
         IReadOnlyList<(string Route, BirthYearCases Cases)> routes =
         [
@@ -88,12 +88,15 @@ public class TypedParameterStatusTests
         ];
         foreach (var (route, cases) in routes)
         {
-            var accepted = await GetAsync(environment, route + cases.Accepted).ConfigureAwait(false);
-            await Assert.That(accepted.Status).IsEqualTo(HttpStatusCode.OK);
+            foreach (var text in cases.Accepted)
+            {
+                var accepted = await GetAsync(environment, route + text).ConfigureAwait(false);
+                await Assert.That(accepted.Status).IsEqualTo(HttpStatusCode.OK);
+            }
 
             var rejection = await GetAsync(environment, route + cases.WithWrongCheckDigit).ConfigureAwait(false);
             await Assert.That(rejection.Status).IsEqualTo(HttpStatusCode.BadRequest);
-            foreach (var text in cases.Early)
+            foreach (var text in cases.Rejected)
             {
                 var response = await GetAsync(environment, route + text).ConfigureAwait(false);
                 await Assert.That(response.Status).IsEqualTo(HttpStatusCode.BadRequest);

@@ -14,7 +14,12 @@ public class FakerBirthYearTests
     private const int OldestCentenarian = 110;
 
     private static readonly DateOnly FirstAccepted = new(BirthYearCases.FirstAcceptedYear, 1, 1);
-    private static readonly DateOnly LastRejected = FirstAccepted.AddDays(-1);
+    private static readonly DateOnly LastAccepted = new(BirthYearCases.LastAcceptedYear, 12, 31);
+
+    private static readonly IReadOnlyList<DateOnly> Accepted = [FirstAccepted, LastAccepted];
+
+    private static readonly IReadOnlyList<DateOnly> Rejected =
+        [DateOnly.MinValue, FirstAccepted.AddDays(-1), LastAccepted.AddDays(1), DateOnly.MaxValue];
 
     private static readonly IReadOnlyList<Func<int, IPersonIdFaker<PhysicalPersonId>>> PersonFakers =
         [seed => new PersonalIdFaker(seed), seed => new CoordinationIdFaker(seed)];
@@ -32,11 +37,11 @@ public class FakerBirthYearTests
     public class ForADate
     {
         [Test]
-        public async Task BeforeTheFirstAcceptedYear_ThrowsWithoutADraw()
+        public async Task OutsideTheAcceptedYears_ThrowsWithoutADraw()
         {
             foreach (var create in PersonFakers)
                 foreach (var method in Methods)
-                    foreach (var date in new[] { DateOnly.MinValue, LastRejected })
+                    foreach (var date in Rejected)
                     {
                         var faker = create(Seed);
 
@@ -47,7 +52,7 @@ public class FakerBirthYearTests
                     }
         }
 
-        /// <summary>No date at all comes before a date that is too early.</summary>
+        /// <summary>No date at all comes before a date that is not accepted.</summary>
         [Test]
         public async Task ImpossibleComponents_ThrowTheirOwnException()
         {
@@ -62,11 +67,11 @@ public class FakerBirthYearTests
         }
 
         [Test]
-        public async Task FromTheFirstAcceptedYear_GeneratesANumberThatParses()
+        public async Task InTheAcceptedYears_GeneratesANumberThatParses()
         {
             foreach (var create in PersonFakers)
                 foreach (var method in Methods)
-                    foreach (var date in new[] { FirstAccepted, DateOnly.MaxValue })
+                    foreach (var date in Accepted)
                     {
                         var id = method.Generate(create(Seed), date);
 
@@ -78,7 +83,7 @@ public class FakerBirthYearTests
         [Test]
         public async Task LegalPerson_AcceptsAnyRegistrationDate()
         {
-            foreach (var date in new[] { DateOnly.MinValue, LastRejected })
+            foreach (var date in Rejected)
                 await Assert.That(OrganisationId.IsValid(new OrganisationIdFaker(Seed).Generate(date).LongFormat()))
                     .IsTrue();
         }
@@ -87,14 +92,21 @@ public class FakerBirthYearTests
         [Test]
         public async Task AnyType_DependsOnTheDateAlone()
         {
-            var generated = Enumerable.Range(0, Seeds)
-                .Select(seed => new SwedishOfficialIdFaker(seed).Generate(FirstAccepted)).ToList();
-            await Assert.That(generated.Select(id => id.GetType()).Distinct().Count()).IsEqualTo(3);
-            await Assert.That(generated.IndexesWhere(id => !SwedishOfficialId.IsValid(id.LongFormat()))).IsEmpty();
+            foreach (var date in Accepted)
+            {
+                var generated = Enumerable.Range(0, Seeds)
+                    .Select(seed => new SwedishOfficialIdFaker(seed).Generate(date)).ToList();
+                await Assert.That(generated.Select(id => id.GetType()).Distinct().Count()).IsEqualTo(3);
+                await Assert.That(generated.IndexesWhere(id => !SwedishOfficialId.IsValid(id.LongFormat()))).IsEmpty();
+            }
 
             foreach (var seed in Enumerable.Range(0, Seeds))
-                await Assert.That(() => { _ = new SwedishOfficialIdFaker(seed).Generate(LastRejected); })
-                    .ThrowsExactly<ArgumentOutOfRangeException>();
+                foreach (var date in Rejected)
+                {
+                    var thrown = await Assert.That(() => { _ = new SwedishOfficialIdFaker(seed).Generate(date); })
+                        .ThrowsExactly<ArgumentOutOfRangeException>();
+                    await Assert.That(thrown!.ParamName).IsEqualTo("date");
+                }
         }
     }
 
@@ -104,7 +116,9 @@ public class FakerBirthYearTests
         [Arguments(1)]
         [Arguments(99)]
         [Arguments(1899)]
-        public async Task ClockBeforeAnyAcceptedCentenarian_Throws(int year)
+        [Arguments(2210)]
+        [Arguments(9999)]
+        public async Task ClockWithoutAnyAcceptedCentenarian_Throws(int year)
         {
             foreach (var create in PersonFakers)
                 foreach (var seed in Enumerable.Range(0, Seeds))
@@ -116,33 +130,38 @@ public class FakerBirthYearTests
         }
 
         /// <summary>
-        ///     The ages of the later clock are the ages drawn. Only those that would be too old are lowered.
+        ///     The ages of the ordinary clock are the ages drawn. Only those that would be born outside the accepted years
+        ///     are changed.
         /// </summary>
         [Test]
         [Arguments(1900)]
         [Arguments(1905)]
         [Arguments(1909)]
         [Arguments(1910)]
-        [Arguments(9999)]
-        public async Task Clock_LowersOnlyAnAgeThatReachesBelowTheFirstAcceptedYear(int year)
+        [Arguments(2199)]
+        [Arguments(2200)]
+        [Arguments(2209)]
+        public async Task Clock_ChangesOnlyAnAgeThatReachesOutsideTheAcceptedYears(int year)
         {
-            const int laterYear = 2026;
+            const int ordinaryYear = 2026;
+            var youngest = Math.Max(YoungestCentenarian, year - BirthYearCases.LastAcceptedYear);
             var oldest = Math.Min(OldestCentenarian, year - BirthYearCases.FirstAcceptedYear);
             foreach (var create in PersonFakers)
             {
                 var ages = Enumerable.Range(0, Seeds)
                     .Select(seed => year - create(seed).GenerateCentenarian(MidYear.ClockIn(year)).BirthDate.Year).ToList();
                 var drawn = Enumerable.Range(0, Seeds)
-                    .Select(seed => laterYear - create(seed).GenerateCentenarian(MidYear.ClockIn(laterYear)).BirthDate.Year);
+                    .Select(seed => ordinaryYear -
+                                    create(seed).GenerateCentenarian(MidYear.ClockIn(ordinaryYear)).BirthDate.Year);
 
-                await Assert.That(ages.Min()).IsEqualTo(YoungestCentenarian);
+                await Assert.That(ages.Min()).IsEqualTo(youngest);
                 await Assert.That(ages.Max()).IsEqualTo(oldest);
-                await Assert.That(ages.SequenceEqual(drawn.Select(age => Math.Min(age, oldest)))).IsTrue();
+                await Assert.That(ages.SequenceEqual(drawn.Select(age => Math.Clamp(age, youngest, oldest)))).IsTrue();
             }
         }
     }
 
-    /// <summary>A method that takes a birth date, and the name of the parameter that an early one is blamed on.</summary>
+    /// <summary>A method that takes a birth date, and the name of the parameter that a rejected one is blamed on.</summary>
     private sealed record Method(
         string DateParameter, Func<IPersonIdFaker<PhysicalPersonId>, DateOnly, PhysicalPersonId> Generate);
 }
