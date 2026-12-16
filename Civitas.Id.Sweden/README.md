@@ -57,6 +57,13 @@ A birth year before 1800 is not accepted in a personnummer, a samordningsnummer 
 number, whether the century is written out or inferred. This is library policy, not law: SKV 704 and the KU schema
 12.0 give a person's number the centuries 18, 19 and 20. There is no upper bound.
 
+## Numbers that are not accepted
+
+A person's number, a sole trader's included, with the serial 000 is not accepted, because it is never issued: the series
+is 001 to 999 (SKV 704 and SKV 707). A legal person's number that starts with 0 is not accepted either. That is library
+policy: the schema of the employer declaration leaves it out. A legal person's number may
+have 000 before its check digit.
+
 ## Documentation
 
 See the [main repository](https://github.com/crippledgeek/civitas-id-net) for the full overview,

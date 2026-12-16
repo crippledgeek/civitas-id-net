@@ -18,6 +18,12 @@ internal enum IdDefect
     /// <summary>The date is a real one, in a year before the first accepted birth year. Year zero included.</summary>
     BirthYearBelowMinimum,
 
+    /// <summary>The three digits before the check digit are 000, which no person's number has.</summary>
+    SerialZero,
+
+    /// <summary>The first digit is 0, which the library accepts in no legal person's number.</summary>
+    LeadingZero,
+
     /// <summary>One digit is missing.</summary>
     TooShort,
 

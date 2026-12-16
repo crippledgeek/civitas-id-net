@@ -2,7 +2,8 @@ namespace Civitas.Id.Sweden.Errors;
 
 /// <summary>
 ///     Discriminator describing why a Swedish ID number string failed to parse: the first rule that it broke, in the
-///     order empty, length, format, date, check digit.
+///     order empty, length, format, date, check digit. One exception: a month or a day that the type never has, such as
+///     month 13, is found before the serial 000.
 /// </summary>
 public enum InvalidIdNumberReason
 {
@@ -20,8 +21,9 @@ public enum InvalidIdNumberReason
     InvalidLength,
 
     /// <summary>
-    ///     The input did not match the expected pattern of digits and separators. A sole trader's organisation number
-    ///     without its century is one such input.
+    ///     The input did not match the expected pattern of digits and separators, or is a person's number with the
+    ///     serial 000, which is never issued, or a legal person's that starts with 0, which the library does not
+    ///     accept. A sole trader's organisation number without its century also gets this reason.
     /// </summary>
     InvalidFormat,
 

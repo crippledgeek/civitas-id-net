@@ -131,15 +131,17 @@ public sealed class OrganisationIdFaker : IOrganisationIdFaker
     /// <param name="form">The legal form to encode at positions 1–2 of the orgnummer.</param>
     /// <returns>A valid orgnummer with the specified form.</returns>
     /// <exception cref="ArgumentOutOfRangeException">
-    ///     Thrown when <paramref name="form" /> is <see cref="OrganisationForm.None" />
-    ///     (Enskild firma is not a legal-person form). Use
-    ///     <see cref="GeneratePhysicalPerson" /> instead.
+    ///     Thrown when <paramref name="form" /> is below 10: the library accepts no legal person's number that starts
+    ///     with 0. For <see cref="OrganisationForm.None" /> (Enskild firma), use <see cref="GeneratePhysicalPerson" />.
+    /// </exception>
+    /// <exception cref="ArgumentException">
+    ///     Thrown when <paramref name="form" /> is above 99, so that it does not fit in two digits.
     /// </exception>
     public OrganisationId Generate(OrganisationForm form)
     {
-        if (form == OrganisationForm.None)
+        if ((int)form < SwedishIdParsing.MinimumLegalPersonPrefix)
             throw new ArgumentOutOfRangeException(nameof(form),
-                "Use GeneratePhysicalPerson() for Enskild firma (OrganisationForm.None).");
+                "Not a legal person's form. Use GeneratePhysicalPerson() for Enskild firma (OrganisationForm.None).");
 
         return OrganisationId.FromValidated(DrawLegalPerson(form).Render());
     }
@@ -178,7 +180,7 @@ public sealed class OrganisationIdFaker : IOrganisationIdFaker
     /// <param name="defect">The rule to break.</param>
     /// <returns>The invalid number.</returns>
     /// <exception cref="ArgumentOutOfRangeException">
-    ///     <paramref name="defect" /> is not defined, or breaks a date, which a legal person's number has none of.
+    ///     <paramref name="defect" /> is not defined, or only a person's number can have it.
     /// </exception>
     internal InvalidGeneratedId Generate(IdDefect defect)
     {

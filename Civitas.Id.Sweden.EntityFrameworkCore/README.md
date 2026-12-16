@@ -100,7 +100,7 @@ modelBuilder.Entity<Company>()
 
 ## Migration from existing string columns
 
-If your column already stores the library's canonical form (12-digit for `PersonalId`/`CoordinationId`, 10-digit for legal-person `OrganisationId`, 12-digit for Enskild firma) — no migration needed, except for [birth years before 1800](#upgrading-from-version-1). Add the converter and the column just starts being parsed/formatted automatically.
+If your column already stores the library's canonical form (12-digit for `PersonalId`/`CoordinationId`, 10-digit for legal-person `OrganisationId`, 12-digit for Enskild firma) — no migration needed, except for [values that version 2 no longer reads](#upgrading-from-version-1). Add the converter and the column just starts being parsed/formatted automatically.
 
 If your column stores a different format (hyphenated short, "16"-prefixed 12-digit, etc.) — write a one-off `migrationBuilder.Sql` to normalise before adding the converter.
 
@@ -131,6 +131,22 @@ follow it: that is normally a VAT number, and what is left can read as a differe
 SELECT * FROM Customer WHERE TaxpayerId LIKE '%SE%';
 ```
 
+Version 2 also rejects a person's number, a sole trader's included, with 000 before the check digit, and a legal
+person's that starts with 0. Version 1 read both, and `Civitas.Id.Sweden.Fakers` 1.x could generate the first. Look up
+the right number, or replace the test data. Like the query for birth years, this needs a column of canonical values: it
+misses a number with a separator or whitespace, and a person's without its century.
+
+```sql
+-- PersonalId and CoordinationId
+SELECT * FROM Customer WHERE TaxpayerId LIKE '________000_';
+
+-- OrganisationId: a sole trader's, then a legal person's without and with the file-format prefix 16
+SELECT * FROM Company
+WHERE (OrgId LIKE '________000_' AND SUBSTRING(OrgId, 5, 2) < '20')
+   OR OrgId LIKE '0_________'
+   OR OrgId LIKE '160_________';
+```
+
 Version 2 also rejects a value of more than 100 characters, surrounding whitespace included. Version 1 trimmed it
 first. Only a column wider than that can hold one. Run the line for your database for each such ID column:
 
@@ -151,8 +167,8 @@ only after trimming: narrowing cuts from the end and can cut off the number.
 ## Corrupted DB row handling
 
 If a stored row contains a malformed Civitas ID string (e.g. from a legacy
-data migration, off-path writer, or DB corruption) or one with a birth year
-before 1800, EF Core's materialiser
+data migration, off-path writer, or DB corruption) or one that
+[version 2 no longer reads](#upgrading-from-version-1), EF Core's materialiser
 will throw `InvalidIdNumberException` (from `Civitas.Id.Sweden.Errors`) when
 the property is read.
 

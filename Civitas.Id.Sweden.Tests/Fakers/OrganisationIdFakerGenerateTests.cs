@@ -10,8 +10,8 @@ public class OrganisationIdFakerGenerateTests
 {
     private const int Seed = 11;
     private const int Samples = 2000;
-    private const int Defects = 5;
-    private const int DateDefects = 4;
+    private const int Defects = 6;
+    private const int PersonDefects = 5;
 
     [Test]
     public async Task Generate_Valid_ParsesToALegalPerson()
@@ -75,14 +75,26 @@ public class OrganisationIdFakerGenerateTests
     }
 
     [Test]
-    public async Task Generate_DateDefect_Throws()
+    public async Task Generate_DefectOfAPersonsNumber_Throws()
     {
         var faker = new OrganisationIdFaker(Seed);
         var unsupported = Enum.GetValues<IdDefect>().Except(faker.SupportedDefects).ToList();
 
-        await Assert.That(unsupported.Count).IsEqualTo(DateDefects);
+        await Assert.That(unsupported.Count).IsEqualTo(PersonDefects);
         foreach (var defect in unsupported)
             await Assert.That(() => faker.Generate(defect)).Throws<ArgumentOutOfRangeException>();
+    }
+
+    /// <summary>Every other pair of digits is one the parser accepts, defined as a form or not.</summary>
+    [Test]
+    public async Task Generate_FormWithOneDigit_Throws()
+    {
+        var faker = new OrganisationIdFaker(Seed);
+
+        foreach (var form in Enumerable.Range(-1, 11))
+            await Assert.That(() => faker.Generate((OrganisationForm)form)).ThrowsExactly<ArgumentOutOfRangeException>();
+        foreach (var form in Enumerable.Range(10, 90))
+            await Assert.That(OrganisationId.IsValid(faker.Generate((OrganisationForm)form).LongFormat())).IsTrue();
     }
 
     /// <summary>As in 1.0.0, a form that does not fit its two digits is an invalid argument.</summary>

@@ -21,6 +21,11 @@ internal static class Generation
     private const int YoungestCentenarian = CentenarySeparator.CentenaryAge;
     private const int OldestCentenarian = 110;
 
+    /// <summary>Below this serial, a gender digit of zero would complete the never-issued 000.</summary>
+    private const int FirstSerialWithoutTwoZeros = 10;
+
+    private const int LowestNonzeroEvenDigit = 2;
+
     /// <summary>The first birth date a person's number is generated for.</summary>
     public static readonly DateOnly MinimumBirthDate = new(SwedishIdParsing.MinimumBirthYear, 1, 1);
 
@@ -108,12 +113,17 @@ internal static class Generation
     /// </summary>
     /// <param name="next">A delegate matching <c>(minInclusive, maxExclusive) =&gt; int</c>; the random source.</param>
     /// <param name="male">When <c>true</c>, returns an odd digit; otherwise an even digit.</param>
-    /// <returns>A digit in <c>[0, 9]</c> with the requested parity.</returns>
-    public static int RandomGenderDigit(Func<int, int, int> next, bool male)
+    /// <param name="serial">The serial component (000–999) whose last digit it takes the place of.</param>
+    /// <returns>
+    ///     A digit in <c>[0, 9]</c> with the requested parity. Two, where zero would make the serial 000: only
+    ///     numbers that version 2 rejects differ from what a seed gave in version 1.
+    /// </returns>
+    public static int RandomGenderDigit(Func<int, int, int> next, bool male, int serial)
     {
         ArgumentNullException.ThrowIfNull(next);
         var bucket = next(0, 5);
-        return male ? bucket * 2 + 1 : bucket * 2;
+        if (male) return bucket * 2 + 1;
+        return bucket == 0 && serial < FirstSerialWithoutTwoZeros ? LowestNonzeroEvenDigit : bucket * 2;
     }
 
     /// <summary>Returns a 3-digit serial component (000–998).</summary>

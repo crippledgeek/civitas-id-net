@@ -46,6 +46,9 @@ Birth dates before 1800 are not accepted, because the core library accepts no nu
 `GenerateCentenarian` with a clock before 1900. The registration date of a legal person has no such limit, except
 in `SwedishOfficialIdFaker.Generate(DateOnly)`, which may draw a person.
 
+Test data that version 1 generated and you stored can hold a person's number, a sole trader's included, with the
+serial 000, about one in five hundred for women. Version 2 rejects those: generate them again.
+
 ## Documentation
 
 See the [main repository](https://github.com/crippledgeek/civitas-id-net) for full documentation.

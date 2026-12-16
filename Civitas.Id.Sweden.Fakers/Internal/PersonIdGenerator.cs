@@ -31,7 +31,7 @@ internal sealed class PersonIdGenerator(
             null => next(0, CoinSides) == 1,
             _ => throw new ArgumentOutOfRangeException(nameof(gender), gender, null)
         };
-        return draft(birthDate, serial, Generation.RandomGenderDigit(next, male));
+        return draft(birthDate, serial, Generation.RandomGenderDigit(next, male, serial));
     }
 
     /// <summary>Generates a valid number, or one with a random defect that goes together with the date.</summary>

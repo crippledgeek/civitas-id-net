@@ -6,7 +6,7 @@ namespace Civitas.Id.Sweden.Tests.Internal;
 
 /// <summary>
 ///     Tests for <c>SwedishIdParsing.RejectPersonShapedBody</c> — the
-///     shared leaf atomic that performs DaysInMonth + Luhn validation for both the
+///     shared leaf that checks the serial, the birth date and the check digit for both the
 ///     person-ID dispatcher and OrganisationId's Enskild firma branch.
 /// </summary>
 public class RejectPersonShapedBodyTests
