@@ -82,7 +82,7 @@ public class PersonalIdTypeConverterTests
             var sut = new PersonalIdTypeConverter();
             var ex = await Assert.That(() => sut.ConvertFrom(null, CultureInfo.InvariantCulture, "not-a-pnr"))
                 .Throws<InvalidIdNumberException>();
-            await Assert.That(ex!.Reason).IsEqualTo(InvalidIdNumberReason.InvalidFormat);
+            await Assert.That(ex!.Reason).IsEqualTo(InvalidIdNumberReason.InvalidLength);
         }
 
         [Test]
@@ -92,14 +92,8 @@ public class PersonalIdTypeConverterTests
             var input = OfficialNumbers.Centenarian.WithWrongCheckDigit;
             var ex = await Assert.That(() => sut.ConvertFrom(null, CultureInfo.InvariantCulture, input))
                 .Throws<InvalidIdNumberException>();
-            // The current parser surfaces all failure modes as InvalidFormat;
-            // when the parser is refined to distinguish checksum failures
-            // (out of scope for v1.0), the assertion should tighten to
-            // InvalidIdNumberReason.InvalidChecksum. Until then, assert
-            // that the exception's redacted input keeps the original length —
-            // a regression guard against the converter swallowing the value
-            // before constructing the exception.
-            await Assert.That(ex!.RedactedInput).IsEqualTo(new string('*', input.Length));
+            await Assert.That(ex!.Reason).IsEqualTo(InvalidIdNumberReason.InvalidChecksum);
+            await Assert.That(ex.RedactedInput).IsEqualTo(new string('*', input.Length));
         }
 
         [Test]

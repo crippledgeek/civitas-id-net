@@ -105,11 +105,18 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   `CivitasIdSwedenJsonConverters.RejectionReason` gives. Code that reads the attribute from these properties finds
   none.
   `Civitas.Id.Sweden.Json` no longer depends on `Microsoft.Extensions.Options.DataAnnotations`. (#96)
+- **Civitas.Id.Sweden**, **Civitas.Id.Sweden.AspNetCore**: `InvalidIdNumberException.Reason`, its message and the
+  `reason` member of the 400 response now say what is wrong with the number: the first of `Empty`, `InvalidLength`,
+  `InvalidFormat`, `InvalidDate` and `InvalidChecksum`. From `PersonalId`, `CoordinationId` and `OrganisationId` it
+  was always `InvalidFormat`. A number of another type has a date that the type cannot have, so a samordningsnummer
+  read as a `PersonalId` gives `InvalidDate`. `SwedishOfficialId.ParseAny` still gives `UnsupportedIdType`, except for
+  empty input and a wrong length. What is accepted is unchanged. Code that compares the reason with `InvalidFormat` no
+  longer matches every failure. (#30)
 - **Civitas.Id.Sweden**, **Civitas.Id.Sweden.AspNetCore**: `InvalidIdNumberException.RedactedInput` masks every
   character and shows only the length. It kept the first two characters and the last four, which for a 10-digit
   number are the birth year, the serial number and the check digit. The `input` member of the 400 response changes
   with it, and a `RedactInput` delegate now receives the masked text. Code and log searches that match on the
-  visible characters no longer find them. (#106)
+  visible characters no longer find them. For input over 100 characters it shows 100. (#106, #30)
 - **Civitas.Id.Sweden.AspNetCore**: the app no longer starts if `ProblemDetailsTypeBaseUri` has a query, a fragment,
   whitespace, a character outside ASCII or another that a URI must percent-encode. The library appends `bad-request` or
   `invalid-id-number` to the configured text to form the `type` of its 400 responses, so after a query or a fragment

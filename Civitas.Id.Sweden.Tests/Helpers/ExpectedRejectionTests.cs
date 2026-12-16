@@ -8,7 +8,7 @@ public class ExpectedRejectionTests
     [Test]
     public async Task NotRejected_TextOfNoType_IsEmpty()
     {
-        await Assert.That(ExpectedRejection.NotRejected("not-an-id", ExpectedRejection.ByEveryType)).IsEmpty();
+        await Assert.That(ExpectedRejection.NotRejected("not-an-id", ExpectedRejection.ByEveryType(InvalidIdNumberReason.InvalidLength))).IsEmpty();
     }
 
     [Test]
@@ -16,7 +16,7 @@ public class ExpectedRejectionTests
     {
         var number = OfficialNumbers.Modern.Long;
 
-        var failures = ExpectedRejection.NotRejected(number, ExpectedRejection.InvalidFormatFor<PersonalId>());
+        var failures = ExpectedRejection.NotRejected(number, ExpectedRejection.For<PersonalId>(InvalidIdNumberReason.InvalidFormat));
 
         await Assert.That(failures.Count).IsEqualTo(ParserProbe.AcceptedBy(number).Count(name => name.StartsWith("PersonalId/", StringComparison.Ordinal))
                                                     + ThrowingParserProbe.ReasonsFor(number).Count(asked => asked.Name.StartsWith("PersonalId/", StringComparison.Ordinal)));
@@ -49,7 +49,7 @@ public class ExpectedRejectionTests
              new ProbeAnswer("T/valid", Accepted: false, LeftResult: null)],
             [("T/string", InvalidIdNumberReason.InvalidFormat)]);
 
-        var failures = ExpectedRejection.ByEveryType[0].NotRejected(results);
+        var failures = ExpectedRejection.For<PersonalId>(InvalidIdNumberReason.InvalidFormat).NotRejected(results);
 
         await Assert.That(failures.Count).IsEqualTo(1);
         await Assert.That(failures[0]).IsEqualTo("T/string rejects and leaves a result");

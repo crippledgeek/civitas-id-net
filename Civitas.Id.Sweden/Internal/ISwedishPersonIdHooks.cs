@@ -4,7 +4,7 @@ namespace Civitas.Id.Sweden.Internal;
 
 /// <summary>
 ///     Internal CRTP hook contract for the
-///     <c>PhysicalPersonId.TryParseCore&lt;TSelf&gt;</c>
+///     <c>PhysicalPersonId.ParseCore&lt;TSelf&gt;</c>
 ///     generic dispatcher. Mirrors the BCL pattern
 ///     (<c>IBinaryIntegerParseAndFormatInfo&lt;TSelf&gt;</c> in
 ///     <c>System.Private.CoreLib/src/System/Number.Parsing.cs</c>) — internal,

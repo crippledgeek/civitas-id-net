@@ -88,6 +88,16 @@ public class InvalidIdNumberExceptionTests
         }
 
         [Test]
+        [Arguments(100)]
+        [Arguments(101)]
+        [Arguments(100_000)]
+        public async Task RedactedInput_LongInput_StopsAtOneHundredCharacters(int length)
+        {
+            var ex = new InvalidIdNumberException(new string('1', length), InvalidIdNumberReason.InvalidLength);
+            await Assert.That(ex.RedactedInput).IsEqualTo(new string('*', 100));
+        }
+
+        [Test]
         public async Task RedactedInput_VeryShortInput_MasksEveryCharacter()
         {
             var ex = new InvalidIdNumberException("abc", InvalidIdNumberReason.InvalidLength);
@@ -133,7 +143,7 @@ public class InvalidIdNumberExceptionTests
         public async Task UnknownOrganisationForm_BuildMessage_IncludesOrganisationFormPhrase()
         {
             var ex = new InvalidIdNumberException(
-                input: "1699999999",
+                input: WrongChecksum,
                 reason: InvalidIdNumberReason.UnknownOrganisationForm);
 
             await Assert.That(ex.Message).Contains("organisation form");

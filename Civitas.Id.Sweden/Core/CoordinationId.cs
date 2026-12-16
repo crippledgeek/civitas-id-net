@@ -34,7 +34,7 @@ public sealed record CoordinationId : PhysicalPersonId,
 
     // ─── Explicit-interface static-abstract implementations of ISwedishPersonIdHooks<CoordinationId>.
     //     Explicit form keeps these off the public API surface; accessible only through
-    //     the generic CRTP constraint on PhysicalPersonId.TryParseCore<TSelf>. ───
+    //     the generic CRTP constraint on PhysicalPersonId.ParseCore<TSelf>. ───
 
     static bool ISwedishPersonIdHooks<CoordinationId>.IsDayValid(int encodedDay)
         => encodedDay is >= 61 and <= 91;
@@ -83,11 +83,12 @@ public sealed record CoordinationId : PhysicalPersonId,
     /// <param name="provider">Format provider — accepted and ignored (Swedish IDs are culture-invariant).</param>
     /// <returns>A valid <see cref="CoordinationId" />.</returns>
     /// <exception cref="InvalidIdNumberException">When <paramref name="s" /> is not a valid samordningsnummer.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The number has no century and the host has no data for the time zone <c>Europe/Stockholm</c>.
+    /// </exception>
     public static CoordinationId Parse(ReadOnlySpan<char> s, IFormatProvider? provider)
     {
-        return TryParse(s, provider, out var result)
-            ? result
-            : throw new InvalidIdNumberException(s.ToString(), InvalidIdNumberReason.InvalidFormat);
+        return Parse(s.ToString());
     }
 
     /// <summary>Attempts to parse a samordningsnummer span.</summary>
@@ -95,6 +96,9 @@ public sealed record CoordinationId : PhysicalPersonId,
     /// <param name="provider">Format provider — accepted and ignored.</param>
     /// <param name="result">The parsed <see cref="CoordinationId" /> when successful.</param>
     /// <returns>True when parsing succeeds.</returns>
+    /// <exception cref="InvalidOperationException">
+    ///     The number has no century and the host has no data for the time zone <c>Europe/Stockholm</c>.
+    /// </exception>
     [ContractAnnotation("=> true, result: notnull; => false, result: null")]
     public static bool TryParse(
         ReadOnlySpan<char> s, IFormatProvider? provider,
@@ -133,24 +137,28 @@ public sealed record CoordinationId : PhysicalPersonId,
     /// <returns>A <see cref="CoordinationId" /> instance.</returns>
     /// <exception cref="ArgumentNullException">When <paramref name="s" /> is null.</exception>
     /// <exception cref="InvalidIdNumberException">When <paramref name="s" /> is not a valid samordningsnummer.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The number has no century and the host has no data for the time zone <c>Europe/Stockholm</c>.
+    /// </exception>
     public static CoordinationId Parse(string s)
     {
         ArgumentNullException.ThrowIfNull(s);
-        return TryParse(s, out var result)
-            ? result
-            : throw new InvalidIdNumberException(s, InvalidIdNumberReason.InvalidFormat);
+        return ParseCore<CoordinationId>(s, ReferenceDate.Now).OrThrow(s);
     }
 
     /// <summary>Attempts to parse a samordningsnummer string.</summary>
     /// <param name="s">The input string to parse, or null.</param>
     /// <param name="result">On success, the parsed <see cref="CoordinationId" />; otherwise null.</param>
     /// <returns><c>true</c> when parsing succeeded; otherwise <c>false</c>.</returns>
+    /// <exception cref="InvalidOperationException">
+    ///     The number has no century and the host has no data for the time zone <c>Europe/Stockholm</c>.
+    /// </exception>
     [ContractAnnotation("=> true, result: notnull; => false, result: null")]
     public static bool TryParse(
         string? s,
         [MaybeNullWhen(false)] out CoordinationId result)
     {
-        return TryParseCore(s, ReferenceDate.Now, out result);
+        return ParseCore<CoordinationId>(s, ReferenceDate.Now).TryGet(out result);
     }
 
     /// <summary>
@@ -172,12 +180,13 @@ public sealed record CoordinationId : PhysicalPersonId,
     /// <exception cref="InvalidIdNumberException">
     ///     Thrown when <paramref name="s" /> is not a valid samordningsnummer.
     /// </exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The number has no century and the host has no data for the time zone <c>Europe/Stockholm</c>.
+    /// </exception>
     public static CoordinationId Parse(string s, TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(s);
-        return TryParseCore<CoordinationId>(s, ReferenceDate.From(timeProvider), out var result)
-            ? result
-            : throw new InvalidIdNumberException(s, InvalidIdNumberReason.InvalidFormat);
+        return ParseCore<CoordinationId>(s, ReferenceDate.From(timeProvider)).OrThrow(s);
     }
 
     /// <summary>
@@ -197,13 +206,16 @@ public sealed record CoordinationId : PhysicalPersonId,
     /// <exception cref="ArgumentNullException">
     ///     Thrown when <paramref name="timeProvider" /> is <see langword="null" />.
     /// </exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The number has no century and the host has no data for the time zone <c>Europe/Stockholm</c>.
+    /// </exception>
     [ContractAnnotation("=> true, result: notnull; => false, result: null")]
     public static bool TryParse(
         string? s,
         TimeProvider timeProvider,
         [MaybeNullWhen(false)] out CoordinationId result)
     {
-        return TryParseCore(s, ReferenceDate.From(timeProvider), out result);
+        return ParseCore<CoordinationId>(s, ReferenceDate.From(timeProvider)).TryGet(out result);
     }
 
     /// <summary>
@@ -229,9 +241,7 @@ public sealed record CoordinationId : PhysicalPersonId,
     public static CoordinationId Parse(string s, DateOnly today)
     {
         ArgumentNullException.ThrowIfNull(s);
-        return TryParseCore<CoordinationId>(s, ReferenceDate.At(today), out var result)
-            ? result
-            : throw new InvalidIdNumberException(s, InvalidIdNumberReason.InvalidFormat);
+        return ParseCore<CoordinationId>(s, ReferenceDate.At(today)).OrThrow(s);
     }
 
     /// <summary>
@@ -250,7 +260,7 @@ public sealed record CoordinationId : PhysicalPersonId,
         DateOnly today,
         [MaybeNullWhen(false)] out CoordinationId result)
     {
-        return TryParseCore(s, ReferenceDate.At(today), out result);
+        return ParseCore<CoordinationId>(s, ReferenceDate.At(today)).TryGet(out result);
     }
 
     /// <summary>Span variant of <see cref="Parse(string, DateOnly)"/>.</summary>
@@ -263,10 +273,7 @@ public sealed record CoordinationId : PhysicalPersonId,
     [Pure]
     public static CoordinationId Parse(ReadOnlySpan<char> s, DateOnly today)
     {
-        var input = s.ToString();
-        return TryParseCore<CoordinationId>(input, ReferenceDate.At(today), out var result)
-            ? result
-            : throw new InvalidIdNumberException(input, InvalidIdNumberReason.InvalidFormat);
+        return Parse(s.ToString(), today);
     }
 
     /// <summary>Span variant of <see cref="TryParse(string?, DateOnly, out CoordinationId)"/>.</summary>
@@ -280,10 +287,13 @@ public sealed record CoordinationId : PhysicalPersonId,
         ReadOnlySpan<char> s,
         DateOnly today,
         [MaybeNullWhen(false)] out CoordinationId result)
-        => TryParseCore(s.ToString(), ReferenceDate.At(today), out result);
+        => TryParse(s.ToString(), today, out result);
 
     /// <summary>Returns true when <paramref name="s" /> is a valid samordningsnummer.</summary>
     /// <param name="s">The input string to validate, or null.</param>
+    /// <exception cref="InvalidOperationException">
+    ///     The number has no century and the host has no data for the time zone <c>Europe/Stockholm</c>.
+    /// </exception>
     public new static bool IsValid(string? s)
     {
         return TryParse(s, out _);
@@ -299,13 +309,12 @@ public sealed record CoordinationId : PhysicalPersonId,
     /// <param name="provider">Format provider — accepted and ignored.</param>
     /// <returns>A valid <see cref="CoordinationId"/>.</returns>
     /// <exception cref="InvalidIdNumberException">When parsing fails.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The number has no century and the host has no data for the time zone <c>Europe/Stockholm</c>.
+    /// </exception>
     public static CoordinationId Parse(ReadOnlySpan<byte> s, IFormatProvider? provider)
     {
-        return TryParse(s, provider, out var result)
-            ? result
-            : throw new InvalidIdNumberException(
-                System.Text.Encoding.UTF8.GetString(s),
-                InvalidIdNumberReason.InvalidFormat);
+        return ParseUtf8Core<CoordinationId>(s).OrThrow(s);
     }
 
     /// <summary>Attempts to parse a samordningsnummer from a UTF-8 byte span.</summary>
@@ -313,12 +322,15 @@ public sealed record CoordinationId : PhysicalPersonId,
     /// <param name="provider">Format provider — accepted and ignored.</param>
     /// <param name="result">The parsed value on success.</param>
     /// <returns><see langword="true"/> on success.</returns>
+    /// <exception cref="InvalidOperationException">
+    ///     The number has no century and the host has no data for the time zone <c>Europe/Stockholm</c>.
+    /// </exception>
     [ContractAnnotation("=> true, result: notnull; => false, result: null")]
     public static bool TryParse(
         ReadOnlySpan<byte> s,
         IFormatProvider? provider,
         [MaybeNullWhen(false)] out CoordinationId result)
     {
-        return TryParseUtf8Core(s, ReferenceDate.Now, out result);
+        return ParseUtf8Core<CoordinationId>(s).TryGet(out result);
     }
 }

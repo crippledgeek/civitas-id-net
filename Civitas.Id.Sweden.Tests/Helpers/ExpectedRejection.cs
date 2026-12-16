@@ -4,36 +4,34 @@ using Civitas.Id.Sweden.Errors;
 namespace Civitas.Id.Sweden.Tests.Helpers;
 
 /// <summary>
-///     That every entry point of one parsed type rejects a text, and the reason the throwing ones give. The reasons
-///     are the current ones: <see cref="SwedishOfficialId.ParseAny(string)" /> reports every rejected text as an
-///     unsupported type.
+///     That every entry point of one parsed type rejects a text, and the reason the throwing ones give.
 /// </summary>
 /// <param name="Parsed">The type whose entry points are asked, as <see cref="Type.Name" /> prefixes the probes' names.</param>
 /// <param name="Reason">The reason a throwing entry point gives.</param>
 internal sealed record ExpectedRejection(Type Parsed, InvalidIdNumberReason Reason)
 {
-    /// <summary>A text of the wrong form for <typeparamref name="T" />.</summary>
-    public static ExpectedRejection InvalidFormatFor<T>()
+    /// <summary>A text that <typeparamref name="T" /> rejects for <paramref name="reason" />.</summary>
+    public static ExpectedRejection For<T>(InvalidIdNumberReason reason)
         where T : SwedishOfficialId
     {
-        return new ExpectedRejection(typeof(T), InvalidIdNumberReason.InvalidFormat);
+        return new ExpectedRejection(typeof(T), reason);
     }
 
-    /// <summary>A text that none of the types takes, as <see cref="SwedishOfficialId" /> reports it.</summary>
-    private static ExpectedRejection UnsupportedByAny { get; } =
-        new(typeof(SwedishOfficialId), InvalidIdNumberReason.UnsupportedIdType);
-
-    /// <summary>A text that every type rejects as of the wrong form.</summary>
-    public static IReadOnlyList<ExpectedRejection> ByEveryType { get; } = ByEveryTypeAs(InvalidIdNumberReason.InvalidFormat);
-
-    /// <summary>A text that every type rejects, the types of a person or an organisation for <paramref name="reason" />.</summary>
-    public static IReadOnlyList<ExpectedRejection> ByEveryTypeAs(InvalidIdNumberReason reason)
+    /// <summary>A text that every type rejects for <paramref name="reason" />.</summary>
+    public static IReadOnlyList<ExpectedRejection> ByEveryType(InvalidIdNumberReason reason)
     {
-        return
-        [
-            new ExpectedRejection(typeof(PersonalId), reason), new ExpectedRejection(typeof(CoordinationId), reason),
-            new ExpectedRejection(typeof(OrganisationId), reason), UnsupportedByAny
-        ];
+        return [For<PersonalId>(reason), For<CoordinationId>(reason), For<OrganisationId>(reason), ByAny(reason)];
+    }
+
+    /// <summary>
+    ///     What <see cref="SwedishOfficialId" /> reports for a text that its last type rejects for
+    ///     <paramref name="reason" />: only an empty text and a wrong length are the same for every type.
+    /// </summary>
+    public static ExpectedRejection ByAny(InvalidIdNumberReason reason)
+    {
+        return For<SwedishOfficialId>(reason is InvalidIdNumberReason.Empty or InvalidIdNumberReason.InvalidLength
+            ? reason
+            : InvalidIdNumberReason.UnsupportedIdType);
     }
 
     /// <summary>

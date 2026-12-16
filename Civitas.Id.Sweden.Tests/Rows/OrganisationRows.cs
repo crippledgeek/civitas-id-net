@@ -1,4 +1,5 @@
 using Civitas.Id.Sweden.Core;
+using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Internal;
 using Civitas.Id.Sweden.Tests.Helpers;
@@ -90,7 +91,11 @@ public class OrganisationRows
         await OrganisationCells.AgreeWithVatAsync(row).ConfigureAwait(false);
 
         await Assert.That(IndependentLuhn.IsValid(WrittenNumber.Digits(row.Input))).IsFalse();
-        await Assert.That(ExpectedRejection.NotRejected(row.Input, ExpectedRejection.ByEveryType)).IsEmpty();
+        await Assert.That(ExpectedRejection.NotRejected(row.Input,
+            ExpectedRejection.For<PersonalId>(InvalidIdNumberReason.InvalidDate),
+            ExpectedRejection.For<CoordinationId>(InvalidIdNumberReason.InvalidDate),
+            ExpectedRejection.For<OrganisationId>(InvalidIdNumberReason.InvalidChecksum),
+            ExpectedRejection.ByAny(InvalidIdNumberReason.InvalidChecksum))).IsEmpty();
     }
 
     [Test]
@@ -149,8 +154,9 @@ public class OrganisationRows
     public async Task Rejected_AsPerson(NumberRow row)
     {
         ArgumentNullException.ThrowIfNull(row);
-        await Assert.That(ExpectedRejection.NotRejected(row.Number, ExpectedRejection.InvalidFormatFor<PersonalId>(),
-            ExpectedRejection.InvalidFormatFor<CoordinationId>())).IsEmpty();
+        await Assert.That(ExpectedRejection.NotRejected(row.Number,
+            ExpectedRejection.For<PersonalId>(InvalidIdNumberReason.InvalidDate),
+            ExpectedRejection.For<CoordinationId>(InvalidIdNumberReason.InvalidDate))).IsEmpty();
     }
 
     private static async Task AssertAcceptedAsync(OrganisationRow row)
@@ -158,7 +164,8 @@ public class OrganisationRows
         await Assert.That(ExpectedAcceptance.NotAccepted(row.Input, typeof(OrganisationId), typeof(SwedishOfficialId)))
             .IsEmpty();
         // At least one type accepts the ten digits alone, so accepting the prefix would show here.
-        await Assert.That(ExpectedRejection.NotRejected("SE" + row.ShortFormat, ExpectedRejection.ByEveryType)).IsEmpty();
+        await Assert.That(ExpectedRejection.NotRejected("SE" + row.ShortFormat,
+            ExpectedRejection.ByEveryType(InvalidIdNumberReason.InvalidFormat))).IsEmpty();
 
         var parsed = OrganisationId.TryParse(row.Input, ReferenceDates.SoleTrader, out var id);
         await Assert.That(parsed).IsTrue();

@@ -116,9 +116,7 @@ public sealed record OrganisationId : SwedishOfficialId,
     [Pure]
     public static OrganisationId Parse(ReadOnlySpan<char> s, IFormatProvider? provider)
     {
-        return TryParse(s, provider, out var result)
-            ? result
-            : throw new InvalidIdNumberException(s.ToString(), InvalidIdNumberReason.InvalidFormat);
+        return Parse(s.ToString());
     }
 
     /// <summary>Attempts to parse an orgnummer span.</summary>
@@ -245,9 +243,7 @@ public sealed record OrganisationId : SwedishOfficialId,
     public static OrganisationId Parse(string s)
     {
         ArgumentNullException.ThrowIfNull(s);
-        return TryParse(s, out var result)
-            ? result
-            : throw new InvalidIdNumberException(s, InvalidIdNumberReason.InvalidFormat);
+        return SwedishIdParsing.ParseOrganisation(s).OrThrow(s);
     }
 
     /// <summary>Attempts to parse an organisation number string.</summary>
@@ -260,7 +256,7 @@ public sealed record OrganisationId : SwedishOfficialId,
         string? s,
         [MaybeNullWhen(false)] out OrganisationId result)
     {
-        return SwedishIdParsing.TryParseOrganisation(s, out result);
+        return SwedishIdParsing.ParseOrganisation(s).TryGet(out result);
     }
 
     /// <summary>Returns true when <paramref name="s" /> is a valid organisation number.</summary>
@@ -702,11 +698,7 @@ public sealed record OrganisationId : SwedishOfficialId,
     [Pure]
     public static OrganisationId Parse(ReadOnlySpan<byte> s, IFormatProvider? provider)
     {
-        return TryParse(s, provider, out var result)
-            ? result
-            : throw new InvalidIdNumberException(
-                System.Text.Encoding.UTF8.GetString(s),
-                InvalidIdNumberReason.InvalidFormat);
+        return SwedishIdParsing.ParseUtf8(s, SwedishIdParsing.ParseOrganisation).OrThrow(s);
     }
 
     /// <summary>Attempts to parse an organisation number from a UTF-8 byte span.</summary>
@@ -721,7 +713,6 @@ public sealed record OrganisationId : SwedishOfficialId,
         IFormatProvider? provider,
         [MaybeNullWhen(false)] out OrganisationId result)
     {
-        result = null;
-        return SwedishIdParsing.TryReadAscii(s, out var text) && TryParse(text, out result);
+        return SwedishIdParsing.ParseUtf8(s, SwedishIdParsing.ParseOrganisation).TryGet(out result);
     }
 }

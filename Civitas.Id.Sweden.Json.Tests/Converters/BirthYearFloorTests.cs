@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Civitas.Id.Sweden.Core;
+using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Json.Converters;
 
 namespace Civitas.Id.Sweden.Json.Tests.Converters;
@@ -16,42 +17,47 @@ public class BirthYearFloorTests
     }
 
     [Test]
-    public async Task PersonalId_EarlyYears_AreRejectedAsAWrongCheckDigitIs()
+    public async Task PersonalId_EarlyYears_AreRejectedForTheirDate()
     {
         await BirthYearFloorAssert
-            .HoldsAsync(Reading(new PersonalIdJsonConverter()), [BirthYearCases.Personnummer])
+            .HoldsAsync(Reading(new PersonalIdJsonConverter()),
+                [BirthYearCases.Personnummer], InvalidIdNumberReason.InvalidDate)
             .ConfigureAwait(false);
     }
 
     [Test]
-    public async Task CoordinationId_EarlyYears_AreRejectedAsAWrongCheckDigitIs()
+    public async Task CoordinationId_EarlyYears_AreRejectedForTheirDate()
     {
         await BirthYearFloorAssert
-            .HoldsAsync(Reading(new CoordinationIdJsonConverter()), [BirthYearCases.Samordningsnummer])
+            .HoldsAsync(Reading(new CoordinationIdJsonConverter()),
+                [BirthYearCases.Samordningsnummer], InvalidIdNumberReason.InvalidDate)
             .ConfigureAwait(false);
     }
 
     [Test]
-    public async Task PhysicalPersonId_EarlyYears_AreRejectedAsAWrongCheckDigitIs()
+    public async Task PhysicalPersonId_EarlyYears_AreOfNoType()
     {
         await BirthYearFloorAssert
-            .HoldsAsync(Reading(new PhysicalPersonIdJsonConverter()), BirthYearCases.All)
+            .HoldsAsync(Reading(new PhysicalPersonIdJsonConverter()),
+                BirthYearCases.All, InvalidIdNumberReason.UnsupportedIdType)
             .ConfigureAwait(false);
     }
 
     [Test]
-    public async Task SwedishOfficialId_EarlyYears_AreRejectedAsAWrongCheckDigitIs()
+    public async Task SwedishOfficialId_EarlyYears_AreOfNoType()
     {
         await BirthYearFloorAssert
-            .HoldsAsync(Reading(new SwedishOfficialIdJsonConverter()), BirthYearCases.All)
+            .HoldsAsync(Reading(new SwedishOfficialIdJsonConverter()),
+                BirthYearCases.All, InvalidIdNumberReason.UnsupportedIdType)
             .ConfigureAwait(false);
     }
 
     [Test]
-    public async Task OrganisationId_EarlyYears_AreRejectedAsAWrongCheckDigitIs()
+    public async Task OrganisationId_EarlyYears_AreRejectedForTheirDate()
     {
         await BirthYearFloorAssert
-            .HoldsAsync(Reading(new OrganisationIdJsonConverter()), BirthYearCases.All)
+            .HoldsAsync(Reading(new OrganisationIdJsonConverter()),
+                BirthYearCases.All, InvalidIdNumberReason.InvalidDate)
             .ConfigureAwait(false);
     }
 }

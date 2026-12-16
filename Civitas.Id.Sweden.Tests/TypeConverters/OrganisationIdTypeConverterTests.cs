@@ -73,7 +73,7 @@ public class OrganisationIdTypeConverterTests
             var sut = new OrganisationIdTypeConverter();
             var ex = await Assert.That(() => sut.ConvertFrom(null, CultureInfo.InvariantCulture, "not-an-org"))
                 .Throws<InvalidIdNumberException>();
-            await Assert.That(ex!.Reason).IsEqualTo(InvalidIdNumberReason.InvalidFormat);
+            await Assert.That(ex!.Reason).IsEqualTo(InvalidIdNumberReason.InvalidLength);
         }
 
         [Test]

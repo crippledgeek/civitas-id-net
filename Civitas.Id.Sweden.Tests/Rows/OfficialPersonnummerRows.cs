@@ -1,4 +1,5 @@
 using Civitas.Id.Sweden.Core;
+using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Tests.Helpers;
 
 namespace Civitas.Id.Sweden.Tests.Rows;
@@ -50,7 +51,7 @@ public class OfficialPersonnummerRows
     public async Task Rejected_AsSamordningsnummer(NumberRow row)
     {
         ArgumentNullException.ThrowIfNull(row);
-        await Assert.That(ExpectedRejection.NotRejected(row.Number, ExpectedRejection.InvalidFormatFor<CoordinationId>()))
+        await Assert.That(ExpectedRejection.NotRejected(row.Number, ExpectedRejection.For<CoordinationId>(InvalidIdNumberReason.InvalidDate)))
             .IsEmpty();
     }
 }

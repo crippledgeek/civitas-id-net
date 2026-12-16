@@ -1,4 +1,5 @@
 using Civitas.Id.Sweden.Core;
+using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Tests.Helpers;
 
 namespace Civitas.Id.Sweden.Tests.Rows;
@@ -69,7 +70,7 @@ public class OfficialSamordningsnummerRows
     public async Task Rejected_AsPersonnummer(NumberRow row)
     {
         ArgumentNullException.ThrowIfNull(row);
-        await Assert.That(ExpectedRejection.NotRejected(row.Number, ExpectedRejection.InvalidFormatFor<PersonalId>()))
+        await Assert.That(ExpectedRejection.NotRejected(row.Number, ExpectedRejection.For<PersonalId>(InvalidIdNumberReason.InvalidDate)))
             .IsEmpty();
     }
 
@@ -81,7 +82,7 @@ public class OfficialSamordningsnummerRows
     public async Task KnownUnsupported_OfficialSamordningsnummer_RejectedByEveryParserToday(UnsupportedRow row)
     {
         ArgumentNullException.ThrowIfNull(row);
-        await Assert.That(ExpectedRejection.NotRejected(row.Number, ExpectedRejection.ByEveryType)).IsEmpty();
+        await Assert.That(ExpectedRejection.NotRejected(row.Number, ExpectedRejection.ByEveryType(InvalidIdNumberReason.InvalidDate))).IsEmpty();
     }
 
     [Test]
