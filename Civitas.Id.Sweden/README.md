@@ -51,6 +51,11 @@ A person's number without its century is read against today's date in Sweden, wh
 `Europe/Stockholm`. On a host without it, such as a minimal container, `Parse`, `TryParse` and `IsValid` throw
 `InvalidOperationException` for such a number. Install the data: on Alpine, `apk add --no-cache tzdata`.
 
+Two readings are library policy, because no official source settles them. A person's number without its century and
+without a separator is read as if it had a hyphen. From the year a person turns 100, their number without the `+` is
+therefore read as that of someone born a century later, or rejected if that birth date is in the future. A `+` in a legal
+person's number is read as a hyphen.
+
 ## Birth years
 
 A birth year before 1800 or after 2099 is not accepted in a personnummer, a samordningsnummer or a sole trader's

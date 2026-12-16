@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
 using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Format;
@@ -22,6 +23,7 @@ namespace Civitas.Id.Sweden.Core;
 ///     centuries 18, 19 and 20. The serial 000 is not accepted either: SKV 707 gives the series 001-999.
 ///     Without its century, a number whose birth date would be after the date it is read on is not accepted either.
 ///     With its century it is accepted, because reading it does not involve the current date.
+///     A number without its century and without a separator is read as if it had a hyphen, which is library policy.
 /// </remarks>
 [TypeConverter(typeof(CoordinationIdTypeConverter))]
 [JsonConverter(typeof(CoordinationIdJsonConverter))]
@@ -60,7 +62,7 @@ public sealed record CoordinationId : PhysicalPersonId,
     }
 
     /// <inheritdoc />
-    protected override char GenderDigit => _normalised[10];
+    private protected override char GenderDigit => _normalised[10];
 
     // ── IParsable<CoordinationId> contract ──
 
@@ -88,6 +90,8 @@ public sealed record CoordinationId : PhysicalPersonId,
     /// <exception cref="InvalidOperationException">
     ///     The number has no century and the host has no data for the time zone <c>Europe/Stockholm</c>.
     /// </exception>
+    // Above the TimeProvider and DateOnly overloads: a bare null or default as the second argument means no argument.
+    [OverloadResolutionPriority(1)]
     public static CoordinationId Parse(ReadOnlySpan<char> s, IFormatProvider? provider)
     {
         return Parse(SwedishIdParsing.TextOf(s));
@@ -102,6 +106,7 @@ public sealed record CoordinationId : PhysicalPersonId,
     ///     The number has no century and the host has no data for the time zone <c>Europe/Stockholm</c>.
     /// </exception>
     [ContractAnnotation("=> true, result: notnull; => false, result: null")]
+    [OverloadResolutionPriority(1)] // As for Parse.
     public static bool TryParse(
         ReadOnlySpan<char> s, IFormatProvider? provider,
         [MaybeNullWhen(false)] out CoordinationId result)
@@ -174,7 +179,9 @@ public sealed record CoordinationId : PhysicalPersonId,
     ///     to derive the current date, which decides the century and the latest birth
     ///     date accepted in a number without its century; the provider's
     ///     <see cref="TimeProvider.LocalTimeZone" /> is intentionally ignored to
-    ///     prevent host-timezone drift on cloud containers.
+    ///     prevent host-timezone drift on cloud containers. Cast an object that is also
+    ///     an <see cref="IFormatProvider" /> to <see cref="TimeProvider" />: without the
+    ///     cast it is taken as the format provider, which is ignored.
     /// </param>
     /// <returns>A <see cref="CoordinationId" /> instance.</returns>
     /// <exception cref="ArgumentNullException">
@@ -203,7 +210,9 @@ public sealed record CoordinationId : PhysicalPersonId,
     ///     to derive the current date, which decides the century and the latest birth
     ///     date accepted in a number without its century; the provider's
     ///     <see cref="TimeProvider.LocalTimeZone" /> is intentionally ignored to
-    ///     prevent host-timezone drift on cloud containers.
+    ///     prevent host-timezone drift on cloud containers. Cast an object that is also
+    ///     an <see cref="IFormatProvider" /> to <see cref="TimeProvider" />: without the
+    ///     cast it is taken as the format provider, which is ignored.
     /// </param>
     /// <param name="result">The parsed samordningsnummer on success, otherwise null.</param>
     /// <returns><see langword="true" /> if parsing succeeded; otherwise <see langword="false" />.</returns>

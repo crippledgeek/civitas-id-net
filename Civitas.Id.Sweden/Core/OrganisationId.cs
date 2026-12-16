@@ -21,7 +21,8 @@ namespace Civitas.Id.Sweden.Core;
 ///     library policy, not law: Skatteverket's SKV 704 and the KU schema 12.0 give a person's number the centuries
 ///     18, 19 and 20. A legal person's number has no birth year. A sole trader's number with the serial 000
 ///     is not accepted either, because it is never issued. Nor is a legal person's that starts with 0, which is library
-///     policy: the schema of Skatteverket's employer declaration leaves it out.
+///     policy: the schema of Skatteverket's employer declaration leaves it out. A <c>+</c> in a legal person's number is
+///     read as a hyphen, which is library policy too.
 /// </remarks>
 [TypeConverter(typeof(OrganisationIdTypeConverter))]
 [JsonConverter(typeof(OrganisationIdJsonConverter))]
@@ -407,7 +408,7 @@ public sealed record OrganisationId : SwedishOfficialId,
     public string Format(PnrFormat format, DateOnly today)
         => FormatCore(new FormatRequest(format, ReferenceDate.At(today)));
 
-    private string FormatCore(FormatRequest request)
+    private protected override string FormatCore(FormatRequest request)
     {
         // The two "bare" formats are the canonical 10-digit form — no allocation.
         if (request.Format is PnrFormat.LongFormat or PnrFormat.ShortFormat) return _tenDigits;

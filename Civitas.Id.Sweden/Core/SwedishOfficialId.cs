@@ -16,7 +16,10 @@ namespace Civitas.Id.Sweden.Core;
 [PublicAPI]
 public abstract record SwedishOfficialId
 {
-    /// <summary>Internal constructor — prevents external derivation.</summary>
+    /// <summary>
+    ///     For the types of this assembly. It does not keep other types out, because the compiler gives every record a
+    ///     protected copy constructor. <see cref="FormatCore" /> keeps out every concrete one.
+    /// </summary>
     internal SwedishOfficialId()
     {
     }
@@ -50,6 +53,12 @@ public abstract record SwedishOfficialId
     /// <summary>Returns the ID formatted according to <paramref name="format" />.</summary>
     /// <param name="format">The desired output format.</param>
     public abstract string Format(PnrFormat format);
+
+    /// <summary>
+    ///     Writes the number as <paramref name="request" /> says. No type outside this assembly can implement it, so
+    ///     none can be concrete.
+    /// </summary>
+    private protected abstract string FormatCore(FormatRequest request);
 
     /// <summary>
     ///     Attempts to parse <paramref name="s" /> as any Swedish official ID type.

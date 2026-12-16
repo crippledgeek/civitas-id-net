@@ -81,6 +81,15 @@ public class OrganisationIdTests
             await Assert.That(id.ShortFormat()).IsEqualTo(ValidShort);
         }
 
+        /// <summary>Library policy: a plus says something only about a person's age.</summary>
+        [Test]
+        public async Task Parse_PlusForm_IsReadAsTheHyphenForm()
+        {
+            await UnprintedAssert.AreEqual(
+                OrganisationId.Parse(LegalPersonNumbers.Aktiebolag.WithPlus),
+                OrganisationId.Parse(ValidWithHyphen)).ConfigureAwait(false);
+        }
+
         [Test]
         public async Task Parse_Invalid_ThrowsInvalidIdNumberException()
         {
