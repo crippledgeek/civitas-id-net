@@ -41,12 +41,14 @@ Your own `CustomizeProblemDetails` runs after the library's, whichever was regis
 
 An exception from your callback, or from serializing what it adds, is not caught by the library. Register the types you add in `Microsoft.AspNetCore.Http.Json.JsonOptions`; the startup check covers `ProblemDetails` only. On row 2, `UseExceptionHandler()` logs the exception and rethrows the `InvalidIdNumberException`; the library and `UseExceptionHandler()` write no body, a developer exception page outside them may.
 
-Row 2 sends an `input` with every character masked, so only its length shows. To send another text, set `RedactInput`. To leave the member out entirely, remove it:
+Row 2 sends an `input` with every character masked, so only its length shows, up to 100 characters. To send another text, set `RedactInput`. To leave the member out entirely, remove it:
 
 ```csharp
 builder.Services.AddProblemDetails(o =>
     o.CustomizeProblemDetails = c => c.ProblemDetails.Extensions.Remove("input"));
 ```
+
+Row 2 also answers an `InvalidIdNumberException` that your endpoint gets while it reads a stored number, and then `reason` and `input` describe that number and not one the caller sent. A samordningsnummer in a `PersonalId` column gives `InvalidDate`, for example. Catch the exception around stored and upstream data, or remove `reason` in the same way.
 
 | # | Trigger | Body type | Has `errors` dict |
 |---|---|---|---|
@@ -110,13 +112,13 @@ Returns 400 with body:
   "title": "Invalid Swedish ID number",
   "status": 400,
   "detail": "The provided value is not a valid Swedish official ID.",
-  "reason": "InvalidFormat",
+  "reason": "InvalidDate",
   "input": "************",
   "traceId": "00-..."
 }
 ```
 
-The `reason` value is always `InvalidFormat` for failures that go through `PersonalId.Parse(string)` / `OrganisationId.Parse(string)`: the format-shape gate fires before checksum or date validation, so all `TryParse=false` outcomes collapse to the same enum value at this boundary. Finer-grained reason discrimination is available through `IsValid` / converter surfaces.
+The `reason` value is the first rule that the input broke, in this order: `Empty`, `InvalidLength`, `InvalidFormat`, `InvalidDate`, `InvalidChecksum`. `SwedishOfficialId.ParseAny` asks several types, so it gives `UnsupportedIdType` for everything but the first two.
 
 Row 3 — MVC `[ApiController]` ModelState failure:
 

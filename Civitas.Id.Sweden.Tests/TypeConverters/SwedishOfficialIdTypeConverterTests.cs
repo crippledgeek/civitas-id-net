@@ -71,7 +71,7 @@ public class SwedishOfficialIdTypeConverterTests
             var sut = new SwedishOfficialIdTypeConverter();
             var ex = await Assert.That(() => sut.ConvertFrom(null, CultureInfo.InvariantCulture, "garbage"))
                 .Throws<InvalidIdNumberException>();
-            await Assert.That(ex!.Reason).IsEqualTo(InvalidIdNumberReason.UnsupportedIdType);
+            await Assert.That(ex!.Reason).IsEqualTo(InvalidIdNumberReason.InvalidLength);
         }
 
         [Test]

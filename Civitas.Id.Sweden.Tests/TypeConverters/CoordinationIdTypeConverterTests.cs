@@ -80,7 +80,7 @@ public class CoordinationIdTypeConverterTests
             var sut = new CoordinationIdTypeConverter();
             var ex = await Assert.That(() => sut.ConvertFrom(null, CultureInfo.InvariantCulture, "not-a-samordningsnummer"))
                 .Throws<InvalidIdNumberException>();
-            await Assert.That(ex!.Reason).IsEqualTo(InvalidIdNumberReason.InvalidFormat);
+            await Assert.That(ex!.Reason).IsEqualTo(InvalidIdNumberReason.InvalidLength);
         }
 
         [Test]

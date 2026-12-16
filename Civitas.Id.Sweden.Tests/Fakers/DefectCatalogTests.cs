@@ -1,3 +1,5 @@
+using Civitas.Id.Sweden.Core;
+using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Fakers.Internal;
 using Civitas.Id.Sweden.Tests.Helpers;
 
@@ -7,6 +9,7 @@ public class DefectCatalogTests
 {
     private const int Seed = 7;
     private const int Samples = 2000;
+    private const int ReasonSamples = 100;
     private const int PersonDefects = 9;
     private const int LegalPersonDefects = 5;
     private const int LegalPersonKind = 2;
@@ -74,6 +77,49 @@ public class DefectCatalogTests
             await Assert.That(samples.Count).IsEqualTo(Samples * (2 * PersonDefects + LegalPersonDefects));
             await Assert.That(samples.IndexesWhere(s => !DefectInspection.BreaksOnlyItsRule(s.Id, s.Valid))).IsEmpty();
             await Assert.That(samples.IndexesWhere(s => ParserProbe.AcceptedBy(s.Id.Text).Count > 0)).IsEmpty();
+        }
+
+        /// <summary>Fewer samples, because every throwing entry point is asked about each.</summary>
+        [Test]
+        [Arguments(0)]
+        [Arguments(1)]
+        [Arguments(LegalPersonKind)]
+        public async Task EveryDefect_IsTheReasonThatEveryParserGives(int kind)
+        {
+            foreach (var defect in Kinds[kind].Catalog.Supported)
+            {
+                var expected = ReasonsOf(kind, defect);
+                var samples = SamplesOf(kind, defect).Take(ReasonSamples).ToList();
+
+                await Assert.That(samples.Count).IsEqualTo(ReasonSamples);
+                await Assert.That(samples.SelectMany(s => ExpectedRejection.NotRejected(s.Id.Text, expected)).Distinct())
+                    .IsEmpty().Because($"{defect} has its own reason");
+            }
+        }
+
+        /// <summary>A wrong check digit is seen only by the types whose dates the number has.</summary>
+        private static IReadOnlyList<ExpectedRejection> ReasonsOf(int kind, IdDefect defect)
+        {
+            return defect switch
+            {
+                IdDefect.WrongCheckDigit =>
+                [
+                    ExpectedRejection.For<PersonalId>(ReasonIf(kind == 0)),
+                    ExpectedRejection.For<CoordinationId>(ReasonIf(kind == 1)),
+                    ExpectedRejection.For<OrganisationId>(InvalidIdNumberReason.InvalidChecksum),
+                    ExpectedRejection.ByAny(InvalidIdNumberReason.InvalidChecksum)
+                ],
+                IdDefect.TooShort or IdDefect.TooLong =>
+                    ExpectedRejection.ByEveryType(InvalidIdNumberReason.InvalidLength),
+                IdDefect.NonAsciiDigit or IdDefect.MisplacedSeparator =>
+                    ExpectedRejection.ByEveryType(InvalidIdNumberReason.InvalidFormat),
+                _ => ExpectedRejection.ByEveryType(InvalidIdNumberReason.InvalidDate)
+            };
+
+            static InvalidIdNumberReason ReasonIf(bool ownType)
+            {
+                return ownType ? InvalidIdNumberReason.InvalidChecksum : InvalidIdNumberReason.InvalidDate;
+            }
         }
 
         [Test]

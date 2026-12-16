@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using System.Globalization;
 using Civitas.Id.Sweden.Core;
-using Civitas.Id.Sweden.Errors;
 using JetBrains.Annotations;
 
 namespace Civitas.Id.Sweden.TypeConverters;
@@ -9,7 +8,7 @@ namespace Civitas.Id.Sweden.TypeConverters;
 /// <summary>
 ///     Converts <see cref="SwedishOfficialId" /> values (any subtype) to and
 ///     from their canonical string form via
-///     <see cref="SwedishOfficialId.TryParseAny(string?, out SwedishOfficialId?)" />.
+///     <see cref="SwedishOfficialId.ParseAny(string)" />.
 /// </summary>
 /// <remarks>
 ///     Writes <see cref="SwedishOfficialId.ToRoundTripString" />. A sole trader's (Enskild firma)
@@ -31,8 +30,7 @@ public sealed class SwedishOfficialIdTypeConverter : TypeConverter
     public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
         => value switch
         {
-            string s when SwedishOfficialId.TryParseAny(s, out var id) => id,
-            string s => throw new InvalidIdNumberException(s, InvalidIdNumberReason.UnsupportedIdType),
+            string s => SwedishOfficialId.ParseAny(s),
             _ => base.ConvertFrom(context, culture, value)
         };
 

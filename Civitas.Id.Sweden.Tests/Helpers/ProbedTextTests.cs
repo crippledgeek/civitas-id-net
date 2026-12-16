@@ -22,7 +22,7 @@ public class ProbedTextTests
                 throwsAsked++;
                 return ThrowingParserProbe.ReasonsFor(text);
             });
-        var failures = ExpectedRejection.NotRejected(probed, ExpectedRejection.ByEveryType);
+        var failures = ExpectedRejection.NotRejected(probed, ExpectedRejection.ByEveryType(InvalidIdNumberReason.InvalidLength));
         var notAccepted = ExpectedAcceptance.NotAccepted(probed, typeof(PersonalId), typeof(SwedishOfficialId));
 
         await Assert.That(failures).IsEmpty();
@@ -55,6 +55,6 @@ public class ProbedTextTests
     {
         var results = ProbedText.Of("not-an-id").For(typeof(PersonalId));
 
-        await Assert.That(results.Throws.All(answer => answer.Reason == InvalidIdNumberReason.InvalidFormat)).IsTrue();
+        await Assert.That(results.Throws.All(answer => answer.Reason == InvalidIdNumberReason.InvalidLength)).IsTrue();
     }
 }

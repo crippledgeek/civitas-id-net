@@ -25,8 +25,7 @@ public sealed class CoordinationIdTypeConverter : TypeConverter
     public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
         => value switch
         {
-            string s when CoordinationId.TryParse(s, out var id) => id,
-            string s => CoordinationId.Parse(s), // throws — reached only when TryParse already returned false
+            string s => CoordinationId.Parse(s),
             _ => base.ConvertFrom(context, culture, value)
         };
 

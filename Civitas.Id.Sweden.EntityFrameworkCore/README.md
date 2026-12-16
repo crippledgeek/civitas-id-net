@@ -140,7 +140,7 @@ will throw `InvalidIdNumberException` (from `Civitas.Id.Sweden.Errors`) when
 the property is read.
 
 The exception's `RedactedInput` property masks every character and keeps only
-the length — the raw rejected string is never carried in the exception chain. However, callers MUST NOT
+the length, up to 100 — the raw rejected string is never carried in the exception chain. However, callers MUST NOT
 log `Exception.ToString()` on EF exceptions that may surface this for paths
 touching Civitas ID columns, because the call stack may still leak field
 names that imply PII presence. Log structured fields (`ex.GetType().Name`,

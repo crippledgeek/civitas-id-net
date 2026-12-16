@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json.Serialization;
 using Civitas.Id.Sweden.Errors;
@@ -212,27 +211,16 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     ///     <see cref="CoordinationId"/>. Hooks dispatched via
     ///     <see cref="ISwedishPersonIdHooks{TSelf}"/> static abstract members.
     /// </summary>
-    /// <remarks>
-    ///     Returns <see langword="bool"/> per the <see cref="IParsable{TSelf}"/>
-    ///     convention. Granular failure reason (date vs Luhn vs format) is
-    ///     deliberately not exposed through this dispatcher; the throwing
-    ///     <c>Parse</c> entry-points surface <see cref="InvalidIdNumberReason"/>
-    ///     via <see cref="InvalidIdNumberException"/>. A <c>TryParseWithReason</c>
-    ///     overload can be added non-breakingly if a caller needs reason-on-failure
-    ///     semantics.
-    /// </remarks>
-    [ContractAnnotation("=> true, result: notnull; => false, result: null")]
-    private protected static bool TryParseCore<TSelf>(
-        string? s, ReferenceDate reference,
-        [MaybeNullWhen(false)] out TSelf result)
+    /// <param name="s">The candidate input, or null.</param>
+    /// <param name="reference">The date for century inference, resolved only when the input has no century.</param>
+    /// <returns>The parsed ID, or the first rule that the input breaks.</returns>
+    internal static ParseOutcome<TSelf> ParseCore<TSelf>(string? s, ReferenceDate reference)
         where TSelf : PhysicalPersonId, ISwedishPersonIdHooks<TSelf>
     {
-        result = null;
-        if (s is null) return false;
-        if (!SwedishIdParsing.TryMatchSpan(s.AsSpan(), out var match)) return false;
-
-        if (match.Month is < 1 or > 12) return false;
-        if (!TSelf.IsDayValid(match.Day)) return false;
+        if (s is null || !SwedishIdParsing.TryMatchSpan(s, out var match))
+            return ParseOutcome<TSelf>.Failure(SwedishIdParsing.MismatchReason(s));
+        if (match.Month is < 1 or > 12 || !TSelf.IsDayValid(match.Day))
+            return ParseOutcome<TSelf>.Failure(InvalidIdNumberReason.InvalidDate);
 
         var digits = new BirthYearDigits
         {
@@ -243,8 +231,8 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
         var fullYear = SwedishIdParsing.ResolveBirthYear(digits, reference);
         var realDay = TSelf.CalendarDay(match.Day);
 
-        if (!SwedishIdParsing.TryValidatePersonShapedBody(in match, fullYear, realDay))
-            return false;
+        if (SwedishIdParsing.RejectPersonShapedBody(in match, fullYear, realDay) is { } reason)
+            return ParseOutcome<TSelf>.Failure(reason);
 
         // Fast-path: 12 characters with a century and no delimiter are 12 digits, so there is no
         // whitespace and the input already is the canonical form. Reuse it instead of copying.
@@ -260,8 +248,7 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
             match.CopyTenDigitsTo(normalisedSpan[2..]);
             normalised = new string(normalisedSpan);
         }
-        result = TSelf.FromValidated(normalised);
-        return true;
+        return ParseOutcome<TSelf>.Success(TSelf.FromValidated(normalised));
     }
 
     /// <inheritdoc />
@@ -606,23 +593,13 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
         }
     }
 
-    /// <summary>
-    ///     Shared UTF-8 parse entry point: reads the bytes as ASCII text and hands it to the string
-    ///     parser, which can then reuse that string.
-    /// </summary>
+    /// <summary>Shared UTF-8 parse entry point, which infers a missing century from the current date in Sweden.</summary>
     /// <typeparam name="TSelf">The concrete person ID type.</typeparam>
     /// <param name="utf8Source">The candidate UTF-8 byte span.</param>
-    /// <param name="reference">The date for century inference, resolved only when the input has no century.</param>
-    /// <param name="result">The parsed value on success.</param>
-    /// <returns><see langword="true"/> on success.</returns>
-    [ContractAnnotation("=> true, result: notnull; => false, result: null")]
-    private protected static bool TryParseUtf8Core<TSelf>(
-        ReadOnlySpan<byte> utf8Source,
-        ReferenceDate reference,
-        [MaybeNullWhen(false)] out TSelf result)
+    /// <returns>The parsed ID, or the first rule that the input breaks.</returns>
+    private protected static ParseOutcome<TSelf> ParseUtf8Core<TSelf>(ReadOnlySpan<byte> utf8Source)
         where TSelf : PhysicalPersonId, ISwedishPersonIdHooks<TSelf>
     {
-        result = null;
-        return SwedishIdParsing.TryReadAscii(utf8Source, out var text) && TryParseCore(text, reference, out result);
+        return SwedishIdParsing.ParseUtf8(utf8Source, static text => ParseCore<TSelf>(text, ReferenceDate.Now));
     }
 }

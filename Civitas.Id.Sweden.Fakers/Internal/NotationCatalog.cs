@@ -10,7 +10,7 @@ internal static class NotationCatalog
     private const string LegalPersonPrefix = "16";
 
     /// <summary>One over the limit on UTF-8 input, which counts surrounding whitespace.</summary>
-    private const int OverLength = SwedishIdParsing.MaxUtf8Length + 1;
+    private const int OverLength = SwedishIdParsing.MaxInputLength + 1;
 
     private static readonly Dictionary<IdNotation, Func<IdDraft, string>> Common = new()
     {

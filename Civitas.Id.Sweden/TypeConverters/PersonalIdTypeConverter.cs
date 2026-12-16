@@ -25,8 +25,7 @@ public sealed class PersonalIdTypeConverter : TypeConverter
     public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
         => value switch
         {
-            string s when PersonalId.TryParse(s, out var id) => id,
-            string s => PersonalId.Parse(s), // throws — reached only when TryParse already returned false
+            string s => PersonalId.Parse(s),
             _ => base.ConvertFrom(context, culture, value)
         };
 

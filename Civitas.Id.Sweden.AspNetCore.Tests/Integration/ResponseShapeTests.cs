@@ -51,14 +51,6 @@ public sealed class ResponseShapeTests
     }
 
     /// <summary>Row 2 — minimal API endpoint explicitly throws <c>InvalidIdNumberException</c>.</summary>
-    /// <remarks>
-    /// The <c>IParsable.Parse</c> path collapses every <c>TryParse=false</c>
-    /// outcome to <see cref="Errors.InvalidIdNumberReason.InvalidFormat"/>;
-    /// only the converter / IsValid surfaces distinguish among reasons. The
-    /// reason value here is therefore <c>InvalidFormat</c> regardless of
-    /// whether the structural defect is a checksum mismatch or a literal
-    /// formatting issue.
-    /// </remarks>
     [Test]
     public async Task Row2_MinimalApi_ThrownException_EmitsProblemDetails_WithReasonExtension()
     {

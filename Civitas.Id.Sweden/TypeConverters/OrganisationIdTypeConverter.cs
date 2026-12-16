@@ -30,8 +30,7 @@ public sealed class OrganisationIdTypeConverter : TypeConverter
     public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
         => value switch
         {
-            string s when OrganisationId.TryParse(s, out var id) => id,
-            string s => OrganisationId.Parse(s), // throws — reached only when TryParse already returned false
+            string s => OrganisationId.Parse(s),
             _ => base.ConvertFrom(context, culture, value)
         };
 

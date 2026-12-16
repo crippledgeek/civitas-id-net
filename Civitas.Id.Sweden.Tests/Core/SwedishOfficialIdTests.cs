@@ -64,7 +64,7 @@ public class SwedishOfficialIdTests
         }
 
         [Test]
-        public async Task Invalid_ThrowsInvalidIdNumberExceptionWithReasonUnsupported()
+        public async Task WrongLength_ThrowsInvalidIdNumberExceptionWithThatReason()
         {
             try
             {
@@ -73,7 +73,7 @@ public class SwedishOfficialIdTests
             }
             catch (InvalidIdNumberException ex)
             {
-                await Assert.That(ex.Reason).IsEqualTo(InvalidIdNumberReason.UnsupportedIdType);
+                await Assert.That(ex.Reason).IsEqualTo(InvalidIdNumberReason.InvalidLength);
                 await Assert.That(ex.RedactedInput).IsEqualTo("*******");
             }
         }

@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Format;
+using Civitas.Id.Sweden.Internal;
 using Civitas.Id.Sweden.Json.Converters;
 using JetBrains.Annotations;
 
@@ -57,31 +58,16 @@ public abstract record SwedishOfficialId
     /// <param name="s">The ID string to parse.</param>
     /// <param name="result">The parsed instance when successful.</param>
     /// <returns>True when <paramref name="s" /> matches any supported Swedish ID format.</returns>
+    /// <exception cref="InvalidOperationException">
+    ///     The input is a person's number without a century, and the host has no data for the time zone
+    ///     <c>Europe/Stockholm</c>.
+    /// </exception>
     [ContractAnnotation("=> true, result: notnull; => false, result: null")]
     public static bool TryParseAny(
         string? s,
         out SwedishOfficialId? result)
     {
-        if (PersonalId.TryParse(s, out var person))
-        {
-            result = person;
-            return true;
-        }
-
-        if (CoordinationId.TryParse(s, out var coord))
-        {
-            result = coord;
-            return true;
-        }
-
-        if (OrganisationId.TryParse(s, out var org))
-        {
-            result = org;
-            return true;
-        }
-
-        result = null;
-        return false;
+        return ParseAnyCore(s, ReferenceDate.Now).TryGet(out result);
     }
 
     /// <summary>
@@ -91,12 +77,14 @@ public abstract record SwedishOfficialId
     /// <returns>A valid Swedish official ID instance.</returns>
     /// <exception cref="ArgumentNullException">When <paramref name="s" /> is null.</exception>
     /// <exception cref="InvalidIdNumberException">When <paramref name="s" /> matches no supported Swedish ID format.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The input is a person's number without a century, and the host has no data for the time zone
+    ///     <c>Europe/Stockholm</c>.
+    /// </exception>
     public static SwedishOfficialId ParseAny(string s)
     {
         ArgumentNullException.ThrowIfNull(s);
-        return TryParseAny(s, out var result)
-            ? result!
-            : throw new InvalidIdNumberException(s, InvalidIdNumberReason.UnsupportedIdType);
+        return ParseAnyCore(s, ReferenceDate.Now).OrThrow(s);
     }
 
     /// <summary>
@@ -119,33 +107,17 @@ public abstract record SwedishOfficialId
     /// <exception cref="ArgumentNullException">
     ///     Thrown when <paramref name="timeProvider" /> is <see langword="null" />.
     /// </exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The input is a person's number without a century, and the host has no data for the time zone
+    ///     <c>Europe/Stockholm</c>.
+    /// </exception>
     [ContractAnnotation("=> true, result: notnull; => false, result: null")]
     public static bool TryParseAny(
         string? s,
         TimeProvider timeProvider,
         out SwedishOfficialId? result)
     {
-        ArgumentNullException.ThrowIfNull(timeProvider);
-        if (PersonalId.TryParse(s, timeProvider, out var person))
-        {
-            result = person;
-            return true;
-        }
-
-        if (CoordinationId.TryParse(s, timeProvider, out var coord))
-        {
-            result = coord;
-            return true;
-        }
-
-        if (OrganisationId.TryParse(s, out var org))
-        {
-            result = org;
-            return true;
-        }
-
-        result = null;
-        return false;
+        return ParseAnyCore(s, ReferenceDate.From(timeProvider)).TryGet(out result);
     }
 
     /// <summary>
@@ -169,13 +141,14 @@ public abstract record SwedishOfficialId
     /// <exception cref="InvalidIdNumberException">
     ///     When <paramref name="s" /> matches no supported Swedish ID format.
     /// </exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The input is a person's number without a century, and the host has no data for the time zone
+    ///     <c>Europe/Stockholm</c>.
+    /// </exception>
     public static SwedishOfficialId ParseAny(string s, TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(s);
-        ArgumentNullException.ThrowIfNull(timeProvider);
-        return TryParseAny(s, timeProvider, out var result)
-            ? result!
-            : throw new InvalidIdNumberException(s, InvalidIdNumberReason.UnsupportedIdType);
+        return ParseAnyCore(s, ReferenceDate.From(timeProvider)).OrThrow(s);
     }
 
     /// <summary>
@@ -196,26 +169,7 @@ public abstract record SwedishOfficialId
         DateOnly today,
         out SwedishOfficialId? result)
     {
-        if (PersonalId.TryParse(s, today, out var person))
-        {
-            result = person;
-            return true;
-        }
-
-        if (CoordinationId.TryParse(s, today, out var coord))
-        {
-            result = coord;
-            return true;
-        }
-
-        if (OrganisationId.TryParse(s, today, out var org))
-        {
-            result = org;
-            return true;
-        }
-
-        result = null;
-        return false;
+        return ParseAnyCore(s, ReferenceDate.At(today)).TryGet(out result);
     }
 
     /// <inheritdoc cref="TryParseAny(string?, DateOnly, out SwedishOfficialId?)" />
@@ -226,26 +180,7 @@ public abstract record SwedishOfficialId
         DateOnly today,
         out SwedishOfficialId? result)
     {
-        if (PersonalId.TryParse(s, today, out var person))
-        {
-            result = person;
-            return true;
-        }
-
-        if (CoordinationId.TryParse(s, today, out var coord))
-        {
-            result = coord;
-            return true;
-        }
-
-        if (OrganisationId.TryParse(s, today, out var org))
-        {
-            result = org;
-            return true;
-        }
-
-        result = null;
-        return false;
+        return TryParseAny(s.ToString(), today, out result);
     }
 
     /// <summary>
@@ -265,26 +200,47 @@ public abstract record SwedishOfficialId
     public static SwedishOfficialId ParseAny(string s, DateOnly today)
     {
         ArgumentNullException.ThrowIfNull(s);
-        return TryParseAny(s, today, out var result)
-            ? result!
-            : throw new InvalidIdNumberException(s, InvalidIdNumberReason.UnsupportedIdType);
+        return ParseAnyCore(s, ReferenceDate.At(today)).OrThrow(s);
     }
 
     /// <inheritdoc cref="ParseAny(string, DateOnly)" />
     [Pure]
-    public static SwedishOfficialId ParseAny(ReadOnlySpan<char> s, DateOnly today) =>
-        TryParseAny(s, today, out var result)
-            ? result!
-            : throw new InvalidIdNumberException(s.ToString(), InvalidIdNumberReason.UnsupportedIdType);
+    public static SwedishOfficialId ParseAny(ReadOnlySpan<char> s, DateOnly today)
+    {
+        return ParseAny(s.ToString(), today);
+    }
 
     /// <summary>
     ///     Returns true when <paramref name="s" /> is a valid personnummer, samordningsnummer, or organisationsnummer.
     /// </summary>
     /// <param name="s">The ID string to test.</param>
     /// <returns>True when the input matches any supported Swedish ID format.</returns>
+    /// <exception cref="InvalidOperationException">
+    ///     The input is a person's number without a century, and the host has no data for the time zone
+    ///     <c>Europe/Stockholm</c>.
+    /// </exception>
     public static bool IsValid(string? s)
     {
         return TryParseAny(s, out _);
     }
 
+    /// <summary>
+    ///     Asks the types in their resolution order. They share the rules for empty input and for the length, so those
+    ///     reasons are passed on; any other input is of no supported type.
+    /// </summary>
+    private static ParseOutcome<SwedishOfficialId> ParseAnyCore(string? s, ReferenceDate reference)
+    {
+        if (PhysicalPersonId.ParseCore<PersonalId>(s, reference).TryGet(out var person))
+            return ParseOutcome<SwedishOfficialId>.Success(person);
+        if (PhysicalPersonId.ParseCore<CoordinationId>(s, reference).TryGet(out var coordination))
+            return ParseOutcome<SwedishOfficialId>.Success(coordination);
+
+        var organisation = SwedishIdParsing.ParseOrganisation(s);
+        return organisation.TryGet(out var id)
+            ? ParseOutcome<SwedishOfficialId>.Success(id)
+            : ParseOutcome<SwedishOfficialId>.Failure(
+                organisation.Reason is InvalidIdNumberReason.Empty or InvalidIdNumberReason.InvalidLength
+                    ? organisation.Reason
+                    : InvalidIdNumberReason.UnsupportedIdType);
+    }
 }

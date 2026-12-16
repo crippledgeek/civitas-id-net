@@ -45,9 +45,6 @@ internal static class ThrowingParserProbe
             text => SwedishOfficialId.ParseAny(text, ParserProbe.Clock))
     ];
 
-    /// <summary>How many entry points are asked.</summary>
-    public static int Count => Asked.Count;
-
     /// <summary>The methods the probe asks.</summary>
     public static IReadOnlySet<ParseSignature> Covered { get; } =
         Asked.Select(asked => asked.Covers).ToHashSet();

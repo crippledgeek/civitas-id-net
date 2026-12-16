@@ -1,3 +1,4 @@
+using Civitas.Id.Sweden.Internal;
 using JetBrains.Annotations;
 
 namespace Civitas.Id.Sweden.Errors;
@@ -18,7 +19,7 @@ namespace Civitas.Id.Sweden.Errors;
 ///     </para>
 ///     <para>
 ///         For diagnostics, <see cref="RedactedInput" /> exposes the length of the
-///         input: one asterisk per character. It reveals no character of it.
+///         input, up to 100: one asterisk per character. It reveals no character of it.
 ///     </para>
 /// </remarks>
 [PublicAPI]
@@ -110,7 +111,7 @@ public sealed class InvalidIdNumberException : FormatException
     ///     never stored.
     /// </summary>
     /// <remarks>
-    ///     Format: one asterisk per character, <c>[empty]</c> for empty input, and
+    ///     Format: one asterisk per character, at most 100, <c>[empty]</c> for empty input, and
     ///     <see langword="null" /> for null input. Only the length survives.
     /// </remarks>
     public string? RedactedInput { get; }
@@ -141,7 +142,7 @@ public sealed class InvalidIdNumberException : FormatException
         {
             null => null,
             "" => "[empty]",
-            _ => new string('*', input.Length)
+            _ => new string('*', Math.Min(input.Length, SwedishIdParsing.MaxInputLength))
         };
     }
 }

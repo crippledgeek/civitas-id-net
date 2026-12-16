@@ -1,6 +1,6 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using Civitas.Id.Sweden.Core;
+using Civitas.Id.Sweden.Errors;
 using JetBrains.Annotations;
 
 namespace Civitas.Id.Sweden.Internal;
@@ -61,25 +61,45 @@ internal static class SwedishIdParsing
     }
 
     /// <summary>
-    ///     The most UTF-8 bytes that are read, so that nothing long is copied. A number has at most 13 characters;
-    ///     the rest is room for surrounding whitespace.
+    ///     The most UTF-8 bytes that are read, the longest text that <see cref="MismatchReason" /> looks into, and the
+    ///     most characters whose number an exception keeps. A number has at most 13 characters; the rest is room for
+    ///     surrounding whitespace.
     /// </summary>
-    public const int MaxUtf8Length = 100;
+    public const int MaxInputLength = 100;
 
     /// <summary>
-    ///     Reads UTF-8 input as text. Swedish ID numbers are pure ASCII, so any other byte fails. The length limit
-    ///     applies to the whole input, surrounding whitespace included.
+    ///     Parses UTF-8 input by handing its text to the string parser, which can then reuse that string. Swedish ID
+    ///     numbers are pure ASCII, so any other input is rejected, for the <see cref="MismatchReason" /> of its text.
     /// </summary>
     /// <param name="utf8Source">The candidate bytes.</param>
-    /// <param name="text">The text on success.</param>
-    /// <returns><see langword="true"/> if the input is ASCII of an accepted length.</returns>
-    [Pure]
-    internal static bool TryReadAscii(ReadOnlySpan<byte> utf8Source, [NotNullWhen(true)] out string? text)
+    /// <param name="parse">The string parser.</param>
+    public static ParseOutcome<T> ParseUtf8<T>(ReadOnlySpan<byte> utf8Source, Func<string, ParseOutcome<T>> parse)
+        where T : SwedishOfficialId
     {
-        text = utf8Source.Length is > 0 and <= MaxUtf8Length && Ascii.IsValid(utf8Source)
-            ? Encoding.ASCII.GetString(utf8Source)
-            : null;
-        return text is not null;
+        if (utf8Source.Length > MaxInputLength) return ParseOutcome<T>.Failure(InvalidIdNumberReason.InvalidLength);
+
+        var text = Encoding.UTF8.GetString(utf8Source);
+        return Ascii.IsValid(utf8Source) ? parse(text) : ParseOutcome<T>.Failure(MismatchReason(text));
+    }
+
+    /// <summary>
+    ///     Why <see cref="TryMatchSpan" /> rejects <paramref name="input" />. The length is that of the number itself:
+    ///     surrounding whitespace, separators and an upper-case <c>SE</c> right before the number do not count, so that
+    ///     a misplaced separator and a prefixed number are reported as malformed. Input over <see cref="MaxInputLength" /> is not read.
+    /// </summary>
+    /// <param name="input">Input that does not match.</param>
+    [Pure]
+    public static InvalidIdNumberReason MismatchReason(ReadOnlySpan<char> input)
+    {
+        if (input.Length > MaxInputLength) return InvalidIdNumberReason.InvalidLength;
+
+        var body = input.Trim();
+        if (body.IsEmpty) return InvalidIdNumberReason.Empty;
+        if (body.StartsWith(SwedishOfficialId.CountryCode, StringComparison.Ordinal))
+            body = body[SwedishOfficialId.CountryCode.Length..];
+        return body.Length - body.Count('-') - body.Count('+') is 10 or 12
+            ? InvalidIdNumberReason.InvalidFormat
+            : InvalidIdNumberReason.InvalidLength;
     }
 
     /// <summary>
@@ -221,10 +241,9 @@ internal static class SwedishIdParsing
     }
 
     /// <summary>
-    ///     Shared leaf atomic: validates the minimum birth year, calendar-day-within-month
-    ///     and Luhn-10 over the 10-digit body. Used by both the person-ID dispatcher and the Enskild
-    ///     firma branch of OrganisationId parsing. Caller has already resolved
-    ///     <paramref name="fullYear"/> and <paramref name="realDay"/>.
+    ///     The first rule that the date and the check digit of a person's number break. Used for persons and for the
+    ///     sole traders among organisation numbers. Caller has already resolved <paramref name="fullYear"/> and
+    ///     <paramref name="realDay"/>.
     /// </summary>
     /// <param name="match">The structural match, which supplies the month and the ten digits.</param>
     /// <param name="fullYear">The resolved year, which may be no calendar year.</param>
@@ -232,18 +251,24 @@ internal static class SwedishIdParsing
     ///     The calendar day (1..31). For samordningsnummer the caller passes
     ///     <c>encodedDay - 60</c>; for personnummer the encoded day directly.
     /// </param>
-    /// <returns><see langword="true"/> if the year, calendar and Luhn checks pass.</returns>
+    /// <returns>The reason to reject the number, or <see langword="null"/> when it breaks no rule.</returns>
     [Pure]
-    internal static bool TryValidatePersonShapedBody(
+    internal static InvalidIdNumberReason? RejectPersonShapedBody(
         in SwedishIdSpanMatch match, int fullYear, int realDay)
     {
         // First, because DaysInMonth throws for a year that no calendar type holds.
-        if (fullYear < MinimumBirthYear) return false;
-        if (realDay < 1 || realDay > DateTime.DaysInMonth(fullYear, match.Month)) return false;
+        if (fullYear < MinimumBirthYear) return InvalidIdNumberReason.InvalidDate;
+        if (realDay < 1 || realDay > DateTime.DaysInMonth(fullYear, match.Month)) return InvalidIdNumberReason.InvalidDate;
+        return RejectCheckDigit(in match);
+    }
 
+    /// <summary>The reason to reject the number for its check digit, or <see langword="null"/> when that is right.</summary>
+    [Pure]
+    private static InvalidIdNumberReason? RejectCheckDigit(in SwedishIdSpanMatch match)
+    {
         Span<char> tenDigits = stackalloc char[10];
         match.CopyTenDigitsTo(tenDigits);
-        return SwedishLuhnAlgorithm.IsValid(tenDigits);
+        return SwedishLuhnAlgorithm.IsValid(tenDigits) ? null : InvalidIdNumberReason.InvalidChecksum;
     }
 
     /// <summary>
@@ -252,65 +277,37 @@ internal static class SwedishIdParsing
     ///     samordningsnummer of an Enskild firma (sole proprietor).
     /// </summary>
     /// <param name="s">The candidate input, or null.</param>
-    /// <param name="result">The parsed organisation ID on success.</param>
-    /// <returns><see langword="true"/> on success.</returns>
-    /// <remarks>
-    ///     Migrated from <c>OrganisationId.TryParse</c>.
-    ///     OrganisationId is constructed via its internal factory.
-    /// </remarks>
+    /// <returns>The parsed organisation ID, or the first rule that the input breaks.</returns>
     [Pure]
-    [ContractAnnotation("=> true, result: notnull; => false, result: null")]
-    internal static bool TryParseOrganisation(
-        string? s, [MaybeNullWhen(false)] out OrganisationId result)
+    internal static ParseOutcome<OrganisationId> ParseOrganisation(string? s)
     {
-        result = null;
-        if (s is null) return false;
-        if (!TryMatchSpan(s.AsSpan(), out var match)) return false;
+        if (s is null || !TryMatchSpan(s, out var match)) return ParseOutcome<OrganisationId>.Failure(MismatchReason(s));
 
-        var month = match.Month;
-        var day = match.Day;
-        int? personCentury = null;
-        var realDay = day;
-        var isEnskildFirma = false;
-
-        switch (month)
+        int? personCentury = match.HasCentury ? match.CenturyValue : null;
+        InvalidIdNumberReason? rejection;
+        switch (match.Month)
         {
             case >= 20:
-                // Legal-person orgnummer — month/day are not calendar values.
-                // For 12-digit form, century must be "16" (the file-format prefix).
-                if (match.HasCentury && match.CenturyValue != 16) return false;
+                // Legal person: month and day are not calendar values, and only the file-format prefix "16" may
+                // stand where a person's number has its century.
+                rejection = personCentury is null or 16 ? RejectCheckDigit(in match) : InvalidIdNumberReason.InvalidFormat;
+                personCentury = null;
                 break;
-            case >= 1 and <= 12 when day is >= 1 and <= 31:
-                // Enskild firma — personnummer date shape. Require explicit century.
-                if (!match.HasCentury) return false;
-                personCentury = match.CenturyValue;
-                isEnskildFirma = true;
-                break;
-            case >= 1 and <= 12 when day is >= 61 and <= 91:
-                // Enskild firma — samordningsnummer day-offset shape. Require explicit century.
-                if (!match.HasCentury) return false;
-                personCentury = match.CenturyValue;
-                isEnskildFirma = true;
-                realDay = day - 60;
+            case >= 1 and <= 12 when match.Day is >= 1 and <= 31 or >= 61 and <= 91:
+                // Enskild firma, with the day of a personnummer or, plus 60, of a samordningsnummer. The number
+                // must be written with its century.
+                var realDay = match.Day > 60 ? match.Day - 60 : match.Day;
+                rejection = personCentury is { } century
+                    ? RejectPersonShapedBody(in match, ComposeYear(century, match.Year), realDay)
+                    : InvalidIdNumberReason.InvalidFormat;
                 break;
             default:
-                // Anything else (e.g. month 13-19) is invalid for any form.
-                return false;
+                // A month or a day that no form has, e.g. month 13-19.
+                rejection = InvalidIdNumberReason.InvalidDate;
+                break;
         }
 
-        if (isEnskildFirma)
-        {
-            var fullYear = ComposeYear(personCentury!.Value, match.Year);
-            // Shared leaf atomic — calendar-day + Luhn in one call.
-            if (!TryValidatePersonShapedBody(in match, fullYear, realDay)) return false;
-        }
-        else
-        {
-            // Legal-person branch — Luhn only, no calendar-date check.
-            Span<char> tenDigits = stackalloc char[10];
-            match.CopyTenDigitsTo(tenDigits);
-            if (!SwedishLuhnAlgorithm.IsValid(tenDigits)) return false;
-        }
+        if (rejection is { } reason) return ParseOutcome<OrganisationId>.Failure(reason);
 
         // Fast-path: 10 characters without a century or delimiter are 10 digits, so there is no
         // whitespace and the input already is the canonical form. Reuse it instead of copying.
@@ -326,7 +323,6 @@ internal static class SwedishIdParsing
             canonicalString = new string(canonical);
         }
 
-        result = OrganisationId.FromValidated(canonicalString, personCentury);
-        return true;
+        return ParseOutcome<OrganisationId>.Success(OrganisationId.FromValidated(canonicalString, personCentury));
     }
 }
