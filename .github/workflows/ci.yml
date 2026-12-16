@@ -68,6 +68,8 @@ jobs:
       - run: dotnet test CivitasId.slnx -c Release --no-build
         env:
           CI: true   # ContinuousIntegrationBuild → deterministic
+      # Passes when types outside the library that derive from the ID types fail to compile.
+      - run: tests/HierarchyClosed/check.sh
 
   # Separate from the gate so coverage instrumentation never slows the pass/fail signal.
   # Intentionally has no `needs: build-test` — it runs in parallel and (via if: always

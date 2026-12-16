@@ -67,9 +67,10 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     /// <remarks>
     ///     In Swedish personnummer / samordningsnummer, the 11th digit is odd for male, even for female,
     ///     per Skatteverket's specification. This abstract hook is the per-variant accessor; concrete
-    ///     subtypes provide the digit by reading their normalised representation.
+    ///     subtypes provide the digit by reading their normalised representation. No type outside this assembly can
+    ///     implement it, so none can be concrete.
     /// </remarks>
-    protected abstract char GenderDigit { get; }
+    private protected abstract char GenderDigit { get; }
 
     /// <summary>True if the gender digit (position 11 of the 12-digit form) is odd — male.</summary>
     public bool IsMale => (GenderDigit - '0') % 2 == 1;
@@ -287,7 +288,7 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     [Pure]
     public string Format(PnrFormat format, DateOnly today) => FormatCore(new FormatRequest(format, ReferenceDate.At(today)));
 
-    private string FormatCore(FormatRequest request)
+    private protected override string FormatCore(FormatRequest request)
     {
         // LongFormat returns the backing field directly — no allocation.
         if (request.Format == PnrFormat.LongFormat) return _normalised;
