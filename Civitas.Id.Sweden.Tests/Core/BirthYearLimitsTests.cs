@@ -143,7 +143,8 @@ public class BirthYearLimitsTests
         public async Task ReferenceYear_DecidesWhetherAShortFormIsAccepted(
             int referenceYear, int twoDigitYear, int[] expected)
         {
-            var today = MidYear.DateIn(referenceYear);
+            // The last day of the year, so that no birth date in it is in the future.
+            var today = new DateOnly(referenceYear, 12, 31);
 
             var personal = BirthYearCases.Personnummer.ShortForms(twoDigitYear)
                 .Select(text => PersonalId.TryParse(text, today, out var id) ? id.BirthDate.Year : 0);

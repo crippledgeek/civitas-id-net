@@ -57,6 +57,9 @@ A birth year before 1800 or after 2099 is not accepted in a personnummer, a samo
 organisation number, whether the century is written out or inferred. This is library policy, not law: SKV 704 and the
 KU schema 12.0 give a person's number the centuries 18, 19 and 20.
 
+A number without its century is not accepted when its birth date is after the date it is read on. With its century it is
+accepted, because reading it does not involve the current date. `GetAge` is then negative until the birth date.
+
 ## Numbers that are not accepted
 
 A person's number, a sole trader's included, with the serial 000 is not accepted, because it is never issued: the series

@@ -1,0 +1,126 @@
+using Civitas.Id.Sweden.Core;
+using Civitas.Id.Sweden.Errors;
+using Civitas.Id.Sweden.Fakers.Internal;
+using Civitas.Id.Sweden.Tests.Helpers;
+using Microsoft.Extensions.Time.Testing;
+
+namespace Civitas.Id.Sweden.Tests.Core;
+
+/// <summary>
+///     A birth date after the date of reading: rejected in ten digits, kept in twelve. A number is never printed.
+/// </summary>
+public class FutureBirthDateTests
+{
+    private const int Year = 2026;
+    private const int Seed = 1;
+
+    /// <summary>The birth date of the ten-digit numbers of <see cref="BirthYearCases" />, read in its year.</summary>
+    private static readonly DateOnly Birth = new(Year, 12, 18);
+
+    private static readonly DateOnly DayBefore = Birth.AddDays(-1);
+
+    /// <summary>Each kind's numbers, and its own type's way to read one on a date.</summary>
+    private static readonly IReadOnlyList<(BirthYearCases Cases, Func<string, DateOnly, PhysicalPersonId> Parse)> Kinds =
+    [
+        (BirthYearCases.Personnummer, PersonalId.Parse),
+        (BirthYearCases.Samordningsnummer, CoordinationId.Parse)
+    ];
+
+    private static IReadOnlyList<string> ShortForms(BirthYearCases cases)
+    {
+        return cases.ShortForms(Year % 100);
+    }
+
+    private static FakeTimeProvider DayBeforeAt(int utcHour)
+    {
+        return new FakeTimeProvider(new DateTimeOffset(DayBefore, new TimeOnly(utcHour, 0), TimeSpan.Zero));
+    }
+
+    public class TenDigits
+    {
+        [Test]
+        public async Task DayBeforeBirth_IsRejectedForItsDate()
+        {
+            foreach (var (cases, parse) in Kinds)
+            {
+                var withoutPlus = ShortForms(cases).Take(2).ToList();
+
+                await Assert.That(withoutPlus.IndexesWhere(text =>
+                    Rejections.ReasonOf(() => parse(text, DayBefore)) != InvalidIdNumberReason.InvalidDate)).IsEmpty();
+                await Assert.That(withoutPlus.IndexesWhere(text =>
+                    SwedishOfficialId.TryParseAny(text, DayBeforeAt(12), out _))).IsEmpty();
+            }
+        }
+
+        [Test]
+        public async Task BirthDate_IsAccepted()
+        {
+            foreach (var (cases, parse) in Kinds)
+                await Assert.That(ShortForms(cases).Take(2).IndexesWhere(text => parse(text, Birth).BirthDate != Birth))
+                    .IsEmpty();
+        }
+
+        /// <summary>A plus moves the year a century back, so the date is never in the future.</summary>
+        [Test]
+        public async Task Plus_IsReadACenturyEarlier()
+        {
+            foreach (var (cases, parse) in Kinds)
+                await Assert.That(parse(ShortForms(cases)[2], DayBefore).BirthDate).IsEqualTo(Birth.AddYears(-100));
+        }
+
+        /// <summary>The date is the Swedish one, an hour ahead of UTC in December.</summary>
+        [Test]
+        [Arguments(22, false)]
+        [Arguments(23, true)]
+        public async Task Clock_IsReadInSwedishTime(int utcHourTheDayBefore, bool accepted)
+        {
+            var clock = DayBeforeAt(utcHourTheDayBefore);
+
+            await Assert.That(PersonalId.TryParse(ShortForms(BirthYearCases.Personnummer)[0], clock, out _))
+                .IsEqualTo(accepted);
+            await Assert.That(CoordinationId.TryParse(ShortForms(BirthYearCases.Samordningsnummer)[0], clock, out _))
+                .IsEqualTo(accepted);
+        }
+
+        /// <summary>The date comes after the serial and before the check digit, as for any other wrong date.</summary>
+        [Test]
+        public async Task SeveralFaults_GiveTheFirstReason()
+        {
+            foreach (var (cases, parse) in Kinds)
+            {
+                var draft = cases.Draft with { Century = null, Year = Year % 100 };
+                var wrongCheckDigit = DefectCatalog
+                    .TenDigitsWithWrongCheckDigit(cases.Draft.BornIn(Year), new Random(Seed).Next).Text;
+
+                await Assert.That(Rejections.ReasonOf(() => parse((draft with { Serial = 0 }).Render(), DayBefore)))
+                    .IsEqualTo(InvalidIdNumberReason.InvalidFormat);
+                await Assert.That(Rejections.ReasonOf(() => parse(wrongCheckDigit, DayBefore)))
+                    .IsEqualTo(InvalidIdNumberReason.InvalidDate);
+                await Assert.That(Rejections.ReasonOf(() => parse(wrongCheckDigit, Birth)))
+                    .IsEqualTo(InvalidIdNumberReason.InvalidChecksum);
+            }
+        }
+    }
+
+    public class TwelveDigits
+    {
+        [Test]
+        [Arguments(0, 0)]
+        [Arguments(-1, -1)]
+        [Arguments(-365, -1)]
+        [Arguments(-366, -2)]
+        public async Task Age_IsNegativeBeforeBirth(int daysFromBirth, int expected)
+        {
+            var today = Birth.AddDays(daysFromBirth);
+
+            foreach (var (cases, parse) in Kinds)
+            {
+                var id = parse(cases.BornIn(Year), today);
+
+                await Assert.That(id.GetAge(today)).IsEqualTo(expected);
+                await Assert.That(id.IsChild(today)).IsTrue();
+                await Assert.That(id.IsAdult(today)).IsFalse();
+            }
+        }
+    }
+}

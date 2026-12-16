@@ -100,20 +100,16 @@ public class CentenarySeparatorTests
 
         [Test]
         [MatrixDataSource]
-        public async Task ResolveBirthYear_ReadsBackTheYearItsSeparatorWasChosenFor(
+        public async Task InferBirthYear_ReadsBackTheYearItsSeparatorWasChosenFor(
             [MatrixRange<int>(0, LastAgeTheShortFormTellsApart)] int ageInYears)
         {
             var birthYear = ReferenceYear - ageInYears;
-            var digits = new BirthYearDigits
-            {
-                ExplicitCentury = null,
-                TwoDigitYear = birthYear % SwedishIdParsing.YearsPerCentury,
-                PlusSeparator = CentenarySeparator.For(birthYear, ReferenceYear) == CentenarySeparator.Plus
-            };
+            var plus = CentenarySeparator.For(birthYear, ReferenceYear) == CentenarySeparator.Plus;
 
-            var reference = ReferenceDate.At(MidYear.DateIn(ReferenceYear));
+            var year = SwedishIdParsing.InferBirthYear(
+                birthYear % SwedishIdParsing.YearsPerCentury, plus, MidYear.DateIn(ReferenceYear));
 
-            await Assert.That(SwedishIdParsing.ResolveBirthYear(digits, reference)).IsEqualTo(birthYear);
+            await Assert.That(year).IsEqualTo(birthYear);
         }
     }
 }

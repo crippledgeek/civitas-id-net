@@ -20,6 +20,8 @@ namespace Civitas.Id.Sweden.Core;
 ///     A birth year before 1800 or after 2099 is not accepted, whether the century is written out or inferred. This
 ///     is library policy, not law: Skatteverket's SKV 704 and the KU schema 12.0 give a person's number the
 ///     centuries 18, 19 and 20. The serial 000 is not accepted either: SKV 707 gives the series 001-999.
+///     Without its century, a number whose birth date would be after the date it is read on is not accepted either.
+///     With its century it is accepted, because reading it does not involve the current date.
 /// </remarks>
 [TypeConverter(typeof(CoordinationIdTypeConverter))]
 [JsonConverter(typeof(CoordinationIdJsonConverter))]
@@ -162,14 +164,15 @@ public sealed record CoordinationId : PhysicalPersonId,
     }
 
     /// <summary>
-    ///     Parses a samordningsnummer using <paramref name="timeProvider" /> for century
-    ///     inference of two-digit-year inputs.
+    ///     Parses a samordningsnummer using <paramref name="timeProvider" /> for the date
+    ///     that a number without its century is read on.
     /// </summary>
     /// <param name="s">The samordningsnummer string to parse.</param>
     /// <param name="timeProvider">
     ///     The time provider used to determine the current UTC instant. The library
     ///     converts the UTC instant to Sweden's civil timezone (<c>Europe/Stockholm</c>)
-    ///     to derive the current year for century inference; the provider's
+    ///     to derive the current date, which decides the century and the latest birth
+    ///     date accepted in a number without its century; the provider's
     ///     <see cref="TimeProvider.LocalTimeZone" /> is intentionally ignored to
     ///     prevent host-timezone drift on cloud containers.
     /// </param>
@@ -191,13 +194,14 @@ public sealed record CoordinationId : PhysicalPersonId,
 
     /// <summary>
     ///     Tries to parse a samordningsnummer using <paramref name="timeProvider" /> for
-    ///     century inference of two-digit-year inputs.
+    ///     the date that a number without its century is read on.
     /// </summary>
     /// <param name="s">The samordningsnummer string to parse, or null.</param>
     /// <param name="timeProvider">
     ///     The time provider used to determine the current UTC instant. The library
     ///     converts the UTC instant to Sweden's civil timezone (<c>Europe/Stockholm</c>)
-    ///     to derive the current year for century inference; the provider's
+    ///     to derive the current date, which decides the century and the latest birth
+    ///     date accepted in a number without its century; the provider's
     ///     <see cref="TimeProvider.LocalTimeZone" /> is intentionally ignored to
     ///     prevent host-timezone drift on cloud containers.
     /// </param>
@@ -219,13 +223,14 @@ public sealed record CoordinationId : PhysicalPersonId,
     }
 
     /// <summary>
-    ///     Parses a samordningsnummer using <paramref name="today" /> as the reference
-    ///     date for two-digit-year century inference. Fully deterministic —
+    ///     Parses a samordningsnummer using <paramref name="today" /> as the date that
+    ///     a number without its century is read on. Fully deterministic —
     ///     does not read any clock.
     /// </summary>
     /// <param name="s">The samordningsnummer string to parse.</param>
     /// <param name="today">
-    ///     The reference date for century inference. Use this overload when you
+    ///     The date a number without its century is read on. The whole date matters, not only the year: it decides the
+    ///     century, and a later birth date is not accepted. Use this overload when you
     ///     have an explicit "as-of" date (data migrations, batch processing,
     ///     deterministic test fixtures). For live applications that read the
     ///     wall clock, prefer <see cref="Parse(string, TimeProvider)" />.
@@ -245,12 +250,15 @@ public sealed record CoordinationId : PhysicalPersonId,
     }
 
     /// <summary>
-    ///     Tries to parse a samordningsnummer using <paramref name="today" /> as the
-    ///     reference date for two-digit-year century inference. Fully
+    ///     Tries to parse a samordningsnummer using <paramref name="today" /> as the date
+    ///     that a number without its century is read on. Fully
     ///     deterministic — does not read any clock.
     /// </summary>
     /// <param name="s">The samordningsnummer string to parse, or null.</param>
-    /// <param name="today">The reference date for century inference.</param>
+    /// <param name="today">
+    ///     The date a number without its century is read on. The whole date matters, not only the year: it decides the
+    ///     century, and a later birth date is not accepted.
+    /// </param>
     /// <param name="result">The parsed samordningsnummer on success, otherwise null.</param>
     /// <returns><see langword="true" /> if parsing succeeded; otherwise <see langword="false" />.</returns>
     [Pure]
@@ -265,7 +273,10 @@ public sealed record CoordinationId : PhysicalPersonId,
 
     /// <summary>Span variant of <see cref="Parse(string, DateOnly)"/>.</summary>
     /// <param name="s">The samordningsnummer span to parse.</param>
-    /// <param name="today">The reference date for century inference.</param>
+    /// <param name="today">
+    ///     The date a number without its century is read on. The whole date matters, not only the year: it decides the
+    ///     century, and a later birth date is not accepted.
+    /// </param>
     /// <returns>A <see cref="CoordinationId"/> instance.</returns>
     /// <exception cref="InvalidIdNumberException">
     ///     Thrown when <paramref name="s"/> is not a valid samordningsnummer.
@@ -278,7 +289,10 @@ public sealed record CoordinationId : PhysicalPersonId,
 
     /// <summary>Span variant of <see cref="TryParse(string?, DateOnly, out CoordinationId)"/>.</summary>
     /// <param name="s">The samordningsnummer span to parse.</param>
-    /// <param name="today">The reference date for century inference.</param>
+    /// <param name="today">
+    ///     The date a number without its century is read on. The whole date matters, not only the year: it decides the
+    ///     century, and a later birth date is not accepted.
+    /// </param>
     /// <param name="result">The parsed samordningsnummer on success, otherwise null.</param>
     /// <returns><see langword="true"/> if parsing succeeded; otherwise <see langword="false"/>.</returns>
     [Pure]

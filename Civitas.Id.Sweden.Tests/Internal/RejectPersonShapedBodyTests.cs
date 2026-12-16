@@ -23,7 +23,7 @@ public class RejectPersonShapedBodyTests
     private static (bool Matched, InvalidIdNumberReason? Reason) Run(string input, int fullYear, int realDay)
     {
         return SwedishIdParsing.TryMatchSpan(input.AsSpan(), out var match)
-            ? (true, SwedishIdParsing.RejectPersonShapedBody(in match, fullYear, realDay))
+            ? (true, SwedishIdParsing.RejectPersonShapedBody(in match, fullYear, realDay, latestBirthDate: null))
             : (false, null);
     }
 

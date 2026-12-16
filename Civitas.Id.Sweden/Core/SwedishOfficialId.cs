@@ -90,15 +90,16 @@ public abstract record SwedishOfficialId
     /// <summary>
     ///     Attempts to parse <paramref name="s" /> as any Swedish official ID type. The
     ///     library converts <paramref name="timeProvider" />'s current UTC instant to
-    ///     Sweden's civil timezone (<c>Europe/Stockholm</c>) and uses the resulting
-    ///     year for century inference of two-digit-year inputs. Resolution order:
+    ///     Sweden's civil timezone (<c>Europe/Stockholm</c>) and reads a number
+    ///     without its century on the resulting date. Resolution order:
     ///     <see cref="PersonalId" />, <see cref="CoordinationId" />, <see cref="OrganisationId" />.
     /// </summary>
     /// <param name="s">The ID string to parse.</param>
     /// <param name="timeProvider">
     ///     The time provider used to determine the current UTC instant. The library
     ///     converts the UTC instant to Sweden's civil timezone (<c>Europe/Stockholm</c>)
-    ///     to derive the current year for century inference; the provider's
+    ///     to derive the current date, which decides the century and the latest birth
+    ///     date accepted in a number without its century; the provider's
     ///     <see cref="TimeProvider.LocalTimeZone" /> is intentionally ignored to
     ///     prevent host-timezone drift on cloud containers.
     /// </param>
@@ -123,14 +124,15 @@ public abstract record SwedishOfficialId
     /// <summary>
     ///     Parses <paramref name="s" /> as any Swedish official ID type. The library
     ///     converts <paramref name="timeProvider" />'s current UTC instant to Sweden's
-    ///     civil timezone (<c>Europe/Stockholm</c>) and uses the resulting year for
-    ///     century inference of two-digit-year inputs. Throws on failure.
+    ///     civil timezone (<c>Europe/Stockholm</c>) and reads a number without its
+    ///     century on the resulting date. Throws on failure.
     /// </summary>
     /// <param name="s">The ID string to parse.</param>
     /// <param name="timeProvider">
     ///     The time provider used to determine the current UTC instant. The library
     ///     converts the UTC instant to Sweden's civil timezone (<c>Europe/Stockholm</c>)
-    ///     to derive the current year for century inference; the provider's
+    ///     to derive the current date, which decides the century and the latest birth
+    ///     date accepted in a number without its century; the provider's
     ///     <see cref="TimeProvider.LocalTimeZone" /> is intentionally ignored to
     ///     prevent host-timezone drift on cloud containers.
     /// </param>
@@ -153,13 +155,16 @@ public abstract record SwedishOfficialId
 
     /// <summary>
     ///     Attempts to parse <paramref name="s" /> as any Swedish official ID type
-    ///     using <paramref name="today" /> as the reference date for two-digit-year
-    ///     century inference. Fully deterministic — does not read any clock.
+    ///     using <paramref name="today" /> as the date that a number without its
+    ///     century is read on. Fully deterministic — does not read any clock.
     ///     Resolution order: <see cref="PersonalId" />, <see cref="CoordinationId" />,
     ///     <see cref="OrganisationId" />.
     /// </summary>
     /// <param name="s">The ID string to parse, or null.</param>
-    /// <param name="today">The reference date for century inference.</param>
+    /// <param name="today">
+    ///     The date a number without its century is read on. The whole date matters, not only the year: it decides the
+    ///     century, and a later birth date is not accepted.
+    /// </param>
     /// <param name="result">The parsed instance on success, otherwise null.</param>
     /// <returns><see langword="true" /> if <paramref name="s" /> matches any supported Swedish ID format.</returns>
     [Pure]
@@ -188,7 +193,10 @@ public abstract record SwedishOfficialId
     ///     <paramref name="today" /> as the reference date. Throws on failure.
     /// </summary>
     /// <param name="s">The ID string to parse.</param>
-    /// <param name="today">The reference date for century inference.</param>
+    /// <param name="today">
+    ///     The date a number without its century is read on. The whole date matters, not only the year: it decides the
+    ///     century, and a later birth date is not accepted.
+    /// </param>
     /// <returns>A valid Swedish official ID instance.</returns>
     /// <exception cref="ArgumentNullException">
     ///     Thrown when <paramref name="s" /> is <see langword="null" />.

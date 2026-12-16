@@ -29,7 +29,8 @@ public enum InvalidIdNumberReason
 
     /// <summary>
     ///     The encoded date is not one the ID type can have: no calendar date, a birth year before 1800 or after 2099,
-    ///     or the date of the other person type.
+    ///     the date of the other person type, or, in a number without its century, a birth date after the date it is
+    ///     read on.
     /// </summary>
     InvalidDate,
 

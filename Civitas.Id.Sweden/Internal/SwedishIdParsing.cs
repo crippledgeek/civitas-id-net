@@ -10,7 +10,7 @@ namespace Civitas.Id.Sweden.Internal;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         <see cref="ResolveBirthYear" /> centralises the sliding-100-year-window century
+///         <see cref="InferBirthYear" /> centralises the sliding-100-year-window century
 ///         inference that <see cref="Core.PersonalId" /> and <see cref="Core.CoordinationId" />
 ///         share textually. Inference is time-dependent: a 10-digit ID parsed near a year
 ///         boundary could resolve to different centuries on different days. For
@@ -54,26 +54,24 @@ internal static class SwedishIdParsing
     }
 
     /// <summary>
-    ///     Resolves the birth year of a person's number. An explicit century is used as it is, and the reference date
-    ///     is not resolved, so a twelve-digit number reads no clock (#26). Otherwise the year is the latest one not
-    ///     after the reference date's, and a century earlier with a plus: the inverse of
+    ///     The birth year of a person's number without a century: the latest one not after the year of
+    ///     <paramref name="today" />, and a century earlier with a plus. It is the inverse of
     ///     <see cref="CentenarySeparator.For" />, exact because <see cref="CentenarySeparator.CentenaryAge" /> equals
     ///     <see cref="YearsPerCentury" />.
     /// </summary>
-    /// <param name="digits">What the input says about the year.</param>
-    /// <param name="reference">The date that inference starts from, normally the current one in Sweden.</param>
+    /// <param name="twoDigitYear">The year as written.</param>
+    /// <param name="plusSeparator">Whether the separator is a plus.</param>
+    /// <param name="today">The date that inference starts from, normally the current one in Sweden.</param>
     /// <returns>
     ///     The year, unchecked. It can be zero, or negative with a reference year below 200, and a calendar type
     ///     throws on those, so it must be compared with the limits first.
     /// </returns>
-    public static int ResolveBirthYear(BirthYearDigits digits, ReferenceDate reference)
+    [Pure]
+    public static int InferBirthYear(int twoDigitYear, bool plusSeparator, DateOnly today)
     {
-        if (digits.ExplicitCentury is { } century) return ComposeYear(century, digits.TwoDigitYear);
-
-        var referenceYear = reference.Resolve().Year;
-        var year = referenceYear - referenceYear % YearsPerCentury + digits.TwoDigitYear;
-        if (year > referenceYear) year -= YearsPerCentury;
-        return digits.PlusSeparator ? year - YearsPerCentury : year;
+        var year = today.Year - today.Year % YearsPerCentury + twoDigitYear;
+        if (year > today.Year) year -= YearsPerCentury;
+        return plusSeparator ? year - YearsPerCentury : year;
     }
 
     /// <summary>
@@ -275,15 +273,21 @@ internal static class SwedishIdParsing
     ///     The calendar day (1..31). For samordningsnummer the caller passes
     ///     <c>encodedDay - 60</c>; for personnummer the encoded day directly.
     /// </param>
+    /// <param name="latestBirthDate">
+    ///     The date the century was inferred on, after which no birth date is accepted, or <see langword="null"/> for
+    ///     a number written with its century, which is read without the current date (#26).
+    /// </param>
     /// <returns>The reason to reject the number, or <see langword="null"/> when it breaks no rule.</returns>
     [Pure]
     internal static InvalidIdNumberReason? RejectPersonShapedBody(
-        in SwedishIdSpanMatch match, int fullYear, int realDay)
+        in SwedishIdSpanMatch match, int fullYear, int realDay, DateOnly? latestBirthDate)
     {
         if (match.SerialSpan is UnissuedSerial) return InvalidIdNumberReason.InvalidFormat;
         // Before the day, because DaysInMonth throws for a year that no calendar type holds.
         if (fullYear is < MinimumBirthYear or > MaximumBirthYear) return InvalidIdNumberReason.InvalidDate;
-        if (realDay < 1 || realDay > DateTime.DaysInMonth(fullYear, match.Month)) return InvalidIdNumberReason.InvalidDate;
+        if (realDay < 1 || realDay > DateTime.DaysInMonth(fullYear, match.Month) ||
+            new DateOnly(fullYear, match.Month, realDay) > latestBirthDate)
+            return InvalidIdNumberReason.InvalidDate;
         return RejectCheckDigit(in match);
     }
 
@@ -325,7 +329,7 @@ internal static class SwedishIdParsing
                 // must be written with its century.
                 var realDay = match.Day > 60 ? match.Day - 60 : match.Day;
                 rejection = personCentury is { } century
-                    ? RejectPersonShapedBody(in match, ComposeYear(century, match.Year), realDay)
+                    ? RejectPersonShapedBody(in match, ComposeYear(century, match.Year), realDay, latestBirthDate: null)
                     : InvalidIdNumberReason.InvalidFormat;
                 break;
             default:
