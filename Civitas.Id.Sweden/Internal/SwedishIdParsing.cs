@@ -61,31 +61,37 @@ internal static class SwedishIdParsing
     }
 
     /// <summary>
-    ///     The most UTF-8 bytes that are read, the longest text that <see cref="MismatchReason" /> looks into, and the
-    ///     most characters whose number an exception keeps. A number has at most 13 characters; the rest is room for
-    ///     surrounding whitespace.
+    ///     The most characters of input that is read, and whose number an exception keeps. A number has at most 13; the
+    ///     rest is room for surrounding whitespace.
     /// </summary>
     public const int MaxInputLength = 100;
 
-    /// <summary>
-    ///     Parses UTF-8 input by handing its text to the string parser, which can then reuse that string. Swedish ID
-    ///     numbers are pure ASCII, so any other input is rejected, for the <see cref="MismatchReason" /> of its text.
-    /// </summary>
-    /// <param name="utf8Source">The candidate bytes.</param>
-    /// <param name="parse">The string parser.</param>
-    public static ParseOutcome<T> ParseUtf8<T>(ReadOnlySpan<byte> utf8Source, Func<string, ParseOutcome<T>> parse)
-        where T : SwedishOfficialId
-    {
-        if (utf8Source.Length > MaxInputLength) return ParseOutcome<T>.Failure(InvalidIdNumberReason.InvalidLength);
+    /// <summary>The most bytes that UTF-8 needs for one <see cref="char" />.</summary>
+    private const int MaxUtf8BytesPerChar = 3;
 
-        var text = Encoding.UTF8.GetString(utf8Source);
-        return Ascii.IsValid(utf8Source) ? parse(text) : ParseOutcome<T>.Failure(MismatchReason(text));
+    /// <summary>
+    ///     The text to hand to a string overload. Input over <see cref="MaxInputLength" /> is cut, but stays over it and
+    ///     so is rejected for its length, without a copy of all of it.
+    /// </summary>
+    /// <param name="input">The candidate input.</param>
+    [Pure]
+    public static string TextOf(ReadOnlySpan<char> input)
+    {
+        return input[..Math.Min(input.Length, MaxInputLength + 1)].ToString();
+    }
+
+    /// <inheritdoc cref="TextOf(ReadOnlySpan{char})" />
+    /// <param name="utf8Input">The candidate input as UTF-8.</param>
+    [Pure]
+    public static string TextOf(ReadOnlySpan<byte> utf8Input)
+    {
+        return Encoding.UTF8.GetString(utf8Input[..Math.Min(utf8Input.Length, (MaxInputLength + 1) * MaxUtf8BytesPerChar)]);
     }
 
     /// <summary>
     ///     Why <see cref="TryMatchSpan" /> rejects <paramref name="input" />. The length is that of the number itself:
     ///     surrounding whitespace, separators and an upper-case <c>SE</c> right before the number do not count, so that
-    ///     a misplaced separator and a prefixed number are reported as malformed. Input over <see cref="MaxInputLength" /> is not read.
+    ///     a misplaced separator and a prefixed number are reported as malformed.
     /// </summary>
     /// <param name="input">Input that does not match.</param>
     [Pure]
@@ -121,6 +127,8 @@ internal static class SwedishIdParsing
     internal static bool TryMatchSpan(ReadOnlySpan<char> input, out SwedishIdSpanMatch result)
     {
         result = default;
+        if (input.Length > MaxInputLength) return false;
+
         var trimmed = input.Trim();
 
         // The length must be one of:

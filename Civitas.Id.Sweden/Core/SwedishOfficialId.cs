@@ -180,7 +180,7 @@ public abstract record SwedishOfficialId
         DateOnly today,
         out SwedishOfficialId? result)
     {
-        return TryParseAny(s.ToString(), today, out result);
+        return TryParseAny(SwedishIdParsing.TextOf(s), today, out result);
     }
 
     /// <summary>
@@ -207,7 +207,7 @@ public abstract record SwedishOfficialId
     [Pure]
     public static SwedishOfficialId ParseAny(ReadOnlySpan<char> s, DateOnly today)
     {
-        return ParseAny(s.ToString(), today);
+        return ParseAny(SwedishIdParsing.TextOf(s), today);
     }
 
     /// <summary>

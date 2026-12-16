@@ -116,7 +116,7 @@ public sealed record OrganisationId : SwedishOfficialId,
     [Pure]
     public static OrganisationId Parse(ReadOnlySpan<char> s, IFormatProvider? provider)
     {
-        return Parse(s.ToString());
+        return Parse(SwedishIdParsing.TextOf(s));
     }
 
     /// <summary>Attempts to parse an orgnummer span.</summary>
@@ -130,7 +130,7 @@ public sealed record OrganisationId : SwedishOfficialId,
         ReadOnlySpan<char> s, IFormatProvider? provider,
         [MaybeNullWhen(false)] out OrganisationId result)
     {
-        return TryParse(s.ToString(), out result);
+        return TryParse(SwedishIdParsing.TextOf(s), out result);
     }
 
     /// <summary>
@@ -350,7 +350,7 @@ public sealed record OrganisationId : SwedishOfficialId,
     public static OrganisationId Parse(ReadOnlySpan<char> s, DateOnly today)
     {
         _ = today;
-        return Parse(s.ToString());
+        return Parse(SwedishIdParsing.TextOf(s));
     }
 
     /// <summary>
@@ -382,7 +382,7 @@ public sealed record OrganisationId : SwedishOfficialId,
         [MaybeNullWhen(false)] out OrganisationId result)
     {
         _ = today;
-        return TryParse(s.ToString(), out result);
+        return TryParse(SwedishIdParsing.TextOf(s), out result);
     }
 
     /// <summary>
@@ -698,7 +698,7 @@ public sealed record OrganisationId : SwedishOfficialId,
     [Pure]
     public static OrganisationId Parse(ReadOnlySpan<byte> s, IFormatProvider? provider)
     {
-        return SwedishIdParsing.ParseUtf8(s, SwedishIdParsing.ParseOrganisation).OrThrow(s);
+        return Parse(SwedishIdParsing.TextOf(s));
     }
 
     /// <summary>Attempts to parse an organisation number from a UTF-8 byte span.</summary>
@@ -713,6 +713,6 @@ public sealed record OrganisationId : SwedishOfficialId,
         IFormatProvider? provider,
         [MaybeNullWhen(false)] out OrganisationId result)
     {
-        return SwedishIdParsing.ParseUtf8(s, SwedishIdParsing.ParseOrganisation).TryGet(out result);
+        return TryParse(SwedishIdParsing.TextOf(s), out result);
     }
 }

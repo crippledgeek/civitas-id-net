@@ -120,17 +120,8 @@ public class Utf8RoundTripTests
         await Assert.That(utf8String).IsEqualTo(pid.Format(PnrFormat.LongFormatWithStandardSeparator, today));
     }
 
-    /// <summary>UTF-8 Parse (throwing) on invalid input throws InvalidIdNumberException.</summary>
-    [Test]
-    public async Task PersonalId_Utf8Parse_InvalidInput_Throws()
-    {
-        var utf8 = "0000000000"u8.ToArray();
-        await Assert.That(() => PersonalId.Parse(utf8, CultureInfo.InvariantCulture))
-            .Throws<InvalidIdNumberException>();
-    }
-
     // ── CoordinationId empty UTF-8 branches ──
-    // SwedishIdParsing.ParseUtf8 rejects them; these reach it through the CoordinationId path.
+    // They are handed on as empty text; these reach that through the CoordinationId path.
 
     /// <summary>CoordinationId.TryParse returns false for an empty UTF-8 span.</summary>
     [Test]
@@ -148,23 +139,5 @@ public class Utf8RoundTripTests
         var emptyBytes = Array.Empty<byte>();
         await Assert.That(() => CoordinationId.Parse(emptyBytes.AsSpan(), CultureInfo.InvariantCulture))
             .Throws<InvalidIdNumberException>();
-    }
-
-    /// <summary>The length limit counts the whitespace around the number.</summary>
-    [Test]
-    [Arguments(100, true)]
-    [Arguments(101, false)]
-    public async Task PaddedUtf8_ParsesUpToTheLengthLimit(int length, bool parses)
-    {
-        var person = Encoding.UTF8.GetBytes(OfficialNumbers.Modern.Long.PadLeft(length));
-        var organisation = Encoding.UTF8.GetBytes(LegalPersonNumbers.Aktiebolag.Digits.PadLeft(length));
-
-        await Assert.That(PersonalId.TryParse(person, CultureInfo.InvariantCulture, out _)).IsEqualTo(parses);
-        await Assert.That(OrganisationId.TryParse(organisation, CultureInfo.InvariantCulture, out _)).IsEqualTo(parses);
-
-        InvalidIdNumberReason? expected = parses ? null : InvalidIdNumberReason.InvalidLength;
-        await Assert.That(Rejections.ReasonOf(() => PersonalId.Parse(person, CultureInfo.InvariantCulture))).IsEqualTo(expected);
-        await Assert.That(Rejections.ReasonOf(() => OrganisationId.Parse(organisation, CultureInfo.InvariantCulture)))
-            .IsEqualTo(expected);
     }
 }

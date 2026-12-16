@@ -88,7 +88,7 @@ public sealed record PersonalId : PhysicalPersonId,
     /// </exception>
     public static PersonalId Parse(ReadOnlySpan<char> s, IFormatProvider? provider)
     {
-        return Parse(s.ToString());
+        return Parse(SwedishIdParsing.TextOf(s));
     }
 
     /// <summary>Attempts to parse a personnummer span.</summary>
@@ -104,7 +104,7 @@ public sealed record PersonalId : PhysicalPersonId,
         ReadOnlySpan<char> s, IFormatProvider? provider,
         [MaybeNullWhen(false)] out PersonalId result)
     {
-        return TryParse(s.ToString(), out result);
+        return TryParse(SwedishIdParsing.TextOf(s), out result);
     }
 
     /// <summary>
@@ -273,7 +273,7 @@ public sealed record PersonalId : PhysicalPersonId,
     [Pure]
     public static PersonalId Parse(ReadOnlySpan<char> s, DateOnly today)
     {
-        return Parse(s.ToString(), today);
+        return Parse(SwedishIdParsing.TextOf(s), today);
     }
 
     /// <summary>Span variant of <see cref="TryParse(string?, DateOnly, out PersonalId)"/>.</summary>
@@ -287,7 +287,7 @@ public sealed record PersonalId : PhysicalPersonId,
         ReadOnlySpan<char> s,
         DateOnly today,
         [MaybeNullWhen(false)] out PersonalId result)
-        => TryParse(s.ToString(), today, out result);
+        => TryParse(SwedishIdParsing.TextOf(s), today, out result);
 
     /// <summary>Returns true when <paramref name="s" /> is a valid personnummer.</summary>
     /// <param name="s">The input string to validate, or null.</param>
@@ -314,7 +314,7 @@ public sealed record PersonalId : PhysicalPersonId,
     /// </exception>
     public static PersonalId Parse(ReadOnlySpan<byte> s, IFormatProvider? provider)
     {
-        return ParseUtf8Core<PersonalId>(s).OrThrow(s);
+        return Parse(SwedishIdParsing.TextOf(s));
     }
 
     /// <summary>Attempts to parse a personnummer from a UTF-8 byte span.</summary>
@@ -331,6 +331,6 @@ public sealed record PersonalId : PhysicalPersonId,
         IFormatProvider? provider,
         [MaybeNullWhen(false)] out PersonalId result)
     {
-        return ParseUtf8Core<PersonalId>(s).TryGet(out result);
+        return TryParse(SwedishIdParsing.TextOf(s), out result);
     }
 }

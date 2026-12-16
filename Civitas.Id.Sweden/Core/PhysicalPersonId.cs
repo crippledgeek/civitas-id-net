@@ -592,14 +592,4 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
             destination[i] = (byte)source[i];
         }
     }
-
-    /// <summary>Shared UTF-8 parse entry point, which infers a missing century from the current date in Sweden.</summary>
-    /// <typeparam name="TSelf">The concrete person ID type.</typeparam>
-    /// <param name="utf8Source">The candidate UTF-8 byte span.</param>
-    /// <returns>The parsed ID, or the first rule that the input breaks.</returns>
-    private protected static ParseOutcome<TSelf> ParseUtf8Core<TSelf>(ReadOnlySpan<byte> utf8Source)
-        where TSelf : PhysicalPersonId, ISwedishPersonIdHooks<TSelf>
-    {
-        return SwedishIdParsing.ParseUtf8(utf8Source, static text => ParseCore<TSelf>(text, ReferenceDate.Now));
-    }
 }

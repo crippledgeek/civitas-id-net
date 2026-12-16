@@ -88,7 +88,7 @@ public sealed record CoordinationId : PhysicalPersonId,
     /// </exception>
     public static CoordinationId Parse(ReadOnlySpan<char> s, IFormatProvider? provider)
     {
-        return Parse(s.ToString());
+        return Parse(SwedishIdParsing.TextOf(s));
     }
 
     /// <summary>Attempts to parse a samordningsnummer span.</summary>
@@ -104,7 +104,7 @@ public sealed record CoordinationId : PhysicalPersonId,
         ReadOnlySpan<char> s, IFormatProvider? provider,
         [MaybeNullWhen(false)] out CoordinationId result)
     {
-        return TryParse(s.ToString(), out result);
+        return TryParse(SwedishIdParsing.TextOf(s), out result);
     }
 
     /// <summary>
@@ -273,7 +273,7 @@ public sealed record CoordinationId : PhysicalPersonId,
     [Pure]
     public static CoordinationId Parse(ReadOnlySpan<char> s, DateOnly today)
     {
-        return Parse(s.ToString(), today);
+        return Parse(SwedishIdParsing.TextOf(s), today);
     }
 
     /// <summary>Span variant of <see cref="TryParse(string?, DateOnly, out CoordinationId)"/>.</summary>
@@ -287,7 +287,7 @@ public sealed record CoordinationId : PhysicalPersonId,
         ReadOnlySpan<char> s,
         DateOnly today,
         [MaybeNullWhen(false)] out CoordinationId result)
-        => TryParse(s.ToString(), today, out result);
+        => TryParse(SwedishIdParsing.TextOf(s), today, out result);
 
     /// <summary>Returns true when <paramref name="s" /> is a valid samordningsnummer.</summary>
     /// <param name="s">The input string to validate, or null.</param>
@@ -314,7 +314,7 @@ public sealed record CoordinationId : PhysicalPersonId,
     /// </exception>
     public static CoordinationId Parse(ReadOnlySpan<byte> s, IFormatProvider? provider)
     {
-        return ParseUtf8Core<CoordinationId>(s).OrThrow(s);
+        return Parse(SwedishIdParsing.TextOf(s));
     }
 
     /// <summary>Attempts to parse a samordningsnummer from a UTF-8 byte span.</summary>
@@ -331,6 +331,6 @@ public sealed record CoordinationId : PhysicalPersonId,
         IFormatProvider? provider,
         [MaybeNullWhen(false)] out CoordinationId result)
     {
-        return ParseUtf8Core<CoordinationId>(s).TryGet(out result);
+        return TryParse(SwedishIdParsing.TextOf(s), out result);
     }
 }

@@ -110,8 +110,15 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   `InvalidFormat`, `InvalidDate` and `InvalidChecksum`. From `PersonalId`, `CoordinationId` and `OrganisationId` it
   was always `InvalidFormat`. A number of another type has a date that the type cannot have, so a samordningsnummer
   read as a `PersonalId` gives `InvalidDate`. `SwedishOfficialId.ParseAny` still gives `UnsupportedIdType`, except for
-  empty input and a wrong length. What is accepted is unchanged. Code that compares the reason with `InvalidFormat` no
-  longer matches every failure. (#30)
+  empty input and a wrong length. This does not change what is accepted. Code that compares the reason with
+  `InvalidFormat` no longer matches every failure. (#30)
+- **Civitas.Id.Sweden**: input over 100 characters, surrounding whitespace included, is no longer accepted by any entry
+  point. Strings and spans were trimmed first, whatever their length, while UTF-8 already had the limit, in bytes. A
+  stored number with that much whitespace around it, which only a column wider than 100 characters can hold, no longer
+  reads: find and trim such values before upgrading. One such row fails the whole query with
+  `Civitas.Id.Sweden.EntityFrameworkCore` or `Civitas.Id.Sweden.Dapper`, whose READMEs have a query that finds them.
+  UTF-8 input now follows the same rules as text: it accepts every whitespace around the number that text does, such as
+  a no-break space, and its limit counts characters. (#30)
 - **Civitas.Id.Sweden**, **Civitas.Id.Sweden.AspNetCore**: `InvalidIdNumberException.RedactedInput` masks every
   character and shows only the length. It kept the first two characters and the last four, which for a 10-digit
   number are the birth year, the serial number and the check digit. The `input` member of the 400 response changes
