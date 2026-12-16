@@ -19,8 +19,9 @@ internal static class ConverterInstaller
     /// <param name="serializer">The serializer options to install onto.</param>
     /// <param name="format">The format persons are written in; registration has validated it.</param>
     /// <param name="timeProvider">
-    /// The clock that decides the inferred separator written to JSON and the century of a 10-digit value read from it;
-    /// <see langword="null"/> for the system clock. Route and query binding do not use it.
+    /// The clock that decides the inferred separator written to JSON, and the century and the latest birth date
+    /// accepted of a 10-digit value read from it; <see langword="null"/> for the system clock. Route and query
+    /// binding do not use it.
     /// </param>
     public static void Install(JsonSerializerOptions serializer, PnrFormat format, TimeProvider? timeProvider)
     {

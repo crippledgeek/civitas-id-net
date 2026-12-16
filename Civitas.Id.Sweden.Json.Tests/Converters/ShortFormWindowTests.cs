@@ -2,11 +2,12 @@ using System.Text.Json;
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Internal;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Civitas.Id.Sweden.Json.Tests.Converters;
 
 /// <summary>
-///     The years a separated short form can be written in: from the bearer's birth year until the year before they turn
+///     The dates a separated short form can be written on: from the bearer's birth date until the year before they turn
 ///     200. Outside them the text does not read back as the bearer, so writing it throws. The clock moves and the bearer
 ///     stays, and no number is printed.
 /// </summary>
@@ -22,19 +23,19 @@ public class ShortFormWindowTests
         BaseType
     }
 
-    /// <summary>A year of writing, relative to the bearer: public, because test methods take it.</summary>
-    public enum WritingYear
+    /// <summary>A date of writing, relative to the bearer: public, because test methods take it.</summary>
+    public enum WritingDate
     {
-        /// <summary>The year before the bearer is born.</summary>
+        /// <summary>The day before the bearer is born.</summary>
         BeforeBirth,
 
-        /// <summary>The bearer's birth year, the first that can be written.</summary>
+        /// <summary>The bearer's birth date, the first that can be written.</summary>
         OfBirth,
 
-        /// <summary>The last year that can be written.</summary>
+        /// <summary>A date in the last year that can be written.</summary>
         LastReadable,
 
-        /// <summary>The year the bearer turns 200.</summary>
+        /// <summary>A date in the year the bearer turns 200.</summary>
         AfterLastReadable
     }
 
@@ -49,20 +50,21 @@ public class ShortFormWindowTests
     private static int LastReadable(PhysicalPersonId bearer) =>
         CentenaryYears.Before(bearer) + CentenarySeparator.CentenaryAge;
 
-    private static int YearOf(WritingYear year, PhysicalPersonId bearer) => year switch
+    private static DateOnly DateOf(WritingDate date, PhysicalPersonId bearer) => date switch
     {
-        WritingYear.BeforeBirth => bearer.BirthDate.Year - 1,
-        WritingYear.OfBirth => bearer.BirthDate.Year,
-        WritingYear.LastReadable => LastReadable(bearer),
-        WritingYear.AfterLastReadable => LastReadable(bearer) + 1,
-        _ => throw new ArgumentOutOfRangeException(nameof(year), year, null)
+        WritingDate.BeforeBirth => bearer.BirthDate.AddDays(-1),
+        WritingDate.OfBirth => bearer.BirthDate,
+        WritingDate.LastReadable => MidYear.DateIn(LastReadable(bearer)),
+        WritingDate.AfterLastReadable => MidYear.DateIn(LastReadable(bearer) + 1),
+        _ => throw new ArgumentOutOfRangeException(nameof(date), date, null)
     };
 
     private static PhysicalPersonId Bearer(NumberKind kind, BearerAge age) =>
         ConverterTesting.BearerOf(ConverterTesting.Person(kind, age));
 
-    private static JsonSerializerOptions OptionsIn(WritingYear year, PhysicalPersonId bearer, PnrFormat format) =>
-        ConverterTesting.OptionsFromAdd(format, MidYear.ClockIn(YearOf(year, bearer)));
+    private static JsonSerializerOptions OptionsOn(WritingDate date, PhysicalPersonId bearer, PnrFormat format) =>
+        ConverterTesting.OptionsFromAdd(
+            format, new FakeTimeProvider(new DateTimeOffset(DateOf(date, bearer), new TimeOnly(12, 0), TimeSpan.Zero)));
 
     private static async Task AssertReadsBack(PhysicalPersonId bearer, Through through, JsonSerializerOptions options)
     {
@@ -79,10 +81,10 @@ public class ShortFormWindowTests
             [Matrix] Through through,
             [Matrix] NumberKind kind,
             [Matrix] BearerAge age,
-            [Matrix(WritingYear.OfBirth, WritingYear.LastReadable)] WritingYear year)
+            [Matrix(WritingDate.OfBirth, WritingDate.LastReadable)] WritingDate date)
         {
             var bearer = Bearer(kind, age);
-            var options = OptionsIn(year, bearer, PnrFormat.ShortFormatWithSeparator);
+            var options = OptionsOn(date, bearer, PnrFormat.ShortFormatWithSeparator);
 
             await AssertReadsBack(bearer, through, options).ConfigureAwait(false);
         }
@@ -97,10 +99,10 @@ public class ShortFormWindowTests
             [Matrix] Through through,
             [Matrix] NumberKind kind,
             [Matrix] BearerAge age,
-            [Matrix(WritingYear.BeforeBirth, WritingYear.AfterLastReadable)] WritingYear year)
+            [Matrix(WritingDate.BeforeBirth, WritingDate.AfterLastReadable)] WritingDate date)
         {
             var bearer = Bearer(kind, age);
-            var options = OptionsIn(year, bearer, PnrFormat.ShortFormatWithSeparator);
+            var options = OptionsOn(date, bearer, PnrFormat.ShortFormatWithSeparator);
 
             var exception = await Assert
                 .That(() => { _ = JsonSerializer.Serialize(bearer, DeclaredType(through, bearer), options); })
@@ -121,11 +123,11 @@ public class ShortFormWindowTests
             PnrFormat format,
             [Matrix] Through through,
             [Matrix] NumberKind kind,
-            [Matrix(WritingYear.BeforeBirth, WritingYear.AfterLastReadable)] WritingYear year)
+            [Matrix(WritingDate.BeforeBirth, WritingDate.AfterLastReadable)] WritingDate date)
         {
             var bearer = Bearer(kind, BearerAge.Centenarian);
 
-            await AssertReadsBack(bearer, through, OptionsIn(year, bearer, format)).ConfigureAwait(false);
+            await AssertReadsBack(bearer, through, OptionsOn(date, bearer, format)).ConfigureAwait(false);
         }
     }
 

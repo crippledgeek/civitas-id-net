@@ -81,9 +81,11 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     ///     Returns the age in full years on the given date.
     /// </summary>
     /// <param name="today">The reference date for age calculation.</param>
-    /// <returns>The age in years (years since <see cref="BirthDate" />, not crossing the next birthday).</returns>
+    /// <returns>
+    ///     The age in years (years since <see cref="BirthDate" />, not crossing the next birthday). It is negative
+    ///     before the birth date, which a number written with its century can have in the future: -1 in the year up to it.
+    /// </returns>
     [Pure]
-    [NonNegativeValue]
     public int GetAge(DateOnly today)
     {
         var age = today.Year - BirthDate.Year;
@@ -104,7 +106,7 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     ///     Förordning (2001:127); see project documentation for legal-compliance
     ///     citations.
     /// </remarks>
-    [NonNegativeValue]
+    /// <returns>The age in years, negative before the birth date; see <see cref="GetAge(DateOnly)" />.</returns>
     public int GetAge()
     {
         return GetAge(SwedenClock.Today());
@@ -124,7 +126,7 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     /// <exception cref="ArgumentNullException">
     ///     Thrown when <paramref name="timeProvider" /> is <see langword="null" />.
     /// </exception>
-    [NonNegativeValue]
+    /// <returns>The age in years, negative before the birth date; see <see cref="GetAge(DateOnly)" />.</returns>
     public int GetAge(TimeProvider timeProvider)
     {
         return GetAge(SwedenClock.Today(timeProvider));
@@ -168,7 +170,7 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
         return GetAge(timeProvider) >= 18;
     }
 
-    /// <summary>True if the person is younger than 18 on the given date.</summary>
+    /// <summary>True if the person is younger than 18, or not yet born, on the given date.</summary>
     /// <param name="today">The reference date for the age check.</param>
     [Pure]
     public bool IsChild(DateOnly today)
@@ -177,7 +179,7 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     }
 
     /// <summary>
-    ///     True if the person is younger than 18 as of the current calendar date
+    ///     True if the person is younger than 18, or not yet born, as of the current calendar date
     ///     in Sweden's civil timezone (<c>Europe/Stockholm</c>), regardless of the
     ///     host process's local timezone. For deterministic results, use
     ///     <see cref="IsChild(DateOnly)" /> or <see cref="IsChild(TimeProvider)" />.
@@ -188,7 +190,7 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     }
 
     /// <summary>
-    ///     Returns <see langword="true" /> if the person is under 18 as of the
+    ///     Returns <see langword="true" /> if the person is under 18, or not yet born, as of the
     ///     current calendar date in Sweden's civil timezone (<c>Europe/Stockholm</c>).
     /// </summary>
     /// <param name="timeProvider">
@@ -212,7 +214,9 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     ///     <see cref="ISwedishPersonIdHooks{TSelf}"/> static abstract members.
     /// </summary>
     /// <param name="s">The candidate input, or null.</param>
-    /// <param name="reference">The date for century inference, resolved only when the input has no century.</param>
+    /// <param name="reference">
+    ///     The date that decides the century and the latest birth date, resolved only when the input has no century.
+    /// </param>
     /// <returns>The parsed ID, or the first rule that the input breaks.</returns>
     internal static ParseOutcome<TSelf> ParseCore<TSelf>(string? s, ReferenceDate reference)
         where TSelf : PhysicalPersonId, ISwedishPersonIdHooks<TSelf>
@@ -222,16 +226,14 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
         if (match.Month is < 1 or > 12 || !TSelf.IsDayValid(match.Day))
             return ParseOutcome<TSelf>.Failure(InvalidIdNumberReason.InvalidDate);
 
-        var digits = new BirthYearDigits
-        {
-            ExplicitCentury = match.HasCentury ? match.CenturyValue : null,
-            TwoDigitYear = match.Year,
-            PlusSeparator = match.Delimiter == '+'
-        };
-        var fullYear = SwedishIdParsing.ResolveBirthYear(digits, reference);
+        // Resolved once: the century and the latest birth date must come from the same date.
+        DateOnly? inferredOn = match.HasCentury ? null : reference.Resolve();
+        var fullYear = inferredOn is { } today
+            ? SwedishIdParsing.InferBirthYear(match.Year, match.Delimiter == '+', today)
+            : SwedishIdParsing.ComposeYear(match.CenturyValue, match.Year);
         var realDay = TSelf.CalendarDay(match.Day);
 
-        if (SwedishIdParsing.RejectPersonShapedBody(in match, fullYear, realDay) is { } reason)
+        if (SwedishIdParsing.RejectPersonShapedBody(in match, fullYear, realDay, inferredOn) is { } reason)
             return ParseOutcome<TSelf>.Failure(reason);
 
         // Fast-path: 12 characters with a century and no delimiter are 12 digits, so there is no

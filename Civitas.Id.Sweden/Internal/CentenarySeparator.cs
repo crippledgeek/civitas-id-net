@@ -18,7 +18,7 @@ namespace Civitas.Id.Sweden.Internal;
 ///         https://www.skatteverket.se/download/18.5fb2fa71a0b0adb74a1c35/1796225951833/teknisk-beskrivning-CRS.pdf
 ///     </para>
 ///     <para>
-///         <see cref="SwedishIdParsing.ResolveBirthYear" /> inverts this rule by moving a plus one century back, which
+///         <see cref="SwedishIdParsing.InferBirthYear" /> inverts this rule by moving a plus one century back, which
 ///         is exact only while <see cref="CentenaryAge" /> equals <see cref="SwedishIdParsing.YearsPerCentury" />.
 ///     </para>
 /// </remarks>

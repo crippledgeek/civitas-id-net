@@ -28,15 +28,15 @@ namespace Civitas.Id.Sweden.Json.Converters;
 /// </para>
 /// <para>
 /// <see cref="PnrFormat.ShortFormatWithSeparator"/> can express only the 200 birth years up to and including the
-/// year of writing: in 2026, 1827 to 2026. Writing a person born outside them, such as one with a birth year in the
-/// future, throws <see cref="System.Text.Json.JsonException"/>, because the text would not read back as the same person.
+/// year of writing: in 2026, 1827 to 2026. Writing a person born outside them or after the date of writing throws
+/// <see cref="System.Text.Json.JsonException"/>, because the text would not read back as the same person.
 /// The message names the type and the reason, never the number. The long formats carry the century and write every
 /// person.
 /// </para>
 /// <para>
 /// Reading still accepts such a number when it is sent with its century. An app that stores one then fails every
-/// time it writes JSON that contains it, lists with other people included. With this format, reject birth years
-/// outside the 200 on input, or use a long format.
+/// time it writes JSON that contains it, lists with other people included. With this format, reject such birth
+/// dates on input, or use a long format.
 /// </para>
 /// </remarks>
 [PublicAPI]
@@ -90,9 +90,11 @@ public static class CivitasIdSwedenJsonConverters
     /// <param name="converters">The list to add to.</param>
     /// <param name="format">The format persons are written in. It must be supported.</param>
     /// <param name="timeProvider">
-    /// The clock the separator and the century are read against, or <see langword="null"/> for the system clock
-    /// (read in Stockholm civil time). A separated short form is accurate only for the calendar year it was
-    /// written in, and writing one throws for a birth year outside the 200 up to that year.
+    /// The clock that decides the date of writing and reading, or <see langword="null"/> for the system clock
+    /// (read in Stockholm civil time). The inferred separator, and the century and the latest birth date accepted of a
+    /// number without its century, depend on that date. A separated short form is accurate only for the calendar year it
+    /// was written in, and writing one throws for a birth year outside the 200 up to that year and for a
+    /// birth date after the date of writing.
     /// </param>
     /// <exception cref="ArgumentNullException"><paramref name="converters"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentOutOfRangeException">

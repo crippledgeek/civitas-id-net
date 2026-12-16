@@ -84,7 +84,7 @@ person and as the bearer's 12-digit number for a sole trader (Enskild firma).
 | `LongFormat` (default) | 12 | Reads back as the same person whenever it is read |
 | `LongFormatWithSeparator` | 13 | `+` instead of `-` from the calendar year the person turns 100 |
 | `LongFormatWithStandardSeparator` | 13 | Always `-` |
-| `ShortFormatWithSeparator` | 11 | `+` or `-` marks the century, which is right only in the calendar year it was written. Writing a birth year outside the 200 up to that year throws `JsonException` |
+| `ShortFormatWithSeparator` | 11 | `+` or `-` marks the century, which is right only in the calendar year it was written. Writing a birth year outside the 200 up to that year, or a birth date after the date of writing, throws `JsonException` |
 
 `ShortFormat` and `ShortFormatWithStandardSeparator` cannot be chosen for writing: a person aged 100 or more would read
 back as someone born a century later. Prefer a long format unless the receiver needs the short one.
@@ -93,8 +93,8 @@ The format does not limit what is read. Every form the library parses is accepte
 
 - A 10-digit value is read with a century inferred from the clock, so a person aged 100 or more sent without a `+`
   becomes someone born a century later. Ask senders for 12 digits.
-- With `ShortFormatWithSeparator`, a stored person born outside the 200 years makes every response that contains them
-  fail, lists included. Reject such birth years on input, or use a long format.
+- With `ShortFormatWithSeparator`, a stored person it cannot write makes every response that contains them fail, lists
+  included. Reject such birth dates on input, or use a long format.
 
 A `+` may be written as `\u002B`, depending on the `Encoder` of the options and on how ASP.NET Core sends the response.
 JSON parsers read both as `+`; a receiver that compares the raw text must handle both.
