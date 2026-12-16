@@ -21,8 +21,7 @@ public class OrganisationIdFakerGenerateTests
 
         await Assert.That(samples.Count(id => id is ValidGeneratedId)).IsEqualTo(Samples);
         await Assert.That(samples.IndexesWhere(id => !IndependentLuhn.IsValid(id.Text))).IsEmpty();
-        await Assert.That(samples.IndexesWhere(id =>
-            OrganisationId.Parse(id.Text).NumberType != OrganisationNumberType.LegalPerson)).IsEmpty();
+        await Assert.That(samples.IndexesWhere(id => OrganisationId.Parse(id.Text).IsPersonNumber)).IsEmpty();
     }
 
     /// <summary>The generated number is the one <c>GenerateLegalPerson</c> gives for the same seed.</summary>

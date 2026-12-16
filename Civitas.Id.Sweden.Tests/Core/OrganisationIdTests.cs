@@ -12,10 +12,7 @@ namespace Civitas.Id.Sweden.Tests.Core;
 /// </summary>
 public class OrganisationIdTests
 {
-    // From testorganisationsnummer_extended.csv:
-    // Telefonaktiebolaget LM Ericsson, AktiebolagOvriga
-    // (556xxx is the pre-2015 Aktiebolag range — NOT EuropakooperativEgtsEric
-    // despite the "55" first-two-digit prefix; see OrganisationId.Form remarks).
+    // From testorganisationsnummer_extended.csv: Telefonaktiebolaget LM Ericsson.
     private static readonly string ValidShort = LegalPersonNumbers.Aktiebolag.Digits;
     private static readonly string ValidLong = LegalPersonNumbers.Aktiebolag.WithSixteenPrefix; // 12-digit form
     private static readonly string ValidWithHyphen = LegalPersonNumbers.Aktiebolag.WithHyphen; // hyphen separator
@@ -250,13 +247,10 @@ public class OrganisationIdTests
         [Test]
         public async Task FromValidated_ValidLegalPerson_ReturnsOrganisationId()
         {
-            // Telefonaktiebolaget LM Ericsson. Pre-2015 Aktiebolag (form 49)
-            // despite the "55" first-two-digit prefix.
             var id = OrganisationId.FromValidated(LegalPersonNumbers.Aktiebolag.Digits);
 
-            await Assert.That(id.Form).IsEqualTo(OrganisationForm.AktiebolagOvriga);
             await Assert.That(id.LongFormat()).IsEqualTo(LegalPersonNumbers.Aktiebolag.Digits);
-            await Assert.That(id.NumberType).IsEqualTo(OrganisationNumberType.LegalPerson);
+            await Assert.That(id.IsPersonNumber).IsFalse();
         }
     }
 
@@ -312,8 +306,7 @@ public class OrganisationIdTests
         public async Task PersonnummerShape_Parses()
         {
             var id = OrganisationId.Parse(EnskildFirmaPersonShape);
-            await Assert.That(id.NumberType).IsEqualTo(OrganisationNumberType.PhysicalPerson);
-            await Assert.That(id.Form).IsEqualTo(OrganisationForm.None);
+            await Assert.That(id.IsPersonNumber).IsTrue();
             await UnprintedAssert.AreEqual(id.ShortFormat(), OfficialNumbers.Centenarian.Short).ConfigureAwait(false);
         }
 
@@ -321,8 +314,7 @@ public class OrganisationIdTests
         public async Task SamordningsnummerShape_Parses()
         {
             var id = OrganisationId.Parse(EnskildFirmaCoordShape);
-            await Assert.That(id.NumberType).IsEqualTo(OrganisationNumberType.PhysicalPerson);
-            await Assert.That(id.Form).IsEqualTo(OrganisationForm.None);
+            await Assert.That(id.IsPersonNumber).IsTrue();
             await Assert.That(id.ShortFormat()).IsEqualTo(OfficialNumbers.ModernSamordningsnummer.Short);
         }
 
@@ -332,7 +324,7 @@ public class OrganisationIdTests
             // '+' is written from the calendar year the bearer turns 100.
             var id = OrganisationId.Parse(OfficialNumbers.Centenarian.LongWithPlus);
             await Assert.That(id).IsNotNull();
-            await Assert.That(id.NumberType).IsEqualTo(OrganisationNumberType.PhysicalPerson);
+            await Assert.That(id.IsPersonNumber).IsTrue();
         }
 
         [Test]

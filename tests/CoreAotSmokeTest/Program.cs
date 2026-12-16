@@ -29,7 +29,7 @@ if (!OrganisationId.TryParse(organisationsnummer, out var oid) || oid.LongFormat
     Console.Error.WriteLine("OrganisationId parse and format smoke test failed");
     return 1;
 }
-Console.WriteLine($"OrganisationId: Form={oid.Form}");
+Console.WriteLine($"OrganisationId: Series={oid.Series}");
 
 // Round-trip
 var roundTrip = PersonalId.Parse(pid.ToString());

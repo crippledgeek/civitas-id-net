@@ -24,7 +24,8 @@ public class RouteBindingTests
 
             var body = await res.Content.ReadFromJsonAsync<JsonNode>();
             await Assert.That(body).IsNotNull();
-            await Assert.That(body!["isPhysical"]?.GetValue<bool>()).IsFalse();
+            await Assert.That(body!["isPersonNumber"]?.GetValue<bool>()).IsFalse();
+            await Assert.That(body["series"]?.GetValue<string>()).IsEqualTo("LimitedCompany");
         }
 
         [Test]

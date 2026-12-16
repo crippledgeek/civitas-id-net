@@ -75,16 +75,16 @@ public sealed class AuditLog
 var subject = SwedishOfficialId.ParseAny(log.SubjectId);
 ```
 
-## `OrganisationForm` queries
+## Queries on the legal form
 
-`Form` is a runtime property derived from the digits, not a stored column. If you frequently filter by form (`WHERE company.OrgId.Form == OrganisationForm.AktiebolagOvriga`), denormalise:
+An organisation number does not contain the legal form. If you filter by form, read it from a register and store it in a column of its own:
 
 ```csharp
 public sealed class Company
 {
     public Guid Id { get; init; }
     public OrganisationId OrgId { get; set; } = null!;
-    public OrganisationForm Form { get; set; }  // populate in your code
+    public OrganisationForm Form { get; set; }  // from a register, such as Bolagsverket's
 }
 ```
 

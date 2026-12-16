@@ -1,5 +1,4 @@
 using Civitas.Id.Sweden.Core;
-using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Tests.Helpers;
 
 namespace Civitas.Id.Sweden.Tests.Core;
@@ -18,12 +17,11 @@ public class CrossConversionTests
     public class PersonalToOrganisation
     {
         [Test]
-        public async Task ToOrganisationId_ReturnsPhysicalPerson()
+        public async Task ToOrganisationId_HasAPersonNumber()
         {
             var person = PersonalId.Parse(ValidPersonalId);
             var org = person.ToOrganisationId();
-            await Assert.That(org.NumberType).IsEqualTo(OrganisationNumberType.PhysicalPerson);
-            await Assert.That(org.Form).IsEqualTo(OrganisationForm.None);
+            await Assert.That(org.IsPersonNumber).IsTrue();
         }
 
         [Test]
@@ -38,12 +36,11 @@ public class CrossConversionTests
     public class CoordinationToOrganisation
     {
         [Test]
-        public async Task ToOrganisationId_ReturnsPhysicalPerson()
+        public async Task ToOrganisationId_HasAPersonNumber()
         {
             var coord = CoordinationId.Parse(ValidCoordinationId);
             var org = coord.ToOrganisationId();
-            await Assert.That(org.NumberType).IsEqualTo(OrganisationNumberType.PhysicalPerson);
-            await Assert.That(org.Form).IsEqualTo(OrganisationForm.None);
+            await Assert.That(org.IsPersonNumber).IsTrue();
         }
 
         [Test]

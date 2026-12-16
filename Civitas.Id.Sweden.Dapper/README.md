@@ -8,7 +8,7 @@ Dapper 2.x TypeHandlers for the [Civitas.Id.Sweden](https://www.nuget.org/packag
 
 ## Why
 
-Typed IDs over raw `string`s give you compile-time safety, parse-on-construction validation, and built-in `IsAdult`/`Form` accessors. This companion package lets your Dapper consumers persist them with a single registration call, eliminating per-property `SqlMapper.AddTypeHandler` wiring across projects.
+Typed IDs over raw `string`s give you compile-time safety, parse-on-construction validation, and built-in accessors such as `IsAdult`. This companion package lets your Dapper consumers persist them with a single registration call, eliminating per-property `SqlMapper.AddTypeHandler` wiring across projects.
 
 ## Quick start
 
@@ -255,9 +255,9 @@ var rows = await connection.QueryAsync<Customer>(
 
 There is no `SwedishOfficialIdHandler` for the abstract base. If your column may hold any of personnummer / samordningsnummer / organisationsnummer (e.g. an audit-log subject column), use a raw `string` column and call `SwedishOfficialId.ParseAny(s)` on read.
 
-### Queryable `OrganisationForm` — not supported via handler
+### Queries on the legal form
 
-`OrganisationId.Form` is computed from the number's prefix and is not stored as a separate column. If you need `WHERE company.OrgId.Form == OrganisationForm.AktiebolagOvriga` queries, add a denormalised `Form` shadow column on your entity and populate it from `OrgId.Form` in your save path.
+An organisation number does not contain the legal form. If you filter by form, read it from a register, such as Bolagsverket's, and store it in a column of its own.
 
 ### NativeAOT — not supported
 

@@ -182,8 +182,8 @@ public sealed record OrganisationId : SwedishOfficialId,
     /// <summary>
     ///     Internal factory for constructing an <see cref="OrganisationId" /> from
     ///     an already-validated 10-digit normalised string. Skips re-parsing —
-    ///     caller MUST guarantee validity (correct length, valid Luhn, valid
-    ///     legal-form code).
+    ///     caller MUST guarantee validity (correct length, valid Luhn, first
+    ///     two digits from 10 and third digit from 2).
     /// </summary>
     /// <remarks>
     ///     Used by the <c>Civitas.Id.Sweden.Fakers</c> companion package to

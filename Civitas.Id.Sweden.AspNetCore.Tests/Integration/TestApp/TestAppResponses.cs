@@ -27,4 +27,4 @@ internal sealed record AnyResponse(string Type, SwedishOfficialId Id);
 /// <summary>Response shape for the organisation GET endpoint.</summary>
 [SuppressMessage("Performance", "CA1812", Justification = "Instantiated by endpoint handler.")]
 [SuppressMessage("ReSharper", "NotAccessedPositionalProperty.Global", Justification = "Serialized to JSON; consumed by HTTP test clients, not direct code.")]
-internal sealed record OrgResponse(OrganisationId Id, OrganisationForm Form, bool IsPhysical);
+internal sealed record OrgResponse(OrganisationId Id, OrganisationNumberSeries Series, bool IsPersonNumber);

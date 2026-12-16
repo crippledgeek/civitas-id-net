@@ -1,6 +1,5 @@
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.EntityFrameworkCore.Tests.Fixtures;
-using Civitas.Id.Sweden.Format;
 using Microsoft.EntityFrameworkCore;
 
 namespace Civitas.Id.Sweden.EntityFrameworkCore.Tests.Integration;
@@ -100,8 +99,7 @@ public class SqliteRoundtripTests
         /// <summary>
         ///     Integration-level regression guard for Enskild firma.
         ///     Saves a 12-digit Enskild firma <see cref="OrganisationId"/> and reloads it;
-        ///     asserts the value roundtrips and the <see cref="OrganisationForm.None"/> form
-        ///     is preserved. Fails against any converter that drops the century on store.
+        ///     asserts the value roundtrips. Fails against any converter that drops the century on store.
         /// </summary>
         [Test]
         public async Task SaveAndReload_EnskildFirmaOrganisationId_Roundtrips()
@@ -115,7 +113,6 @@ public class SqliteRoundtripTests
             var loaded = await ctx.Companies.SingleAsync();
 
             await Assert.That(loaded.OrgId).IsEqualTo(original);
-            await Assert.That(loaded.OrgId.Form).IsEqualTo(OrganisationForm.None);
         }
     }
 

@@ -1,5 +1,3 @@
-using Civitas.Id.Sweden.Format;
-
 namespace Civitas.Id.Sweden.Tests.Helpers;
 
 /// <summary>The cells of an organisation row held against each other, with nothing fed to a parser.</summary>
@@ -17,7 +15,7 @@ internal static class OrganisationCells
         await UnprintedAssert.AreEqual(WrittenNumber.Digits(row.LongFormat), row.ShortFormat).ConfigureAwait(false);
         await UnprintedAssert.AreEqual(WrittenNumber.LastTenDigits(row.Input), row.ShortFormat).ConfigureAwait(false);
         await Assert.That(row.LongFormat.Count(character => character is '-' or '+')).IsEqualTo(1);
-        await Assert.That(Enum.IsDefined(NumberTypeOf(row.Type))).IsTrue();
+        _ = IsPersonNumber(row.Type); // Throws for an unknown type.
     }
 
     /// <summary>
@@ -31,14 +29,14 @@ internal static class OrganisationCells
         await UnprintedAssert.AreEqual(row.VatNumber, VatPrefix + row.ShortFormat + VatSuffix).ConfigureAwait(false);
     }
 
-    /// <summary>The number type that the file's type column names.</summary>
+    /// <summary>Whether the file's type column names one whose number is a person's.</summary>
     /// <exception cref="InvalidDataException">The column holds an unknown value.</exception>
-    public static OrganisationNumberType NumberTypeOf(string type)
+    public static bool IsPersonNumber(string type)
     {
         return type switch
         {
-            "Aktiebolag" => OrganisationNumberType.LegalPerson,
-            "Enskild firma" => OrganisationNumberType.PhysicalPerson,
+            "Aktiebolag" => false,
+            "Enskild firma" => true,
             _ => throw new InvalidDataException($"Unknown type column value: {type}")
         };
     }
