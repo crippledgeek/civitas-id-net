@@ -4,7 +4,7 @@ namespace Civitas.Id.Sweden.Format;
 
 /// <summary>
 ///     Swedish organisation legal forms ("organisationsform").
-///     The form code is encoded in the first two digits of the organisation number.
+///     The form code comes from a register. It is not part of the organisation number.
 ///     Source: Bolagsverket. Underlying integer value of each member is the form code.
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<OrganisationForm>))]

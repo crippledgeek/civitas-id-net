@@ -93,6 +93,29 @@ public sealed record OrganisationId : SwedishOfficialId,
     /// <summary>Whether this number represents a legal or physical person.</summary>
     public OrganisationNumberType NumberType => Form.NumberType;
 
+    /// <summary>The kind of organisation that the first three digits suggest, which is not guaranteed.</summary>
+    /// <value>
+    ///     <see cref="OrganisationNumberSeries.Unknown" /> for a person's number and for every series that does not point
+    ///     to one kind. <see cref="OrganisationNumberSeries" /> has the series, their source and their known exceptions.
+    /// </value>
+    public OrganisationNumberSeries Series => _tenDigits.AsSpan(0, 3) switch
+    {
+        // No person's number starts with any of these: its third digit is the first of the month, 0 or 1.
+        "556" or "559" => OrganisationNumberSeries.LimitedCompany,
+        "916" or "969" => OrganisationNumberSeries.Partnership,
+        "769" => OrganisationNumberSeries.CooperativeOrHousing,
+        "202" or "212" or "232" => OrganisationNumberSeries.PublicBody,
+        _ => OrganisationNumberSeries.Unknown
+    };
+
+    /// <summary>Whether the number is a person's personnummer or samordningsnummer, as a sole trader's is.</summary>
+    /// <value>
+    ///     When <c>true</c>, <see cref="ToPhysicalPersonId" /> returns that number. Do not take <c>false</c> to mean
+    ///     that the number is not personal data: natural persons can hold other organisation numbers too, such as those
+    ///     in SCB's register that start with 302.
+    /// </value>
+    public bool IsPersonNumber => _personCentury is not null;
+
     // ── IParsable<OrganisationId> ──
 
     /// <inheritdoc cref="IParsable{TSelf}.Parse(string, IFormatProvider?)" />
@@ -194,16 +217,16 @@ public sealed record OrganisationId : SwedishOfficialId,
     }
 
     /// <summary>
-    ///     Returns this organisation number as a <see cref="PersonalId" /> or <see cref="CoordinationId" />
-    ///     when it represents a physical person (sole proprietor). Returns null for legal persons.
+    ///     Returns the <see cref="PersonalId" /> or <see cref="CoordinationId" /> that this number is, as a sole
+    ///     trader's is.
     /// </summary>
-    /// <returns>The corresponding person ID, or null when this is a legal-person orgnummer.</returns>
+    /// <returns>
+    ///     The person's number, or null when <see cref="IsPersonNumber" /> is false, which does not mean that a legal
+    ///     person holds the number.
+    /// </returns>
     [Pure]
     public PhysicalPersonId? ToPhysicalPersonId()
     {
-        if (NumberType != OrganisationNumberType.PhysicalPerson) return null;
-        // _personCentury is set iff this OrganisationId was parsed as Enskild firma
-        // (NumberType == PhysicalPerson) — these invariants move together at parse time.
         if (BearerTwelveDigits is not { } normalised) return null;
 
         // The digits are already validated (Luhn + calendar date) by the OrganisationId.TryParse
@@ -232,7 +255,7 @@ public sealed record OrganisationId : SwedishOfficialId,
         return BearerTwelveDigits ?? _tenDigits;
     }
 
-    /// <summary>A sole trader's personnummer or samordningsnummer in 12 digits; null for a legal person.</summary>
+    /// <summary>A sole trader's personnummer or samordningsnummer in 12 digits; null for any other number.</summary>
     private string? BearerTwelveDigits => _personCentury is { } century
         ? century.ToString("00", CultureInfo.InvariantCulture) + _tenDigits
         : null;

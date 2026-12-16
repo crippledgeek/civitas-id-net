@@ -4,7 +4,7 @@ A standalone .NET 10 library for validating, parsing, and formatting Swedish off
 
 - **Personnummer** — personal identification numbers
 - **Samordningsnummer** — coordination numbers (day component offset by +60)
-- **Organisationsnummer** — organisation numbers with legal form encoded in positions 1–2
+- **Organisationsnummer** — organisation numbers, with the kind of organisation that the first three digits suggest
 
 Native AOT compatible. Zero third-party runtime dependencies. Strict analyzers enforced (`TreatWarningsAsErrors=true`, `AnalysisMode=All`).
 
