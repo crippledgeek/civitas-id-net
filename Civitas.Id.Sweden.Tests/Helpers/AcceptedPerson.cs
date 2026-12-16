@@ -1,5 +1,4 @@
 using Civitas.Id.Sweden.Core;
-using Civitas.Id.Sweden.Format;
 
 namespace Civitas.Id.Sweden.Tests.Helpers;
 
@@ -67,7 +66,7 @@ internal static class AcceptedPerson
         await Assert.That(parsed).IsTrue();
         ArgumentNullException.ThrowIfNull(organisation);
 
-        await Assert.That(organisation.NumberType).IsEqualTo(OrganisationNumberType.PhysicalPerson);
+        await Assert.That(organisation.IsPersonNumber).IsTrue();
         var person = organisation.ToPhysicalPersonId();
         ArgumentNullException.ThrowIfNull(person);
         await UnprintedAssert.AreEqual(person.LongFormat(), number.Long).ConfigureAwait(false);

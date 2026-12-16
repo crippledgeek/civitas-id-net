@@ -146,7 +146,7 @@ public class OrganisationRows
 
         var id = (OrganisationId)any!;
         await UnprintedAssert.AreEqual(id.LongFormat(), WrittenNumber.LastTenDigits(row.Number)).ConfigureAwait(false);
-        await Assert.That(id.NumberType).IsEqualTo(OrganisationNumberType.LegalPerson);
+        await Assert.That(id.IsPersonNumber).IsFalse();
     }
 
     [Test]
@@ -176,6 +176,6 @@ public class OrganisationRows
         // The file's long format is the short form with "-", or with "+" for a sole trader from the calendar year the bearer turns 100.
         await UnprintedAssert.AreEqual(id.Format(PnrFormat.ShortFormatWithSeparator, ReferenceDates.SoleTrader), row.LongFormat)
             .ConfigureAwait(false);
-        await Assert.That(id.NumberType).IsEqualTo(OrganisationCells.NumberTypeOf(row.Type));
+        await Assert.That(id.IsPersonNumber).IsEqualTo(OrganisationCells.IsPersonNumber(row.Type));
     }
 }

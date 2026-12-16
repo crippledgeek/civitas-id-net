@@ -39,7 +39,7 @@ public class OrganisationIdFakerTests
             {
                 var id = faker.GenerateLegalPerson();
                 await Assert.That(OrganisationId.IsValid(id.LongFormat())).IsTrue();
-                await Assert.That(id.NumberType).IsEqualTo(OrganisationNumberType.LegalPerson);
+                await Assert.That(id.IsPersonNumber).IsFalse();
             }
         }
     }
@@ -53,8 +53,7 @@ public class OrganisationIdFakerTests
             for (var i = 0; i < 50; i++)
             {
                 var id = faker.GeneratePhysicalPerson();
-                await Assert.That(id.NumberType).IsEqualTo(OrganisationNumberType.PhysicalPerson);
-                await Assert.That(id.Form).IsEqualTo(OrganisationForm.None);
+                await Assert.That(id.IsPersonNumber).IsTrue();
             }
         }
     }
@@ -68,7 +67,7 @@ public class OrganisationIdFakerTests
             var id = faker.GenerateLegalPerson();
 
             await Assert.That(OrganisationId.IsValid(id.LongFormat())).IsTrue();
-            await Assert.That(id.NumberType).IsEqualTo(OrganisationNumberType.LegalPerson);
+            await Assert.That(id.IsPersonNumber).IsFalse();
         }
 
         [Test]
@@ -77,8 +76,7 @@ public class OrganisationIdFakerTests
             var faker = new OrganisationIdFaker(seed: 301);
             var id = faker.GeneratePhysicalPerson();
 
-            await Assert.That(id.NumberType).IsEqualTo(OrganisationNumberType.PhysicalPerson);
-            await Assert.That(id.Form).IsEqualTo(OrganisationForm.None);
+            await Assert.That(id.IsPersonNumber).IsTrue();
         }
 
         [Test]
@@ -95,7 +93,7 @@ public class OrganisationIdFakerTests
             var id = faker.Generate(date);
 
             await Assert.That(OrganisationId.IsValid(id.LongFormat())).IsTrue();
-            await Assert.That(id.NumberType).IsEqualTo(OrganisationNumberType.LegalPerson);
+            await Assert.That(id.IsPersonNumber).IsFalse();
             _ = decade;
         }
 
@@ -208,18 +206,11 @@ public class OrganisationIdFakerTests
         [Test]
         public async Task Generate_ProducesValidId()
         {
-            // For Enskild firma (PhysicalPerson NumberType) the 10-digit canonical
-            // form lacks the century needed for re-parsing; round-trip via the
-            // 12-digit underlying person ID. Legal-person ids round-trip via the
-            // 10-digit canonical form directly.
             var faker = new OrganisationIdFaker(7);
             for (var i = 0; i < 50; i++)
             {
                 var id = faker.Generate();
-                var input = id.NumberType == OrganisationNumberType.PhysicalPerson
-                    ? id.ToPhysicalPersonId()!.LongFormat()
-                    : id.LongFormat();
-                await Assert.That(OrganisationId.IsValid(input)).IsTrue();
+                await Assert.That(OrganisationId.IsValid(id.ToRoundTripString())).IsTrue();
             }
         }
 

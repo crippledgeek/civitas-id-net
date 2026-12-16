@@ -1,7 +1,6 @@
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Fakers;
-using Civitas.Id.Sweden.Format;
 
 namespace Civitas.Id.Sweden.EntityFrameworkCore.Tests.Converters;
 
@@ -60,7 +59,6 @@ public class OrganisationIdConverterTests
             var decoded = (OrganisationId?)sut.ConvertFromProvider(encoded);
 
             await Assert.That(decoded).IsEqualTo(original);
-            await Assert.That(decoded!.Form).IsEqualTo(OrganisationForm.AktiebolagOvriga);
         }
 
         [Test]
@@ -76,8 +74,7 @@ public class OrganisationIdConverterTests
             var decoded = (OrganisationId?)sut.ConvertFromProvider(encoded);
 
             await Assert.That(decoded).IsEqualTo(original);
-            await Assert.That(decoded!.Form).IsEqualTo(OrganisationForm.None);
-            await Assert.That(decoded.ToPhysicalPersonId()).IsNotNull();
+            await Assert.That(decoded!.ToPhysicalPersonId()).IsNotNull();
         }
 
         [Test]
@@ -122,29 +119,19 @@ public class OrganisationIdConverterTests
         }
     }
 
-    public class FormMatrix
+    public class GeneratedLegalPersons
     {
-        public static IEnumerable<(OrganisationForm form, int seed)> FormCases()
-        {
-            yield return (OrganisationForm.AktiebolagOvriga, 42);
-            yield return (OrganisationForm.EkonomiskaForeningar, 42);
-            yield return (OrganisationForm.IdeellaForeningar, 42);
-            yield return (OrganisationForm.StiftelserFonderOvriga, 42);
-            yield return (OrganisationForm.StatligaEnheter, 42);
-        }
+        private const int Samples = 100;
 
         [Test]
-        [MethodDataSource(nameof(FormCases))]
-        public async Task Roundtrip_PreservesForm(OrganisationForm form, int seed)
+        public async Task Roundtrip_ReturnsEqualIds()
         {
             var sut = new OrganisationIdConverter();
-            var original = new OrganisationIdFaker(seed: seed).Generate(form);
+            var faker = new OrganisationIdFaker(seed: 42);
+            var samples = Enumerable.Range(0, Samples).Select(_ => faker.GenerateLegalPerson()).ToList();
 
-            var encoded = (string?)sut.ConvertToProvider(original);
-            var decoded = (OrganisationId?)sut.ConvertFromProvider(encoded);
-
-            await UnprintedAssert.AreEqual(decoded, original);
-            await Assert.That(decoded!.Form).IsEqualTo(form);
+            await Assert.That(samples.IndexesWhere(original =>
+                !original.Equals(sut.ConvertFromProvider(sut.ConvertToProvider(original))))).IsEmpty();
         }
     }
 }

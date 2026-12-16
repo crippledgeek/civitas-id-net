@@ -1,5 +1,4 @@
 using Civitas.Id.Sweden.Core;
-using Civitas.Id.Sweden.Format;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Civitas.Id.Sweden.AspNetCore.Tests.Integration.TestApp;
@@ -89,8 +88,8 @@ internal static class TestEndpointsBuilder
 
         _ = endpoints.MapGet("/orgs/{id}", (OrganisationId id) => Results.Ok(new OrgResponse(
             id,
-            id.Form,
-            id.NumberType == OrganisationNumberType.PhysicalPerson)));
+            id.Series,
+            id.IsPersonNumber)));
 
         // -- Strict (manual Parse) — forces IExceptionHandler path ----------
         _ = endpoints.MapGet("/customers-strict/{idString}", (string idString) =>
@@ -102,7 +101,7 @@ internal static class TestEndpointsBuilder
         _ = endpoints.MapGet("/orgs-strict/{idString}", (string idString) =>
         {
             var id = OrganisationId.Parse(idString);
-            return Results.Ok(new OrgResponse(id, id.Form, id.NumberType == OrganisationNumberType.PhysicalPerson));
+            return Results.Ok(new OrgResponse(id, id.Series, id.IsPersonNumber));
         });
 
         // -- CustomizeProblemDetails guard-scope probes ---------------------

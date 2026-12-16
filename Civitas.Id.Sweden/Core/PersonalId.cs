@@ -5,7 +5,6 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
 using Civitas.Id.Sweden.Errors;
-using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Internal;
 using Civitas.Id.Sweden.Json.Converters;
 using Civitas.Id.Sweden.TypeConverters;
@@ -130,7 +129,7 @@ public sealed record PersonalId : PhysicalPersonId,
     /// <summary>
     ///     Returns this personnummer viewed as a sole-proprietor organisation number.
     /// </summary>
-    /// <returns>An <see cref="OrganisationId" /> with <see cref="OrganisationNumberType.PhysicalPerson" />.</returns>
+    /// <returns>An <see cref="OrganisationId" /> whose <see cref="OrganisationId.IsPersonNumber" /> is true.</returns>
     [Pure]
     public OrganisationId ToOrganisationId()
     {

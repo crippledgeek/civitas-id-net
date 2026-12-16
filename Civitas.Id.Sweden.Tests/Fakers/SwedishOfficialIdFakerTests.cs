@@ -1,6 +1,5 @@
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Fakers;
-using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Tests.Helpers;
 
 namespace Civitas.Id.Sweden.Tests.Fakers;
@@ -129,7 +128,7 @@ public class SwedishOfficialIdFakerTests
                 // For Enskild firma OrganisationId, LongFormat is 10-digit and not
                 // round-trippable directly through ParseAny; skip that subtype's
                 // round-trip check.
-                if (generated is OrganisationId { NumberType: OrganisationNumberType.PhysicalPerson })
+                if (generated is OrganisationId { IsPersonNumber: true })
                     continue;
 
                 var parsed = SwedishOfficialId.ParseAny(generated.LongFormat());
