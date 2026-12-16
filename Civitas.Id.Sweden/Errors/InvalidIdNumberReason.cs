@@ -15,8 +15,7 @@ public enum InvalidIdNumberReason
     /// <summary>
     ///     The input is not 10 or 12 characters long, not counting surrounding whitespace, <c>-</c>, <c>+</c> and an
     ///     upper-case <c>SE</c> right before the number. Every other character counts, also a space inside the number.
-    ///     UTF-8 input over 100 bytes always gets this reason. So does rejected text over 100 characters, unless it is
-    ///     written as a number with whitespace around it, which gets the reason that the number has.
+    ///     Input over 100 characters, surrounding whitespace included, always gets this reason.
     /// </summary>
     InvalidLength,
 

@@ -31,8 +31,8 @@ internal enum IdNotation
     ZeroSerialLegalPerson,
 
     /// <summary>
-    ///     Spaces before the canonical form up to 101 characters, one over the limit on UTF-8 input, which those entry
-    ///     points therefore reject. The string and span entry points trim first and accept it.
+    ///     Spaces before the canonical form up to 101 characters, one over the limit on input, so every entry point
+    ///     rejects it.
     /// </summary>
     OverLengthPadded
 }

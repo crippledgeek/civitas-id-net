@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Text;
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Errors;
 
@@ -49,17 +48,5 @@ internal readonly record struct ParseOutcome<T>
     public T OrThrow(string input)
     {
         return _value ?? throw new InvalidIdNumberException(input, Reason);
-    }
-
-    /// <inheritdoc cref="OrThrow(string)" />
-    /// <param name="utf8Input">
-    ///     The bytes that were parsed. Only as many are decoded as the characters that the exception counts can take.
-    /// </param>
-    public T OrThrow(ReadOnlySpan<byte> utf8Input)
-    {
-        if (_value is not null) return _value;
-
-        var counted = Math.Min(utf8Input.Length, Encoding.UTF8.GetMaxByteCount(SwedishIdParsing.MaxInputLength));
-        throw new InvalidIdNumberException(Encoding.UTF8.GetString(utf8Input[..counted]), Reason);
     }
 }

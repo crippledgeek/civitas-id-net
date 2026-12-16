@@ -131,6 +131,23 @@ follow it: that is normally a VAT number, and what is left can read as a differe
 SELECT * FROM Customer WHERE TaxpayerId LIKE '%SE%';
 ```
 
+Version 2 also rejects a value of more than 100 characters, surrounding whitespace included. Version 1 trimmed it
+first. Only a column wider than that can hold one. Run the line for your database for each such ID column:
+
+```sql
+-- SQL Server and PostgreSQL. SQL Server's LEN leaves out trailing spaces, and so does PostgreSQL's LENGTH for a
+-- character(n) column. These count bytes, so they can also list shorter values, which still read.
+SELECT * FROM Customer WHERE DATALENGTH(TaxpayerId) > 100;
+SELECT * FROM Customer WHERE OCTET_LENGTH(TaxpayerId) > 100;
+
+-- MySQL and SQLite
+SELECT * FROM Customer WHERE CHAR_LENGTH(TaxpayerId) > 100;
+SELECT * FROM Customer WHERE LENGTH(TaxpayerId) > 100;
+```
+
+Trim the whitespace on both sides and check the result. A fixed-width column pads the value again, so narrow it too, but
+only after trimming: narrowing cuts from the end and can cut off the number.
+
 ## Corrupted DB row handling
 
 If a stored row contains a malformed Civitas ID string (e.g. from a legacy

@@ -1,4 +1,5 @@
 using Civitas.Id.Sweden.Core;
+using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Fakers;
 using Civitas.Id.Sweden.Fakers.Internal;
 using Civitas.Id.Sweden.Internal;
@@ -7,8 +8,8 @@ using Civitas.Id.Sweden.Tests.Helpers;
 namespace Civitas.Id.Sweden.Tests.Fakers;
 
 /// <summary>
-///     What each notation looks like and which entry points accept it, as in 1.0.0. UTF-8 rejects the notations in
-///     <see cref="CharactersOnly" />, which string and span accept.
+///     What each notation looks like and which entry points accept it: string, span and UTF-8 accept every one but
+///     <see cref="IdNotation.OverLengthPadded" />, which all reject.
 /// </summary>
 public class IdNotationTests
 {
@@ -39,15 +40,17 @@ public class IdNotationTests
     private static readonly IReadOnlyList<(Type Type, ValidGeneratedId Id)> All =
         [.. Persons, (typeof(OrganisationId), LegalPerson)];
 
-    private static readonly IReadOnlyList<IdNotation> CharactersOnly =
-        [IdNotation.NoBreakSpacePadded, IdNotation.OverLengthPadded];
-
     private static async Task AssertAcceptedAsync(Type type, ValidGeneratedId id, IdNotation notation)
     {
-        var acceptedBy = ParserProbe.AcceptedBy(id.Render(notation));
-        await Assert.That(acceptedBy.Contains($"{type.Name}/utf8")).IsEqualTo(!CharactersOnly.Contains(notation));
-        await Assert.That(acceptedBy).Contains($"{type.Name}/string");
-        await Assert.That(acceptedBy).Contains($"{type.Name}/span");
+        var text = id.Render(notation);
+        if (notation == IdNotation.OverLengthPadded)
+        {
+            await Assert.That(ExpectedRejection.NotRejected(text,
+                ExpectedRejection.ByEveryType(InvalidIdNumberReason.InvalidLength))).IsEmpty();
+            return;
+        }
+
+        await Assert.That(ExpectedAcceptance.NotAccepted(text, type, typeof(SwedishOfficialId))).IsEmpty();
     }
 
     private static ValidGeneratedId BornIn(int year)
@@ -101,9 +104,7 @@ public class IdNotationTests
     public async Task Render_BirthYearBelowMinimum_IsRejectedInEveryNotation()
     {
         IReadOnlyList<IdNotation> notations =
-        [
-            IdNotation.Canonical, IdNotation.AsciiPadded, IdNotation.NoBreakSpacePadded, IdNotation.OverLengthPadded
-        ];
+            [IdNotation.Canonical, IdNotation.AsciiPadded, IdNotation.NoBreakSpacePadded];
         IReadOnlyList<IdDraft> drafts =
         [
             Generation.DraftPersonnummer(Centenarian, Serial, GenderDigit),

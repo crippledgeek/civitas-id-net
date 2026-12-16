@@ -29,7 +29,7 @@ string long12 = person.LongFormat();              // "200001012384"
 string short10 = person.ShortFormat();            // "0001012384"
 string short11 = person.Format(PnrFormat.ShortFormatWithSeparator); // "000101-2384"
 
-// TryParse never throws
+// TryParse returns false for invalid input
 if (PersonalId.TryParse("198113180000", out var maybe))
 {
     // ...
@@ -42,6 +42,14 @@ var any = SwedishOfficialId.ParseAny("5560160680");  // OrganisationId
 `System.Text.Json` writes an ID as a string and reads it back with no setup: 12 digits for a person, 10 for a legal
 person. See [Civitas.Id.Sweden.Json](https://www.nuget.org/packages/Civitas.Id.Sweden.Json) for the other formats
 and for null and invalid values.
+
+## Input
+
+Whitespace around a number is ignored. Input over 100 characters, that whitespace included, is rejected.
+
+A person's number without its century is read against today's date in Sweden, which needs time zone data for
+`Europe/Stockholm`. On a host without it, such as a minimal container, `Parse`, `TryParse` and `IsValid` throw
+`InvalidOperationException` for such a number. Install the data: on Alpine, `apk add --no-cache tzdata`.
 
 ## Birth years
 

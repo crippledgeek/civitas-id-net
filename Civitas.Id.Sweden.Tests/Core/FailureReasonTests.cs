@@ -23,7 +23,7 @@ public class FailureReasonTests
             .IsEmpty();
     }
 
-    /// <summary>Text that is no number gets the same reason as its UTF-8 bytes, up to the limit on those.</summary>
+    /// <summary>Text that is no number gets the same reason as its UTF-8 bytes.</summary>
     [Test]
     [Arguments("\u00A0\u00A0\u00A0", InvalidIdNumberReason.Empty)]
     [Arguments("\u00E5\u00E4\u00F6", InvalidIdNumberReason.InvalidLength)]
@@ -46,23 +46,30 @@ public class FailureReasonTests
             .IsEmpty();
     }
 
-    /// <summary>Text is trimmed before its length matters; UTF-8 over the limit is not read.</summary>
+    /// <summary>
+    ///     The limit counts characters, surrounding whitespace included, and not the bytes that UTF-8 needs for them.
+    /// </summary>
     [Test]
-    public async Task PaddedNumberOverTheLimit_HasItsOwnReasonOnlyAsText()
+    [Arguments(' ')]
+    [Arguments('\u00A0')]
+    [Arguments('\u3000')]
+    public async Task PaddedNumber_IsReadUpToTheLimit(char padding)
     {
-        var text = OfficialNumbers.Modern.WithWrongCheckDigit.PadLeft(SwedishIdParsing.MaxInputLength + 1);
-        var utf8 = Encoding.UTF8.GetBytes(text);
+        var atTheLimit = OfficialNumbers.Modern.Long.PadLeft(SwedishIdParsing.MaxInputLength, padding);
 
-        await Assert.That(Rejections.ReasonOf(() => PersonalId.Parse(text))).IsEqualTo(InvalidIdNumberReason.InvalidChecksum);
-        await Assert.That(Rejections.ReasonOf(() => PersonalId.Parse(utf8, CultureInfo.InvariantCulture)))
-            .IsEqualTo(InvalidIdNumberReason.InvalidLength);
+        await Assert.That(ExpectedAcceptance.NotAccepted(atTheLimit,
+            typeof(PersonalId), typeof(OrganisationId), typeof(SwedishOfficialId))).IsEmpty();
+        await Assert.That(ExpectedRejection.NotRejected(padding + atTheLimit,
+            ExpectedRejection.ByEveryType(InvalidIdNumberReason.InvalidLength))).IsEmpty();
     }
 
     /// <summary>The limit itself is still read.</summary>
     [Test]
-    public async Task WhitespaceUpToTheLimit_IsEmpty()
+    [Arguments(' ')]
+    [Arguments('\u3000')]
+    public async Task WhitespaceUpToTheLimit_IsEmpty(char whitespace)
     {
-        var text = new string(' ', SwedishIdParsing.MaxInputLength);
+        var text = new string(whitespace, SwedishIdParsing.MaxInputLength);
 
         await Assert.That(ExpectedRejection.NotRejected(text, ExpectedRejection.ByEveryType(InvalidIdNumberReason.Empty)))
             .IsEmpty();
