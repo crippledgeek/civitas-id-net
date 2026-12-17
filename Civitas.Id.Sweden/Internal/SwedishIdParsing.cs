@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Errors;
@@ -22,6 +23,9 @@ internal static class SwedishIdParsing
 {
     /// <summary>Splits a year into its century and its last two digits.</summary>
     public const int YearsPerCentury = 100;
+
+    /// <summary>The digits of a number without its century, YYMMDDNNNN.</summary>
+    public const int ShortLength = 10;
 
     /// <summary>
     ///     The first birth year accepted, for personnummer, samordningsnummer and sole traders. Library policy, not
@@ -294,7 +298,7 @@ internal static class SwedishIdParsing
     [Pure]
     private static InvalidIdNumberReason? RejectCheckDigit(in SwedishIdSpanMatch match)
     {
-        Span<char> tenDigits = stackalloc char[10];
+        Span<char> tenDigits = stackalloc char[ShortLength];
         match.CopyTenDigitsTo(tenDigits);
         return SwedishLuhnAlgorithm.IsValid(tenDigits) ? null : InvalidIdNumberReason.InvalidChecksum;
     }
@@ -339,20 +343,28 @@ internal static class SwedishIdParsing
 
         if (rejection is { } reason) return ParseOutcome<OrganisationId>.Failure(reason);
 
-        // Fast-path: 10 characters without a century or delimiter are 10 digits, so there is no
-        // whitespace and the input already is the canonical form. Reuse it instead of copying.
-        string canonicalString;
-        if (s.Length == 10 && !match.HasCentury && match.Delimiter == '\0')
-        {
-            canonicalString = s;
-        }
-        else
-        {
-            Span<char> canonical = stackalloc char[10];
-            match.CopyTenDigitsTo(canonical);
-            canonicalString = new string(canonical);
-        }
+        return ParseOutcome<OrganisationId>.Success(
+            OrganisationId.FromValidated(CanonicalText(s, in match, century: null), personCentury));
+    }
 
-        return ParseOutcome<OrganisationId>.Success(OrganisationId.FromValidated(canonicalString, personCentury));
+    /// <summary>
+    ///     The digits of a valid number: twelve with <paramref name="century" />, ten without one. Returns
+    ///     <paramref name="s" /> itself when it already is that text.
+    /// </summary>
+    /// <param name="s">The input that <paramref name="match" /> was read from.</param>
+    /// <param name="match">The parts of the number.</param>
+    /// <param name="century">The century to write, an <see cref="int" /> as in <see cref="SwedishIdSpanMatch.CenturyValue" />.</param>
+    [Pure]
+    internal static string CanonicalText(string s, in SwedishIdSpanMatch match, int? century)
+    {
+        // Source has no surrounding whitespace, so equal lengths mean that s had none either.
+        if (match.Source.Length == s.Length && match.Delimiter == '\0' && match.HasCentury == century.HasValue) return s;
+
+        const int centuryLength = 2;
+        Span<char> digits = stackalloc char[centuryLength + ShortLength];
+        century?.TryFormat(digits, out _, "D2", CultureInfo.InvariantCulture);
+        match.CopyTenDigitsTo(digits[centuryLength..]);
+
+        return new string(century is null ? digits[centuryLength..] : digits);
     }
 }

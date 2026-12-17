@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Globalization;
 using System.Text.Json.Serialization;
 using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Format;
@@ -133,12 +132,15 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
         return GetAge(SwedenClock.Today(timeProvider));
     }
 
+    /// <summary>Föräldrabalken 9 kap. 1 §: a person under 18 is a minor.</summary>
+    private const int AdultAge = 18;
+
     /// <summary>True if the person is 18 or older on the given date.</summary>
     /// <param name="today">The reference date for the age check.</param>
     [Pure]
     public bool IsAdult(DateOnly today)
     {
-        return GetAge(today) >= 18;
+        return GetAge(today) >= AdultAge;
     }
 
     /// <summary>
@@ -167,8 +169,7 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     /// </exception>
     public bool IsAdult(TimeProvider timeProvider)
     {
-        ArgumentNullException.ThrowIfNull(timeProvider);
-        return GetAge(timeProvider) >= 18;
+        return IsAdult(SwedenClock.Today(timeProvider));
     }
 
     /// <summary>True if the person is younger than 18, or not yet born, on the given date.</summary>
@@ -205,7 +206,6 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     /// </exception>
     public bool IsChild(TimeProvider timeProvider)
     {
-        ArgumentNullException.ThrowIfNull(timeProvider);
         return !IsAdult(timeProvider);
     }
 
@@ -237,20 +237,7 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
         if (SwedishIdParsing.RejectPersonShapedBody(in match, fullYear, realDay, inferredOn) is { } reason)
             return ParseOutcome<TSelf>.Failure(reason);
 
-        // Fast-path: 12 characters with a century and no delimiter are 12 digits, so there is no
-        // whitespace and the input already is the canonical form. Reuse it instead of copying.
-        string normalised;
-        if (s.Length == 12 && match.HasCentury && match.Delimiter == '\0')
-        {
-            normalised = s;
-        }
-        else
-        {
-            Span<char> normalisedSpan = stackalloc char[12];
-            (fullYear / SwedishIdParsing.YearsPerCentury).TryFormat(normalisedSpan, out _, "D2", CultureInfo.InvariantCulture);
-            match.CopyTenDigitsTo(normalisedSpan[2..]);
-            normalised = new string(normalisedSpan);
-        }
+        var normalised = SwedishIdParsing.CanonicalText(s, in match, fullYear / SwedishIdParsing.YearsPerCentury);
         return ParseOutcome<TSelf>.Success(TSelf.FromValidated(normalised));
     }
 
@@ -263,7 +250,7 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     public override string ShortFormat() => _normalised[2..];
 
     /// <inheritdoc />
-    public override string Format(PnrFormat format) => FormatCore(new FormatRequest(format, ReferenceDate.Now));
+    public override string Format(PnrFormat format) => PnrFormatter.Write(RequestFor(format, ReferenceDate.Now));
 
     /// <summary>
     ///     Formats using <paramref name="timeProvider"/> for inferring the separator,
@@ -276,7 +263,7 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     ///     Thrown when <paramref name="timeProvider"/> is <see langword="null"/>.
     /// </exception>
     public string Format(PnrFormat format, TimeProvider timeProvider)
-        => FormatCore(new FormatRequest(format, ReferenceDate.From(timeProvider)));
+        => PnrFormatter.Write(RequestFor(format, ReferenceDate.From(timeProvider)));
 
     /// <summary>
     ///     Formats using <paramref name="today"/> as the reference date for
@@ -286,22 +273,17 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     /// <param name="today">Reference date for separator inference.</param>
     /// <returns>The formatted ID string.</returns>
     [Pure]
-    public string Format(PnrFormat format, DateOnly today) => FormatCore(new FormatRequest(format, ReferenceDate.At(today)));
+    public string Format(PnrFormat format, DateOnly today) => PnrFormatter.Write(RequestFor(format, ReferenceDate.At(today)));
 
-    private protected override string FormatCore(FormatRequest request)
+    private protected override FormatRequest RequestFor(PnrFormat format, ReferenceDate writtenOn)
     {
-        // LongFormat returns the backing field directly — no allocation.
-        if (request.Format == PnrFormat.LongFormat) return _normalised;
-
-        var length = FormattedLength(request.Format);
-        return string.Create(
-            length,
-            (self: this, request),
-            static (buffer, state) =>
-            {
-                var ok = state.self.TryFormatCore(buffer, state.request, out _);
-                Debug.Assert(ok);
-            });
+        return new FormatRequest
+        {
+            Digits = _normalised,
+            BirthYear = PnrFormatter.InfersSeparator(format) ? BirthDate.Year : null,
+            Format = format,
+            WrittenOn = writtenOn
+        };
     }
 
     /// <summary>
@@ -328,7 +310,7 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     /// <exception cref="FormatException">When <paramref name="format"/> is not recognised.</exception>
     public string ToString(string? format, IFormatProvider? formatProvider)
     {
-        return Format(ParseFormatSpec(format.AsSpan()));
+        return Format(PnrFormatter.FormatOf(format));
     }
 
     /// <summary>
@@ -353,8 +335,7 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
         ReadOnlySpan<char> format,
         IFormatProvider? provider)
     {
-        var pnrFormat = ParseFormatSpec(format);
-        return TryFormatCore(destination, new FormatRequest(pnrFormat, ReferenceDate.Now), out charsWritten);
+        return PnrFormatter.TryWrite(destination, RequestFor(PnrFormatter.FormatOf(format), ReferenceDate.Now), out charsWritten);
     }
 
     /// <summary>
@@ -376,112 +357,7 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
         DateOnly today,
         out int charsWritten)
     {
-        return TryFormatCore(destination, new FormatRequest(format, ReferenceDate.At(today)), out charsWritten);
-    }
-
-    /// <summary>
-    ///     Maps a textual format specifier to <see cref="PnrFormat"/>. Throws
-    ///     <see cref="FormatException"/> for unrecognised specifiers.
-    /// </summary>
-    private static PnrFormat ParseFormatSpec(ReadOnlySpan<char> format)
-    {
-        return format.Length switch
-        {
-            0 => PnrFormat.LongFormat,
-            1 => format[0] switch
-            {
-                'L' or 'G' or 'g' or 'l' => PnrFormat.LongFormat,
-                'S' or 's' => PnrFormat.ShortFormat,
-                _ => throw UnknownFormatSpec(format)
-            },
-            2 => format[0] switch
-            {
-                'L' or 'l' => format[1] switch
-                {
-                    'D' or 'd' => PnrFormat.LongFormatWithStandardSeparator,
-                    'I' or 'i' => PnrFormat.LongFormatWithSeparator,
-                    _ => throw UnknownFormatSpec(format)
-                },
-                'S' or 's' => format[1] switch
-                {
-                    'D' or 'd' => PnrFormat.ShortFormatWithStandardSeparator,
-                    'I' or 'i' => PnrFormat.ShortFormatWithSeparator,
-                    _ => throw UnknownFormatSpec(format)
-                },
-                _ => throw UnknownFormatSpec(format)
-            },
-            _ => throw UnknownFormatSpec(format)
-        };
-    }
-
-    private static FormatException UnknownFormatSpec(ReadOnlySpan<char> format)
-        => new($"Unrecognised format specifier '{format.ToString()}'. " +
-               "Use \"L\"/\"S\"/\"LD\"/\"SD\"/\"LI\"/\"SI\" or null.");
-
-    /// <summary>
-    ///     Computes the exact output length for a given <see cref="PnrFormat"/>.
-    /// </summary>
-    private static int FormattedLength(PnrFormat format) => format switch
-    {
-        PnrFormat.LongFormat => 12,
-        PnrFormat.ShortFormat => 10,
-        PnrFormat.LongFormatWithSeparator => 13,
-        PnrFormat.LongFormatWithStandardSeparator => 13,
-        PnrFormat.ShortFormatWithSeparator => 11,
-        PnrFormat.ShortFormatWithStandardSeparator => 11,
-        _ => throw new ArgumentOutOfRangeException(nameof(format), format, null)
-    };
-
-    /// <summary>
-    ///     Writes the formatted ID into <paramref name="destination"/> without
-    ///     allocation. Returns <see langword="false"/> + zeroed <paramref name="charsWritten"/>
-    ///     if the destination is too small.
-    /// </summary>
-    private bool TryFormatCore(Span<char> destination, in FormatRequest request, out int charsWritten)
-    {
-        var required = FormattedLength(request.Format);
-        if (destination.Length < required)
-        {
-            charsWritten = 0;
-            return false;
-        }
-
-        var src = _normalised.AsSpan();
-        // Layout reference: src[0..4]=YYYY, src[4..6]=MM, src[6..8]=DD, src[8..12]=XXXX.
-        switch (request.Format)
-        {
-            case PnrFormat.LongFormat:
-                src.CopyTo(destination);
-                break;
-            case PnrFormat.ShortFormat:
-                src[2..].CopyTo(destination);
-                break;
-            case PnrFormat.LongFormatWithStandardSeparator:
-                src[..8].CopyTo(destination);
-                destination[8] = '-';
-                src[8..12].CopyTo(destination[9..]);
-                break;
-            case PnrFormat.ShortFormatWithStandardSeparator:
-                src[2..8].CopyTo(destination);
-                destination[6] = '-';
-                src[8..12].CopyTo(destination[7..]);
-                break;
-            case PnrFormat.LongFormatWithSeparator:
-                src[..8].CopyTo(destination);
-                destination[8] = InferredSeparator(request.Reference);
-                src[8..12].CopyTo(destination[9..]);
-                break;
-            case PnrFormat.ShortFormatWithSeparator:
-                src[2..8].CopyTo(destination);
-                destination[6] = InferredSeparator(request.Reference);
-                src[8..12].CopyTo(destination[7..]);
-                break;
-            default:
-                throw new UnreachableException($"FormattedLength accepted {request.Format}.");
-        }
-
-        charsWritten = required;
-        return true;
+        return PnrFormatter.TryWrite(destination, RequestFor(format, ReferenceDate.At(today)), out charsWritten);
     }
 
     /// <summary>
@@ -504,8 +380,7 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
         ReadOnlySpan<char> format,
         IFormatProvider? provider)
     {
-        var pnrFormat = ParseFormatSpec(format);
-        return TryFormatUtf8Core(utf8Destination, new FormatRequest(pnrFormat, ReferenceDate.Now), out bytesWritten);
+        return PnrFormatter.TryWrite(utf8Destination, RequestFor(PnrFormatter.FormatOf(format), ReferenceDate.Now), out bytesWritten);
     }
 
     /// <summary>
@@ -527,72 +402,6 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
         DateOnly today,
         out int bytesWritten)
     {
-        return TryFormatUtf8Core(utf8Destination, new FormatRequest(format, ReferenceDate.At(today)), out bytesWritten);
-    }
-
-    private bool TryFormatUtf8Core(Span<byte> utf8Destination, in FormatRequest request, out int bytesWritten)
-    {
-        var required = FormattedLength(request.Format);
-        if (utf8Destination.Length < required)
-        {
-            bytesWritten = 0;
-            return false;
-        }
-
-        var src = _normalised.AsSpan();
-        switch (request.Format)
-        {
-            case PnrFormat.LongFormat:
-                AsciiCharsToBytes(src, utf8Destination);
-                break;
-            case PnrFormat.ShortFormat:
-                AsciiCharsToBytes(src[2..], utf8Destination);
-                break;
-            case PnrFormat.LongFormatWithStandardSeparator:
-                AsciiCharsToBytes(src[..8], utf8Destination);
-                utf8Destination[8] = (byte)'-';
-                AsciiCharsToBytes(src[8..12], utf8Destination[9..]);
-                break;
-            case PnrFormat.ShortFormatWithStandardSeparator:
-                AsciiCharsToBytes(src[2..8], utf8Destination);
-                utf8Destination[6] = (byte)'-';
-                AsciiCharsToBytes(src[8..12], utf8Destination[7..]);
-                break;
-            case PnrFormat.LongFormatWithSeparator:
-                AsciiCharsToBytes(src[..8], utf8Destination);
-                utf8Destination[8] = (byte)InferredSeparator(request.Reference);
-                AsciiCharsToBytes(src[8..12], utf8Destination[9..]);
-                break;
-            case PnrFormat.ShortFormatWithSeparator:
-                AsciiCharsToBytes(src[2..8], utf8Destination);
-                utf8Destination[6] = (byte)InferredSeparator(request.Reference);
-                AsciiCharsToBytes(src[8..12], utf8Destination[7..]);
-                break;
-            default:
-                throw new UnreachableException($"FormattedLength accepted {request.Format}.");
-        }
-
-        bytesWritten = required;
-        return true;
-    }
-
-    /// <summary>The separator of the forms that infer one, written on <paramref name="writtenOn" />.</summary>
-    private char InferredSeparator(ReferenceDate writtenOn)
-    {
-        return CentenarySeparator.Inferred(BirthDate.Year, writtenOn);
-    }
-
-    /// <summary>
-    ///     Copies an ASCII char span to a byte span 1:1. Internal helper —
-    ///     caller MUST guarantee <paramref name="source"/> contains only ASCII
-    ///     (digits, '-', '+') and that <paramref name="destination"/> is long
-    ///     enough.
-    /// </summary>
-    private static void AsciiCharsToBytes(ReadOnlySpan<char> source, Span<byte> destination)
-    {
-        for (var i = 0; i < source.Length; i++)
-        {
-            destination[i] = (byte)source[i];
-        }
+        return PnrFormatter.TryWrite(utf8Destination, RequestFor(format, ReferenceDate.At(today)), out bytesWritten);
     }
 }

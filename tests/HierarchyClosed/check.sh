@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 expected="CS0115 'OutsidePersonId.GenderDigit'
-CS0534 'OutsideOfficialId' 'SwedishOfficialId.FormatCore(FormatRequest)'
+CS0534 'OutsideOfficialId' 'SwedishOfficialId.RequestFor(PnrFormat, ReferenceDate)'
 CS0534 'OutsidePersonId' 'PhysicalPersonId.GenderDigit.get'"
 
 if output=$(DOTNET_CLI_UI_LANGUAGE=en dotnet build --tl:off 2>&1); then

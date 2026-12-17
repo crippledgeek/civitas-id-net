@@ -18,7 +18,7 @@ public abstract record SwedishOfficialId
 {
     /// <summary>
     ///     For the types of this assembly. It does not keep other types out, because the compiler gives every record a
-    ///     protected copy constructor. <see cref="FormatCore" /> keeps out every concrete one.
+    ///     protected copy constructor. <see cref="RequestFor" /> keeps out every concrete one.
     /// </summary>
     internal SwedishOfficialId()
     {
@@ -55,10 +55,10 @@ public abstract record SwedishOfficialId
     public abstract string Format(PnrFormat format);
 
     /// <summary>
-    ///     Writes the number as <paramref name="request" /> says. No type outside this assembly can implement it, so
-    ///     none can be concrete.
+    ///     What <see cref="PnrFormatter" /> needs to write this number. No type outside this assembly can implement it,
+    ///     so none can be concrete.
     /// </summary>
-    private protected abstract string FormatCore(FormatRequest request);
+    private protected abstract FormatRequest RequestFor(PnrFormat format, ReferenceDate writtenOn);
 
     /// <summary>
     ///     Attempts to parse <paramref name="s" /> as any Swedish official ID type.
