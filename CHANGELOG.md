@@ -24,7 +24,22 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   `Civitas.Id.Sweden.EntityFrameworkCore` and `Civitas.Id.Sweden.Dapper` have a statement for that. (#42)
 - **Civitas.Id.Sweden.Fakers**: removed `OrganisationIdFaker.Generate(OrganisationForm)` and
   `Generate(OrganisationNumberType)`. A number does not contain a form, so none can be asked for. Use
-  `GenerateLegalPerson()` for a legal person and `GeneratePhysicalPerson()` for a sole trader. (#42)
+  `Generate(OrganisationNumberSeries)`, `GenerateOrganisationNumber()` or, for a sole trader,
+  `GeneratePersonNumber()`. (#42)
+- **Civitas.Id.Sweden.Fakers**: renamed `GenerateLegalPerson()` to `GenerateOrganisationNumber()` and
+  `GeneratePhysicalPerson()` to `GeneratePersonNumber()`, on `OrganisationIdFaker` and `IOrganisationIdFaker`. (#42)
+- **Civitas.Id.Sweden.Fakers**: `OrganisationIdFaker.Generate` with a date generates the number of a sole trader born
+  on it, and so throws `ArgumentOutOfRangeException` before 1800 and after 2099. Version 1 took a registration date and
+  generated a legal person's number, but such a number has no date. `SwedishOfficialIdFaker.Generate(DateOnly)` changes
+  with it. Calls still compile, so check them: handle the result as a person's number, and store it with
+  `ToRoundTripString()`, because `OrganisationId.Parse` does not read the ten digits of `LongFormat()` back. For a number
+  that is not a person's, call `GenerateOrganisationNumber()`. (#44)
+- **Civitas.Id.Sweden.Fakers**: generated organisation numbers start with the digits that the schema of Skatteverket's
+  employer declaration allows: 10-39, 50-64, 66, 68 or 70-99, and then 2-9. Version 1 took the first two digits from the
+  codes for legal forms, and the third was only 2 or 3. A given seed therefore gives other numbers than in version 1 for
+  `OrganisationIdFaker` and `SwedishOfficialIdFaker`, and for every faker that shares a `Random` with one of them. Only
+  an `OrganisationIdFaker` used for nothing but `GeneratePersonNumber()` gives what `GeneratePhysicalPerson()` gave,
+  apart from the serial 000 (see below). (#44)
 - **Civitas.Id.Sweden**: no concrete type outside the library can derive from `SwedishOfficialId` or
   `PhysicalPersonId`. They were documented as closed, but the copy constructor of a record let another assembly derive
   from them, and a `switch` over the library's types then met a type it did not know. `PhysicalPersonId.GenderDigit`,
@@ -73,8 +88,8 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   a column of canonical values. Dapper's exception message can contain the stored value. (#30)
 - **Civitas.Id.Sweden.Fakers**: `PersonalIdFaker`, `CoordinationIdFaker`, `OrganisationIdFaker` (for sole traders) and
   `SwedishOfficialIdFaker` no longer generate the serial 000. Version 1 did for about one in five hundred women, so
-  test data generated and stored with it can hold numbers that version 2 rejects. Only those numbers change for a
-  given seed. (#30)
+  test data generated and stored with it can hold numbers that version 2 rejects. This rule changes only those
+  numbers for a given seed; organisation numbers change too, see above. (#30)
 - **Civitas.Id.Sweden.Fakers**: for a person's birth date before 1800 or after 2099, `Generate`, `GenerateMale` and
   `GenerateFemale` throw `ArgumentOutOfRangeException`, and so does `SwedishOfficialIdFaker.Generate(DateOnly)`,
   whichever type it would draw. `GenerateCentenarian` throws it with a clock before 1900 or after 2209 and, from 1900
@@ -191,6 +206,8 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
 - **Civitas.Id.Sweden**: `OrganisationId.IsPersonNumber`, true when the number is a person's personnummer or
   samordningsnummer, as a sole trader's is. False does not mean that the number is not personal data: natural persons
   can hold other organisation numbers too, such as those that start with 302. (#42)
+- **Civitas.Id.Sweden.Fakers**: `OrganisationIdFaker.Generate(OrganisationNumberSeries)`, a number that starts with the
+  digits of the series. (#42)
 - **Civitas.Id.Sweden**: `SwedishOfficialId.ToRoundTripString()`, the form to store or send and read back: a
   person's 12 digits, and for an `OrganisationId` the form `OrganisationId.Parse` reads back as an equal value,
   10 digits for a legal person and the bearer's 12 for a sole trader. `SwedishOfficialIdTypeConverter` writes

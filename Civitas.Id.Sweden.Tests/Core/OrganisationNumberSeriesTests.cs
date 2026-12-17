@@ -8,7 +8,7 @@ namespace Civitas.Id.Sweden.Tests.Core;
 public class OrganisationNumberSeriesTests
 {
     /// <summary>The series that the registers of Bolagsverket and SCB show (#42).</summary>
-    private static readonly Dictionary<int, OrganisationNumberSeries> Known = new()
+    internal static readonly IReadOnlyDictionary<int, OrganisationNumberSeries> Known = new Dictionary<int, OrganisationNumberSeries>
     {
         [202] = OrganisationNumberSeries.PublicBody,
         [212] = OrganisationNumberSeries.PublicBody,

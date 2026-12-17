@@ -23,13 +23,13 @@ public class OrganisationIdFakerGenerateTests
         await Assert.That(samples.IndexesWhere(id => OrganisationId.Parse(id.Text).IsPersonNumber)).IsEmpty();
     }
 
-    /// <summary>The generated number is the one <c>GenerateLegalPerson</c> gives for the same seed.</summary>
+    /// <summary>The generated number is the one <c>GenerateOrganisationNumber</c> gives for the same seed.</summary>
     [Test]
-    public async Task Generate_Valid_UsesTheDrawsOfGenerateLegalPerson()
+    public async Task Generate_Valid_UsesTheDrawsOfGenerateOrganisationNumber()
     {
         var different = Enumerable.Range(0, Samples).Where(seed =>
             new OrganisationIdFaker(seed).Generate(IdValidity.Valid).Text !=
-            new OrganisationIdFaker(seed).GenerateLegalPerson().LongFormat());
+            new OrganisationIdFaker(seed).GenerateOrganisationNumber().LongFormat());
 
         await Assert.That(different).IsEmpty();
     }

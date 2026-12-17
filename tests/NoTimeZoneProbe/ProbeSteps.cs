@@ -24,7 +24,7 @@ internal static class ProbeSteps
 
     private static readonly PersonalId Person = PersonalIdFaker.WithSeed(Seed).Generate(BirthDate);
     private static readonly CoordinationId Coordination = CoordinationIdFaker.WithSeed(Seed).Generate(BirthDate);
-    private static readonly OrganisationId LegalPerson = OrganisationIdFaker.WithSeed(Seed).GenerateLegalPerson();
+    private static readonly OrganisationId LegalPerson = OrganisationIdFaker.WithSeed(Seed).GenerateOrganisationNumber();
 
     private static readonly FrozenDictionary<ProbeStep, Func<bool>> Calls = new Dictionary<ProbeStep, Func<bool>>
     {

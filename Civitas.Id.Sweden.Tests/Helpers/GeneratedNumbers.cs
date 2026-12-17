@@ -50,6 +50,6 @@ internal static class GeneratedNumbers
     /// <summary>A legal person's organisation number, which has no birth date.</summary>
     public static OrganisationId LegalPerson()
     {
-        return OrganisationIdFaker.WithSeed(Seed).GenerateLegalPerson();
+        return OrganisationIdFaker.WithSeed(Seed).GenerateOrganisationNumber();
     }
 }

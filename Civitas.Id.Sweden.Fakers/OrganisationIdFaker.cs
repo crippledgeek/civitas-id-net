@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Security.Cryptography;
@@ -18,23 +19,23 @@ namespace Civitas.Id.Sweden.Fakers;
 [PublicAPI]
 public sealed class OrganisationIdFaker : IOrganisationIdFaker
 {
+    /// <summary>How many values the six digits between the first three and the check digit have.</summary>
+    private const int RemainderCount = 1_000_000;
+
     /// <summary>
-    ///     Added to the month, because the parser takes a month group of 20 or more for a legal person's number.
+    ///     The first three digits that the schema of Skatteverket's employer declaration (its type IDENTITET) allows
+    ///     an organisation number. The parser accepts more, see <see cref="SwedishIdParsing" />.
     /// </summary>
-    private const int LegalPersonMonthOffset = 20;
-
-    private const int MonthsPerYear = 12;
-
-    /// <summary>How many values three serial digits have.</summary>
-    private const int SerialCount = 1000;
-
-    /// <summary>Only the codes that version 1 had, because seeded output depends on this list.</summary>
-    private static readonly OrganisationForm[] NamedForms =
+    private static readonly int[] Prefixes =
     [
-        .. Enum.GetValues<OrganisationForm>()
-            .Where(form => form is not (OrganisationForm.Unspecified or OrganisationForm.FysiskaPersoner
-                or OrganisationForm.Vardepappersfonder))
+        .. Enumerable.Range(100, 900).Where(prefix =>
+            prefix / 10 is >= 10 and <= 39 or >= 50 and <= 64 or 66 or 68 or >= 70 && prefix % 10 >= 2)
     ];
+
+    private static readonly FrozenDictionary<OrganisationNumberSeries, int[]> PrefixesOfSeries = Prefixes
+        .GroupBy(prefix => OrganisationId.SeriesOf(prefix.ToString(CultureInfo.InvariantCulture)))
+        .Where(series => series.Key != OrganisationNumberSeries.Unknown)
+        .ToFrozenDictionary(series => series.Key, series => series.ToArray());
 
     private readonly CoordinationIdFaker _coordinationIdFaker;
     private readonly Func<int, int, int> _next;
@@ -84,41 +85,49 @@ public sealed class OrganisationIdFaker : IOrganisationIdFaker
     /// <inheritdoc />
     public string CountryCode => "SE";
 
-    /// <inheritdoc />
+    /// <summary>Generates an organisation number or, equally often, a sole trader's person number.</summary>
+    /// <returns>The number.</returns>
     public OrganisationId Generate()
     {
-        return _next(0, 2) == 0 ? GenerateLegalPerson() : GeneratePhysicalPerson();
+        return _next(0, 2) == 0 ? GenerateOrganisationNumber() : GeneratePersonNumber();
     }
 
+    /// <summary>
+    ///     Generates the number of a sole trader born on <paramref name="birthDate" />. Other organisation numbers have
+    ///     no date.
+    /// </summary>
     /// <inheritdoc />
     public OrganisationId Generate(DateOnly birthDate)
     {
-        return GenerateLegalPersonForRegistration(birthDate);
+        Generation.RequireAcceptedBirthYear(birthDate.Year, nameof(birthDate));
+        return GeneratePersonNumber(faker => faker.Generate(birthDate));
     }
 
+    /// <summary>Generates the number of a sole trader born on the given date.</summary>
     /// <inheritdoc />
     public OrganisationId Generate(int year, int month, int day)
     {
-        return GenerateLegalPersonForRegistration(Generation.ParseDateOrThrow(year, month, day));
+        return Generate(Generation.ParseBirthDateOrThrow(year, month, day));
     }
 
     /// <inheritdoc />
-    public OrganisationId GenerateLegalPerson()
+    public OrganisationId Generate(OrganisationNumberSeries series)
     {
-        return OrganisationId.FromValidated(DrawLegalPerson(DrawForm()).Render());
+        return PrefixesOfSeries.TryGetValue(series, out var prefixes)
+            ? OrganisationId.FromValidated(DrawOrganisationNumber(prefixes).Render())
+            : throw new ArgumentOutOfRangeException(nameof(series), series, "No digits belong to this series.");
     }
 
     /// <inheritdoc />
-    public OrganisationId GeneratePhysicalPerson()
+    public OrganisationId GenerateOrganisationNumber()
     {
-        // Enskild firma: random PersonalId or CoordinationId, converted via OrganisationId.FromPhysicalPersonId.
-        PhysicalPersonId bearer = _next(0, 2) == 0
-            ? _personalIdFaker.Generate()
-            : _coordinationIdFaker.Generate();
-        var twelve = bearer.LongFormat();
-        var century = int.Parse(twelve.AsSpan(0, 2), CultureInfo.InvariantCulture);
-        var ten = twelve[2..]; // strip century to get 10-digit form
-        return OrganisationId.FromPhysicalPersonId(ten, century);
+        return OrganisationId.FromValidated(DrawOrganisationNumber(Prefixes).Render());
+    }
+
+    /// <inheritdoc />
+    public OrganisationId GeneratePersonNumber()
+    {
+        return GeneratePersonNumber(faker => faker.Generate());
     }
 
     /// <summary>Constructs a deterministic faker with the given seed.</summary>
@@ -136,7 +145,7 @@ public sealed class OrganisationIdFaker : IOrganisationIdFaker
     internal GeneratedId Generate(IdValidity validity)
     {
         return validity.Match(
-            () => new ValidGeneratedId(DrawLegalPerson(DrawForm())),
+            () => new ValidGeneratedId(DrawOrganisationNumber(Prefixes)),
             () => Generate(DefectCatalog.LegalPerson.Pick(null, _next)));
     }
 
@@ -148,38 +157,29 @@ public sealed class OrganisationIdFaker : IOrganisationIdFaker
     /// </exception>
     internal InvalidGeneratedId Generate(IdDefect defect)
     {
-        return DefectCatalog.LegalPerson.Corrupt(defect, DrawLegalPerson(DrawForm()), _next);
+        return DefectCatalog.LegalPerson.Corrupt(defect, DrawOrganisationNumber(Prefixes), _next);
     }
 
-    private OrganisationId GenerateLegalPersonForRegistration(DateOnly registrationDate)
+    /// <summary>The number of a person with a personnummer or a samordningsnummer, equally often.</summary>
+    private OrganisationId GeneratePersonNumber(Func<IPersonIdFaker<PhysicalPersonId>, PhysicalPersonId> generate)
     {
-        var draft = DrawSerial(DrawForm(), registrationDate.Month, registrationDate.Year % SwedishIdParsing.YearsPerCentury);
-        return OrganisationId.FromValidated(draft.Render());
+        var twelve = generate(_next(0, 2) == 0 ? _personalIdFaker : _coordinationIdFaker).LongFormat();
+        return OrganisationId.FromPhysicalPersonId(
+            twelve[2..], int.Parse(twelve.AsSpan(0, 2), CultureInfo.InvariantCulture));
     }
 
-    private OrganisationForm DrawForm()
+    /// <summary>The digits stand where a person's number has year, month, day and serial.</summary>
+    private IdDraft DrawOrganisationNumber(int[] prefixes)
     {
-        return NamedForms[_next(0, NamedForms.Length)];
-    }
-
-    /// <summary>Draws month, year and serial. Seeded output depends on the order of these draws.</summary>
-    private IdDraft DrawLegalPerson(OrganisationForm form)
-    {
-        var month = _next(1, MonthsPerYear + 1);
-        var year = _next(0, SwedishIdParsing.YearsPerCentury);
-        return DrawSerial(form, month, year);
-    }
-
-    /// <summary>The form digits stand where a person's number has the year, the year where it has the day.</summary>
-    private IdDraft DrawSerial(OrganisationForm form, int month, int year)
-    {
+        var prefix = prefixes[_next(0, prefixes.Length)];
+        var remainder = _next(0, RemainderCount);
         return new IdDraft
         {
             Century = null,
-            Year = (int)form,
-            Month = month + LegalPersonMonthOffset,
-            Day = year,
-            Serial = _next(0, SerialCount)
+            Year = prefix / 10,
+            Month = prefix % 10 * 10 + remainder / 100_000,
+            Day = remainder / 1000 % 100,
+            Serial = remainder % 1000
         };
     }
 }

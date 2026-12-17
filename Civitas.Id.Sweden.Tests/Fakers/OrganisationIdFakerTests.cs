@@ -1,6 +1,9 @@
+using System.Globalization;
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Fakers;
+using Civitas.Id.Sweden.Format;
+using Civitas.Id.Sweden.Tests.Core;
 using Civitas.Id.Sweden.Tests.Helpers;
 
 namespace Civitas.Id.Sweden.Tests.Fakers;
@@ -23,110 +26,121 @@ public class OrganisationIdFakerTests
             var a = new OrganisationIdFaker(42);
             var b = new OrganisationIdFaker(42);
             for (var i = 0; i < 50; i++)
-                await UnprintedAssert.AreEqual(a.GenerateLegalPerson().LongFormat(), b.GenerateLegalPerson().LongFormat())
+                await UnprintedAssert.AreEqual(a.GenerateOrganisationNumber().LongFormat(), b.GenerateOrganisationNumber().LongFormat())
                     .ConfigureAwait(false);
         }
     }
 
-    public class GenerateLegalPerson
+    public class GenerateOrganisationNumber
     {
         [Test]
-        public async Task GenerateLegalPerson_ProducesValidId()
+        public async Task GenerateOrganisationNumber_ProducesValidId()
         {
             var faker = new OrganisationIdFaker(1);
             for (var i = 0; i < 50; i++)
             {
-                var id = faker.GenerateLegalPerson();
+                var id = faker.GenerateOrganisationNumber();
                 await Assert.That(OrganisationId.IsValid(id.LongFormat())).IsTrue();
                 await Assert.That(id.IsPersonNumber).IsFalse();
             }
         }
     }
 
-    public class GeneratePhysicalPerson
+    public class GeneratePersonNumber
     {
         [Test]
-        public async Task GeneratePhysicalPerson_ProducesEnskildFirma()
+        public async Task GeneratePersonNumber_ProducesEnskildFirma()
         {
             var faker = new OrganisationIdFaker(2);
             for (var i = 0; i < 50; i++)
             {
-                var id = faker.GeneratePhysicalPerson();
+                var id = faker.GeneratePersonNumber();
                 await Assert.That(id.IsPersonNumber).IsTrue();
             }
+        }
+    }
+
+    public class FirstDigits
+    {
+        private const int Draws = 100_000;
+        private const int SeriesDraws = 1000;
+
+        /// <summary>The schema of Skatteverket's employer declaration leaves out 00-09, 40-49, 65, 67 and 69 (#44).</summary>
+        private static IEnumerable<int> AllowedFirstTwo =>
+            Enumerable.Range(10, 90).Except(Enumerable.Range(40, 10)).Except([65, 67, 69]);
+
+        [Test]
+        public async Task GenerateOrganisationNumber_DrawsEveryAllowedPrefixAndNoOther()
+        {
+            var faker = new OrganisationIdFaker(12);
+            var ids = Enumerable.Range(0, Draws).Select(_ => faker.GenerateOrganisationNumber()).ToList();
+
+            await Assert.That(ids.IndexesWhere(id =>
+                !OrganisationId.TryParse(id.LongFormat(), out var parsed) || parsed.IsPersonNumber)).IsEmpty();
+            await Assert.That(ids.Select(Prefix).Distinct())
+                .IsEquivalentTo(AllowedFirstTwo.SelectMany(_ => Enumerable.Range(2, 8), (two, third) => two * 10 + third));
+        }
+
+        [Test]
+        [Arguments(OrganisationNumberSeries.LimitedCompany)]
+        [Arguments(OrganisationNumberSeries.Partnership)]
+        [Arguments(OrganisationNumberSeries.CooperativeOrHousing)]
+        [Arguments(OrganisationNumberSeries.PublicBody)]
+        public async Task Generate_Series_DrawsEveryPrefixOfItAndNoOther(OrganisationNumberSeries series)
+        {
+            var faker = new OrganisationIdFaker(13);
+            var ids = Enumerable.Range(0, SeriesDraws).Select(_ => faker.Generate(series)).ToList();
+
+            await Assert.That(ids.IndexesWhere(id => !OrganisationId.IsValid(id.LongFormat()))).IsEmpty();
+            await Assert.That(ids.Select(Prefix).Distinct())
+                .IsEquivalentTo(OrganisationNumberSeriesTests.Known.Where(p => p.Value == series).Select(p => p.Key));
+        }
+
+        [Test]
+        [Arguments(OrganisationNumberSeries.Unknown)]
+        [Arguments((OrganisationNumberSeries)(-1))]
+        public async Task Generate_SeriesWithoutDigits_Throws(OrganisationNumberSeries series)
+        {
+            var thrown = await Assert.That(() => { _ = new OrganisationIdFaker(14).Generate(series); })
+                .ThrowsExactly<ArgumentOutOfRangeException>();
+            await Assert.That(thrown!.ParamName).IsEqualTo("series");
+        }
+
+        private static int Prefix(OrganisationId id)
+        {
+            return int.Parse(id.LongFormat().AsSpan(0, 3), CultureInfo.InvariantCulture);
         }
     }
 
     public class EdgeCaseDataGeneration
     {
         [Test]
-        public async Task GenerateLegalPerson_DeterministicSeed_ProducesValidLegalPerson()
+        public async Task GenerateOrganisationNumber_DeterministicSeed_ProducesValidLegalPerson()
         {
             var faker = new OrganisationIdFaker(seed: 300);
-            var id = faker.GenerateLegalPerson();
+            var id = faker.GenerateOrganisationNumber();
 
             await Assert.That(OrganisationId.IsValid(id.LongFormat())).IsTrue();
             await Assert.That(id.IsPersonNumber).IsFalse();
         }
 
         [Test]
-        public async Task GeneratePhysicalPerson_DeterministicSeed_ProducesEnskildFirma()
+        public async Task GeneratePersonNumber_DeterministicSeed_ProducesEnskildFirma()
         {
             var faker = new OrganisationIdFaker(seed: 301);
-            var id = faker.GeneratePhysicalPerson();
+            var id = faker.GeneratePersonNumber();
 
             await Assert.That(id.IsPersonNumber).IsTrue();
         }
 
         [Test]
-        [Arguments(1975, 6, 15, "1970s")]
-        [Arguments(1985, 6, 15, "1980s")]
-        [Arguments(1995, 6, 15, "1990s")]
-        [Arguments(2005, 6, 15, "2000s")]
-        [Arguments(2015, 6, 15, "2010s")]
-        public async Task Generate_DecadeRegistrationDates_AllValid(int year, int month, int day, string decade)
-        {
-            var faker = new OrganisationIdFaker(seed: year);
-            var date = new DateOnly(year, month, day);
-
-            var id = faker.Generate(date);
-
-            await Assert.That(OrganisationId.IsValid(id.LongFormat())).IsTrue();
-            await Assert.That(id.IsPersonNumber).IsFalse();
-            _ = decade;
-        }
-
-        [Test]
-        public async Task Generate_LeapYearRegistrationDate_ProducesValidId()
-        {
-            var faker = new OrganisationIdFaker(seed: 302);
-            var leapDay = new DateOnly(2000, 2, 29);
-
-            var id = faker.Generate(leapDay);
-
-            await Assert.That(OrganisationId.IsValid(id.LongFormat())).IsTrue();
-        }
-
-        [Test]
-        public async Task Generate_YearBoundaryRegistrationDates_AllValid()
-        {
-            var faker = new OrganisationIdFaker(seed: 303);
-
-            var jan1 = faker.Generate(new DateOnly(1990, 1, 1));
-            var dec31 = faker.Generate(new DateOnly(1990, 12, 31));
-
-            await Assert.That(OrganisationId.IsValid(jan1.LongFormat())).IsTrue();
-            await Assert.That(OrganisationId.IsValid(dec31.LongFormat())).IsTrue();
-        }
-
-        [Test]
-        public async Task GeneratePhysicalPerson_BearerBirthDateIsValid()
+        public async Task GeneratePersonNumber_BearerBirthDateIsValid()
         {
             // Enskild firma's underlying bearer (personnummer or samordningsnummer)
             // must round-trip through ToPhysicalPersonId() to recover the 12-digit form
             // with century — the 10-digit canonical form lacks century.
             var faker = new OrganisationIdFaker(seed: 304);
-            var id = faker.GeneratePhysicalPerson();
+            var id = faker.GeneratePersonNumber();
 
             var bearer = id.ToPhysicalPersonId();
             await Assert.That(bearer).IsNotNull();
@@ -148,15 +162,6 @@ public class OrganisationIdFakerTests
         }
 
         [Test]
-        public async Task Generate_GivenDate_ReturnsValidIdWithDateAsRegistration()
-        {
-            var faker = new OrganisationIdFaker(8);
-            // For legal-person org IDs, "date" is interpreted as the registration year.
-            var id = faker.Generate(new DateOnly(1985, 7, 15));
-            await Assert.That(OrganisationId.IsValid(id.LongFormat())).IsTrue();
-        }
-
-        [Test]
         public async Task Generate_InvalidDate_ThrowsInvalidIdNumberException()
         {
             var faker = new OrganisationIdFaker(9);
@@ -173,7 +178,7 @@ public class OrganisationIdFakerTests
             var faker = new OrganisationIdFaker(10);
             for (var i = 0; i < 50; i++)
             {
-                var generated = faker.GenerateLegalPerson();
+                var generated = faker.GenerateOrganisationNumber();
                 var parsed = OrganisationId.Parse(generated.LongFormat());
                 await UnprintedAssert.AreEqual(parsed, generated).ConfigureAwait(false);
             }
@@ -189,7 +194,7 @@ public class OrganisationIdFakerTests
             var faker = new OrganisationIdFaker(11);
             for (var i = 0; i < 50; i++)
             {
-                var generated = faker.GeneratePhysicalPerson();
+                var generated = faker.GeneratePersonNumber();
                 var twelve = generated.ToPhysicalPersonId()!.LongFormat();
                 var parsed = OrganisationId.Parse(twelve);
                 await UnprintedAssert.AreEqual(parsed, generated).ConfigureAwait(false);
