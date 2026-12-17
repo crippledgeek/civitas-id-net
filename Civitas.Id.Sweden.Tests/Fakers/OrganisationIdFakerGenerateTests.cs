@@ -1,7 +1,6 @@
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Fakers;
 using Civitas.Id.Sweden.Fakers.Internal;
-using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Tests.Helpers;
 
 namespace Civitas.Id.Sweden.Tests.Fakers;
@@ -82,26 +81,6 @@ public class OrganisationIdFakerGenerateTests
         await Assert.That(unsupported.Count).IsEqualTo(PersonDefects);
         foreach (var defect in unsupported)
             await Assert.That(() => faker.Generate(defect)).Throws<ArgumentOutOfRangeException>();
-    }
-
-    /// <summary>Every other pair of digits is one the parser accepts, defined as a form or not.</summary>
-    [Test]
-    public async Task Generate_FormWithOneDigit_Throws()
-    {
-        var faker = new OrganisationIdFaker(Seed);
-
-        foreach (var form in Enumerable.Range(-1, 11))
-            await Assert.That(() => faker.Generate((OrganisationForm)form)).ThrowsExactly<ArgumentOutOfRangeException>();
-        foreach (var form in Enumerable.Range(10, 90))
-            await Assert.That(OrganisationId.IsValid(faker.Generate((OrganisationForm)form).LongFormat())).IsTrue();
-    }
-
-    /// <summary>As in 1.0.0, a form that does not fit its two digits is an invalid argument.</summary>
-    [Test]
-    public async Task Generate_FormWithThreeDigits_Throws()
-    {
-        await Assert.That(() => new OrganisationIdFaker(Seed).Generate((OrganisationForm)100))
-            .ThrowsExactly<ArgumentException>();
     }
 
     [Test]

@@ -35,10 +35,9 @@ internal static class SwedishIdParsing
     /// <summary>
     ///     The lowest first two digits of a legal person's number. Library policy, not law: the schema of Skatteverket's
     ///     employer declaration leaves out 00-09, and so do the organisationsnummer libraries. The schema also leaves
-    ///     out 40-49, 65, 67 and 69. Those are accepted, because no other source excludes them and some are forms in
-    ///     <see cref="Format.OrganisationForm" />.
+    ///     out 40-49, 65, 67 and 69. Those are accepted, because no other source excludes them.
     /// </summary>
-    public const int MinimumLegalPersonPrefix = 10;
+    private const int MinimumLegalPersonPrefix = 10;
 
     /// <summary>
     ///     The serial that no person's number has: SKV 704 and SKV 707 give the series 001-999. A legal person's number

@@ -9,8 +9,7 @@ namespace Civitas.Id.Sweden.Tests.Snapshots;
 
 /// <summary>
 ///     Pins what every seeded faker method returns, as one hash per method, because consumers may rely on
-///     a seed giving the same numbers across releases. <c>OrganisationIdFaker.Generate(OrganisationForm)</c>
-///     and <c>Generate(OrganisationNumberType)</c> are left out: version 2 removes them.
+///     a seed giving the same numbers across releases.
 /// </summary>
 public sealed class SeededOutputSnapshotTests
 {

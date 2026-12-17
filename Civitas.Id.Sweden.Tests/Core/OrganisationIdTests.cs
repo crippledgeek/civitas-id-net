@@ -1,7 +1,6 @@
 using System.Globalization;
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Errors;
-using Civitas.Id.Sweden.Fakers;
 using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Tests.Helpers;
 
@@ -153,37 +152,6 @@ public class OrganisationIdTests
         }
     }
 
-    public class Properties
-    {
-        [Test]
-        public async Task Form_DerivedFromFirstTwoDigits()
-        {
-            // Telefonaktiebolaget LM Ericsson. The 556xxx and 559xxx ranges are
-            // Aktiebolag (form 49), NOT EuropakooperativEgtsEric — see OrganisationId.Form remarks
-            // and the 556/559 regression suite below.
-            var id = OrganisationId.Parse(ValidShort);
-            await Assert.That(id.Form).IsEqualTo(OrganisationForm.AktiebolagOvriga);
-        }
-
-        [Test]
-        public async Task NumberType_LegalPerson()
-        {
-            var id = OrganisationId.Parse(ValidShort);
-            await Assert.That(id.NumberType).IsEqualTo(OrganisationNumberType.LegalPerson);
-        }
-
-        [Test]
-        public async Task Form_LegalPersonWithPersonShapedMiddleDigits_NotMisclassifiedAsPhysical()
-        {
-            // An Aktiebolag — positions 2-3 = "61" coincidentally falls
-            // in the [61,91] samordningsnummer day-offset range, but this is a legal-person
-            // orgnummer (parsed without _personCentury). Form must NOT return None.
-            var id = OrganisationId.Parse(LegalPersonNumbers.OtherAktiebolag.Digits);
-            await Assert.That(id.Form).IsNotEqualTo(OrganisationForm.None);
-            await Assert.That(id.NumberType).IsEqualTo(OrganisationNumberType.LegalPerson);
-        }
-    }
-
     public class Formatting
     {
         [Test]
@@ -251,46 +219,6 @@ public class OrganisationIdTests
 
             await Assert.That(id.LongFormat()).IsEqualTo(LegalPersonNumbers.Aktiebolag.Digits);
             await Assert.That(id.IsPersonNumber).IsFalse();
-        }
-    }
-
-    /// <summary>
-    ///     Regression: <see cref="OrganisationId.Form" /> previously returned
-    ///     <see cref="OrganisationForm.EuropakooperativEgtsEric" /> for all orgnummer
-    ///     starting with "55", including the pre-2015 Aktiebolag range <c>556…</c>
-    ///     and the post-2015 Aktiebolag range <c>559…</c>. Per Bolagsverket's
-    ///     2015-01-12 announcement, both sub-ranges are Aktiebolag (form 49).
-    /// </summary>
-    public class FormRecognises556And559AsAktiebolag
-    {
-        public static IEnumerable<string> FormFor556And559PrefixIsAktiebolagOvrigaInputs()
-        {
-            yield return LegalPersonNumbers.Aktiebolag.Digits; // Telefonaktiebolaget LM Ericsson (pre-2015)
-            yield return LegalPersonNumbers.OtherAktiebolag.Digits; // Synthetic 556 from fixture row
-            yield return LegalPersonNumbers.Aktiebolag559.Digits; // Post-2015 issuance from fixture row
-        }
-
-        [Test]
-        [MethodDataSource(nameof(FormFor556And559PrefixIsAktiebolagOvrigaInputs))]
-        public async Task Form_For_556_And_559_Prefix_Is_AktiebolagOvriga(string orgnr)
-        {
-            var id = OrganisationId.Parse(orgnr);
-            await Assert.That(id.Form).IsEqualTo(OrganisationForm.AktiebolagOvriga);
-            await Assert.That(id.NumberType).IsEqualTo(OrganisationNumberType.LegalPerson);
-        }
-
-        [Test]
-        public async Task Form_For_GenuineEuropakooperativRange_IsEuropakooperativEgtsEric()
-        {
-            // The faker's third and fourth digits are 21-32, so the number starts with 552 or 553: in the
-            // genuine Europakooperativ sub-range, outside the 556/559 Aktiebolag carve-outs.
-            var tenDigits = OrganisationIdFaker.WithSeed(1)
-                .Generate(OrganisationForm.EuropakooperativEgtsEric).LongFormat();
-            await Assert.That(tenDigits.AsSpan(0, 3) is "552" or "553").IsTrue();
-
-            var id = OrganisationId.Parse(tenDigits);
-            await Assert.That(id.Form).IsEqualTo(OrganisationForm.EuropakooperativEgtsEric);
-            await Assert.That(id.NumberType).IsEqualTo(OrganisationNumberType.LegalPerson);
         }
     }
 

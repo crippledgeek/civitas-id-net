@@ -28,8 +28,13 @@ public sealed class OrganisationIdFaker : IOrganisationIdFaker
     /// <summary>How many values three serial digits have.</summary>
     private const int SerialCount = 1000;
 
+    /// <summary>Only the codes that version 1 had, because seeded output depends on this list.</summary>
     private static readonly OrganisationForm[] NamedForms =
-        [.. Enum.GetValues<OrganisationForm>().Where(f => f != OrganisationForm.None)];
+    [
+        .. Enum.GetValues<OrganisationForm>()
+            .Where(form => form is not (OrganisationForm.Unspecified or OrganisationForm.FysiskaPersoner
+                or OrganisationForm.Vardepappersfonder))
+    ];
 
     private readonly CoordinationIdFaker _coordinationIdFaker;
     private readonly Func<int, int, int> _next;
@@ -122,47 +127,6 @@ public sealed class OrganisationIdFaker : IOrganisationIdFaker
     public static OrganisationIdFaker WithSeed(int seed)
     {
         return new OrganisationIdFaker(seed);
-    }
-
-    /// <summary>
-    ///     Generates an <see cref="OrganisationId" /> with the specified legal
-    ///     <paramref name="form" />.
-    /// </summary>
-    /// <param name="form">The legal form to encode at positions 1–2 of the orgnummer.</param>
-    /// <returns>A valid orgnummer with the specified form.</returns>
-    /// <exception cref="ArgumentOutOfRangeException">
-    ///     Thrown when <paramref name="form" /> is below 10: the library accepts no legal person's number that starts
-    ///     with 0. For <see cref="OrganisationForm.None" /> (Enskild firma), use <see cref="GeneratePhysicalPerson" />.
-    /// </exception>
-    /// <exception cref="ArgumentException">
-    ///     Thrown when <paramref name="form" /> is above 99, so that it does not fit in two digits.
-    /// </exception>
-    public OrganisationId Generate(OrganisationForm form)
-    {
-        if ((int)form < SwedishIdParsing.MinimumLegalPersonPrefix)
-            throw new ArgumentOutOfRangeException(nameof(form),
-                "Not a legal person's form. Use GeneratePhysicalPerson() for Enskild firma (OrganisationForm.None).");
-
-        return OrganisationId.FromValidated(DrawLegalPerson(form).Render());
-    }
-
-    /// <summary>
-    ///     Generates an <see cref="OrganisationId" /> with the specified
-    ///     <paramref name="type" />.
-    /// </summary>
-    /// <param name="type">Whether to generate a legal-person or physical-person orgnummer.</param>
-    /// <returns>A valid orgnummer of the specified type.</returns>
-    /// <exception cref="ArgumentOutOfRangeException">
-    ///     Thrown when <paramref name="type" /> is not a defined <see cref="OrganisationNumberType" />.
-    /// </exception>
-    public OrganisationId Generate(OrganisationNumberType type)
-    {
-        return type switch
-        {
-            OrganisationNumberType.LegalPerson => GenerateLegalPerson(),
-            OrganisationNumberType.PhysicalPerson => GeneratePhysicalPerson(),
-            _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
-        };
     }
 
     /// <summary>Generates a legal person's number, valid or with a random defect.</summary>

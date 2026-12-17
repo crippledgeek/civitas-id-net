@@ -1,7 +1,6 @@
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Fakers;
-using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Tests.Helpers;
 
 namespace Civitas.Id.Sweden.Tests.Fakers;
@@ -121,19 +120,6 @@ public class OrganisationIdFakerTests
         }
 
         [Test]
-        [MethodDataSource(typeof(FormPinning), nameof(FormPinning.NamedForms))]
-        public async Task Generate_EachNamedForm_RoundTripsThroughParse(OrganisationForm form)
-        {
-            var faker = new OrganisationIdFaker(seed: (int)form + 1000);
-            var generated = faker.Generate(form);
-
-            var parsed = OrganisationId.Parse(generated.LongFormat());
-
-            await UnprintedAssert.AreEqual(parsed, generated).ConfigureAwait(false);
-            await Assert.That(parsed.Form).IsEqualTo(form);
-        }
-
-        [Test]
         public async Task GeneratePhysicalPerson_BearerBirthDateIsValid()
         {
             // Enskild firma's underlying bearer (personnummer or samordningsnummer)
@@ -145,59 +131,6 @@ public class OrganisationIdFakerTests
             var bearer = id.ToPhysicalPersonId();
             await Assert.That(bearer).IsNotNull();
             await Assert.That(SwedishOfficialId.IsValid(bearer!.LongFormat())).IsTrue();
-        }
-    }
-
-    public class FormPinning
-    {
-        [Test]
-        [MethodDataSource(nameof(NamedForms))]
-        public async Task Generate_GivenForm_ProducesIdWithThatForm(OrganisationForm form)
-        {
-            var faker = new OrganisationIdFaker((int)form);
-            for (var i = 0; i < 5; i++)
-            {
-                var id = faker.Generate(form);
-                await Assert.That(id.Form).IsEqualTo(form);
-            }
-        }
-
-        public static IEnumerable<OrganisationForm> NamedForms()
-        {
-            return Enum.GetValues<OrganisationForm>().Where(f => f != OrganisationForm.None);
-        }
-
-        [Test]
-        public async Task Generate_None_ThrowsArgumentOutOfRangeException()
-        {
-            var faker = new OrganisationIdFaker(4);
-            await Assert.That(() => faker.Generate(OrganisationForm.None))
-                .Throws<ArgumentOutOfRangeException>();
-        }
-    }
-
-    public class TypePinning
-    {
-        [Test]
-        public async Task Generate_LegalPerson_DelegatesToGenerateLegalPerson()
-        {
-            var faker = new OrganisationIdFaker(5);
-            for (var i = 0; i < 50; i++)
-            {
-                var id = faker.Generate(OrganisationNumberType.LegalPerson);
-                await Assert.That(id.NumberType).IsEqualTo(OrganisationNumberType.LegalPerson);
-            }
-        }
-
-        [Test]
-        public async Task Generate_PhysicalPerson_DelegatesToGeneratePhysicalPerson()
-        {
-            var faker = new OrganisationIdFaker(6);
-            for (var i = 0; i < 50; i++)
-            {
-                var id = faker.Generate(OrganisationNumberType.PhysicalPerson);
-                await Assert.That(id.NumberType).IsEqualTo(OrganisationNumberType.PhysicalPerson);
-            }
         }
     }
 

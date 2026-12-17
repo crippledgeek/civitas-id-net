@@ -65,10 +65,7 @@ public class UnissuedNumberTests
             ExpectedRejection.For<OrganisationId>(InvalidIdNumberReason.InvalidDate))).IsEmpty();
     }
 
-    /// <summary>
-    ///     The employer declaration's schema also leaves out 40-49, 65, 67 and 69, but no other source does, and some
-    ///     of them are legal forms.
-    /// </summary>
+    /// <summary>The employer declaration's schema also leaves out 40-49, 65, 67 and 69, but no other source does.</summary>
     [Test]
     public async Task LegalPerson_AnyFirstTwoDigitsFrom10_AreAccepted()
     {

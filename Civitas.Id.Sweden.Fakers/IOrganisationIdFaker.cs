@@ -13,7 +13,7 @@ namespace Civitas.Id.Sweden.Fakers;
 [PublicAPI]
 public interface IOrganisationIdFaker : IIdFaker<OrganisationId>
 {
-    /// <summary>Generates a valid legal-person organisationsnummer (random Bolagsverket form).</summary>
+    /// <summary>Generates a valid organisation number of a legal person.</summary>
     OrganisationId GenerateLegalPerson();
 
     /// <summary>
