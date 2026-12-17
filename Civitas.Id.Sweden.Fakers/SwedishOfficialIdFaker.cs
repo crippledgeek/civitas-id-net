@@ -76,7 +76,7 @@ public sealed class SwedishOfficialIdFaker
         {
             0 => _personalIdFaker.Generate(),
             1 => _coordinationIdFaker.Generate(),
-            _ => _organisationIdFaker.GenerateLegalPerson()
+            _ => _organisationIdFaker.GenerateOrganisationNumber()
         };
     }
 
@@ -84,7 +84,7 @@ public sealed class SwedishOfficialIdFaker
     ///     Generates a uniformly-random valid Swedish official ID for the given
     ///     <paramref name="date" />.
     /// </summary>
-    /// <param name="date">The birth date, or the registration date when a legal person's number is drawn.</param>
+    /// <param name="date">The birth date. The organisationsnummer drawn is a sole trader's, born on it.</param>
     /// <exception cref="ArgumentOutOfRangeException">
     ///     <paramref name="date" /> is before 1800 or after 2099, whichever subtype would be drawn.
     /// </exception>

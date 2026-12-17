@@ -128,7 +128,7 @@ public class OrganisationIdConverterTests
         {
             var sut = new OrganisationIdConverter();
             var faker = new OrganisationIdFaker(seed: 42);
-            var samples = Enumerable.Range(0, Samples).Select(_ => faker.GenerateLegalPerson()).ToList();
+            var samples = Enumerable.Range(0, Samples).Select(_ => faker.GenerateOrganisationNumber()).ToList();
 
             await Assert.That(samples.IndexesWhere(original =>
                 !original.Equals(sut.ConvertFromProvider(sut.ConvertToProvider(original))))).IsEmpty();

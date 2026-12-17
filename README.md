@@ -13,7 +13,7 @@ Native AOT compatible. Zero third-party runtime dependencies. Strict analyzers e
 | Package | Purpose |
 |---|---|
 | `Civitas.Id.Sweden` | Core parser/formatter library |
-| `Civitas.Id.Sweden.Fakers` | Algorithmic generators for valid synthetic IDs (test data, demo databases). Default constructor uses cryptographically secure RNG; seeded constructors exist for deterministic test fixtures. |
+| `Civitas.Id.Sweden.Fakers` | Algorithmic generators for valid synthetic IDs for test data. One can match the number of a real person, so do not publish them. Default constructor uses cryptographically secure RNG; seeded constructors exist for deterministic test fixtures. |
 
 ## Streaming consumers
 

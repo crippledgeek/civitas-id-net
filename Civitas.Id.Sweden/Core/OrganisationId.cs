@@ -54,15 +54,7 @@ public sealed record OrganisationId : SwedishOfficialId,
     ///     <see cref="OrganisationNumberSeries.Unknown" /> for a person's number and for every series that does not point
     ///     to one kind. <see cref="OrganisationNumberSeries" /> has the series, their source and their known exceptions.
     /// </value>
-    public OrganisationNumberSeries Series => _tenDigits.AsSpan(0, 3) switch
-    {
-        // No person's number starts with any of these: its third digit is the first of the month, 0 or 1.
-        "556" or "559" => OrganisationNumberSeries.LimitedCompany,
-        "916" or "969" => OrganisationNumberSeries.Partnership,
-        "769" => OrganisationNumberSeries.CooperativeOrHousing,
-        "202" or "212" or "232" => OrganisationNumberSeries.PublicBody,
-        _ => OrganisationNumberSeries.Unknown
-    };
+    public OrganisationNumberSeries Series => SeriesOf(_tenDigits.AsSpan(0, 3));
 
     /// <summary>Whether the number is a person's personnummer or samordningsnummer, as a sole trader's is.</summary>
     /// <value>
@@ -71,6 +63,20 @@ public sealed record OrganisationId : SwedishOfficialId,
     ///     in SCB's register that start with 302.
     /// </value>
     public bool IsPersonNumber => _personCentury is not null;
+
+    /// <summary>The kind of organisation that <paramref name="firstThreeDigits" /> suggest.</summary>
+    internal static OrganisationNumberSeries SeriesOf(ReadOnlySpan<char> firstThreeDigits)
+    {
+        return firstThreeDigits switch
+        {
+            // No person's number starts with any of these: its third digit is the first of the month, 0 or 1.
+            "556" or "559" => OrganisationNumberSeries.LimitedCompany,
+            "916" or "969" => OrganisationNumberSeries.Partnership,
+            "769" => OrganisationNumberSeries.CooperativeOrHousing,
+            "202" or "212" or "232" => OrganisationNumberSeries.PublicBody,
+            _ => OrganisationNumberSeries.Unknown
+        };
+    }
 
     // ── IParsable<OrganisationId> ──
 

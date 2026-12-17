@@ -34,12 +34,23 @@ public class FakerBirthYearTests
         new("year", (faker, date) => faker.GenerateFemale(date.Year, date.Month, date.Day))
     ];
 
+    private static readonly IReadOnlyList<SoleTraderMethod> SoleTraderMethods =
+    [
+        new("birthDate", (faker, date) => faker.Generate(date)),
+        new("year", (faker, date) => faker.Generate(date.Year, date.Month, date.Day))
+    ];
+
     /// <summary>Every faker with every method and every one of the dates.</summary>
     private static IEnumerable<(Func<int, IPersonIdFaker<PhysicalPersonId>> Create, Method Method, DateOnly Date)> Calls(
         IReadOnlyList<DateOnly> dates)
     {
         return PersonFakers.SelectMany(_ => Methods, (create, method) => (create, method))
             .SelectMany(_ => dates, (pair, date) => (pair.create, pair.method, date));
+    }
+
+    private static IEnumerable<(SoleTraderMethod Method, DateOnly Date)> SoleTraderCalls(IReadOnlyList<DateOnly> dates)
+    {
+        return SoleTraderMethods.SelectMany(_ => dates, (method, date) => (method, date));
     }
 
     public class ForADate
@@ -84,12 +95,33 @@ public class FakerBirthYearTests
             }
         }
 
+        /// <summary>With a personnummer and with a samordningsnummer.</summary>
         [Test]
-        public async Task LegalPerson_AcceptsAnyRegistrationDate()
+        public async Task SoleTrader_InTheAcceptedYears_IsBornOnTheDate()
         {
-            foreach (var date in Rejected)
-                await Assert.That(OrganisationId.IsValid(new OrganisationIdFaker(Seed).Generate(date).LongFormat()))
-                    .IsTrue();
+            foreach (var (method, date) in SoleTraderCalls(Accepted))
+            {
+                var bearers = Enumerable.Range(0, Seeds)
+                    .Select(seed => method.Generate(new OrganisationIdFaker(seed), date).ToPhysicalPersonId()).ToList();
+
+                await Assert.That(bearers.IndexesWhere(bearer => bearer?.BirthDate != date)).IsEmpty();
+                await Assert.That(bearers.Select(bearer => bearer?.GetType()).Distinct().Count()).IsEqualTo(2);
+            }
+        }
+
+        [Test]
+        public async Task SoleTrader_OutsideTheAcceptedYears_ThrowsWithoutADraw()
+        {
+            foreach (var (method, date) in SoleTraderCalls(Rejected))
+            {
+                var faker = new OrganisationIdFaker(Seed);
+
+                var thrown = await Assert.That(() => { _ = method.Generate(faker, date); })
+                    .ThrowsExactly<ArgumentOutOfRangeException>();
+                await Assert.That(thrown!.ParamName).IsEqualTo(method.DateParameter);
+                await UnprintedAssert.AreEqual(faker.Generate(), new OrganisationIdFaker(Seed).Generate())
+                    .ConfigureAwait(false);
+            }
         }
 
         /// <summary>Whichever kind the seed would draw.</summary>
@@ -101,7 +133,8 @@ public class FakerBirthYearTests
                 var generated = Enumerable.Range(0, Seeds)
                     .Select(seed => new SwedishOfficialIdFaker(seed).Generate(date)).ToList();
                 await Assert.That(generated.Select(id => id.GetType()).Distinct().Count()).IsEqualTo(3);
-                await Assert.That(generated.IndexesWhere(id => !SwedishOfficialId.IsValid(id.LongFormat()))).IsEmpty();
+                await Assert.That(generated.IndexesWhere(id =>
+                    (id as PhysicalPersonId ?? (id as OrganisationId)?.ToPhysicalPersonId())?.BirthDate != date)).IsEmpty();
             }
 
             foreach (var (seed, date) in Enumerable.Range(0, Seeds).SelectMany(_ => Rejected, (seed, date) => (seed, date)))
@@ -166,4 +199,8 @@ public class FakerBirthYearTests
     /// <summary>A method that takes a birth date, and the name of the parameter that a rejected one is blamed on.</summary>
     private sealed record Method(
         string DateParameter, Func<IPersonIdFaker<PhysicalPersonId>, DateOnly, PhysicalPersonId> Generate);
+
+    /// <inheritdoc cref="Method" />
+    private sealed record SoleTraderMethod(
+        string DateParameter, Func<OrganisationIdFaker, DateOnly, OrganisationId> Generate);
 }

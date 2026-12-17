@@ -29,12 +29,7 @@ internal static class Generation
     /// <summary>The exclusive upper-bound year. Last actually-generated year: 2019.</summary>
     private const int FakerMaxYearExclusive = 2020;
 
-    /// <summary>
-    ///     Constructs a <see cref="DateOnly" /> from the given components, translating
-    ///     <see cref="ArgumentOutOfRangeException" /> from the constructor into
-    ///     <see cref="InvalidIdNumberException" /> with
-    ///     <see cref="InvalidIdNumberReason.InvalidDate" />.
-    /// </summary>
+    /// <summary>The date of birth that the components form.</summary>
     /// <param name="year">Calendar year.</param>
     /// <param name="month">Calendar month (1–12).</param>
     /// <param name="day">Calendar day of month.</param>
@@ -42,11 +37,15 @@ internal static class Generation
     /// <exception cref="InvalidIdNumberException">
     ///     Thrown when the components do not form a valid calendar date.
     /// </exception>
-    public static DateOnly ParseDateOrThrow(int year, int month, int day)
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     Thrown when the components form a date in a year that no person's number is accepted for.
+    /// </exception>
+    public static DateOnly ParseBirthDateOrThrow(int year, int month, int day)
     {
+        DateOnly date;
         try
         {
-            return new DateOnly(year, month, day);
+            date = new DateOnly(year, month, day);
         }
         catch (ArgumentOutOfRangeException ex)
         {
@@ -55,16 +54,7 @@ internal static class Generation
                 InvalidIdNumberReason.InvalidDate,
                 ex);
         }
-    }
 
-    /// <inheritdoc cref="ParseDateOrThrow" />
-    /// <summary>As <see cref="ParseDateOrThrow" />, for a date of birth.</summary>
-    /// <exception cref="ArgumentOutOfRangeException">
-    ///     Thrown when the components form a date in a year that no person's number is accepted for.
-    /// </exception>
-    public static DateOnly ParseBirthDateOrThrow(int year, int month, int day)
-    {
-        var date = ParseDateOrThrow(year, month, day);
         RequireAcceptedBirthYear(year, nameof(year));
         return date;
     }

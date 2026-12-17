@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Fakers;
+using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Tests.Helpers;
 using Microsoft.Extensions.Time.Testing;
 
@@ -20,7 +21,7 @@ public sealed class SeededOutputSnapshotTests
 
     private const int BulkCount = 2;
     private const int PersonMethods = 10;
-    private const int OrganisationMethods = 5;
+    private const int OrganisationMethods = 6;
     private const int AnyTypeMethods = 3;
 
     private static readonly DateOnly LeapDay = new(2000, 2, 29);
@@ -39,8 +40,9 @@ public sealed class SeededOutputSnapshotTests
             ("Generate()", f => [f.Generate()]),
             ("Generate(date)", f => [f.Generate(LeapDay)]),
             ("Generate(y,m,d)", f => [f.Generate(LeapDay.Year, LeapDay.Month, LeapDay.Day)]),
-            ("GenerateLegalPerson()", f => [f.GenerateLegalPerson()]),
-            ("GeneratePhysicalPerson()", f => [f.GeneratePhysicalPerson()])),
+            ("Generate(series)", f => [f.Generate(OrganisationNumberSeries.PublicBody)]),
+            ("GenerateOrganisationNumber()", f => [f.GenerateOrganisationNumber()]),
+            ("GeneratePersonNumber()", f => [f.GeneratePersonNumber()])),
         .. MethodsOf(
             nameof(SwedishOfficialIdFaker),
             seed => new SwedishOfficialIdFaker(seed),

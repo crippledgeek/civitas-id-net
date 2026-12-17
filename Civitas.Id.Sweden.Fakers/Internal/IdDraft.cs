@@ -6,8 +6,8 @@ namespace Civitas.Id.Sweden.Fakers.Internal;
 /// <summary>
 ///     The parts of a number before its check digit is known. The parts are plain numbers, not value
 ///     objects, because a draft must be able to hold values that no real number has. They follow the
-///     positions the parser reads, so for a legal person <see cref="Year" /> holds the form digits and
-///     <see cref="Day" /> the last two digits of the registration year.
+///     positions the parser reads, so for a legal person they are only digits: <see cref="Year" /> holds the
+///     first two.
 /// </summary>
 internal readonly record struct IdDraft
 {
