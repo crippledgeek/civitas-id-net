@@ -1,5 +1,5 @@
 using Civitas.Id.Sweden.Core;
-using Civitas.Id.Sweden.Fakers.Internal;
+using Civitas.Id.Sweden.Fakers;
 
 namespace Civitas.Id.Sweden.Tests.Fakers;
 

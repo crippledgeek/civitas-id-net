@@ -1,6 +1,7 @@
 using System.Collections.Frozen;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Fakers.Internal;
@@ -97,6 +98,8 @@ public sealed class OrganisationIdFaker : IOrganisationIdFaker
     ///     no date.
     /// </summary>
     /// <inheritdoc />
+    // Above the overloads that take an enum: a bare new(year, month, day) means a birth date.
+    [OverloadResolutionPriority(1)]
     public OrganisationId Generate(DateOnly birthDate)
     {
         Generation.RequireAcceptedBirthYear(birthDate.Year, nameof(birthDate));
@@ -140,9 +143,9 @@ public sealed class OrganisationIdFaker : IOrganisationIdFaker
 
     /// <summary>Generates a legal person's number, valid or with a random defect.</summary>
     /// <param name="validity">Whether the number is valid.</param>
-    /// <returns>The number.</returns>
+    /// <returns>The number in the form with 10 digits, or an invalid number made from that form.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="validity" /> is not defined.</exception>
-    internal GeneratedId Generate(IdValidity validity)
+    public GeneratedId Generate(IdValidity validity)
     {
         return validity.Match(
             () => new ValidGeneratedId(DrawOrganisationNumber(Prefixes)),
@@ -151,11 +154,12 @@ public sealed class OrganisationIdFaker : IOrganisationIdFaker
 
     /// <summary>Generates a legal person's number with one defect.</summary>
     /// <param name="defect">The rule to break.</param>
-    /// <returns>The invalid number.</returns>
+    /// <returns>The invalid number, made from the form with 10 digits.</returns>
     /// <exception cref="ArgumentOutOfRangeException">
-    ///     <paramref name="defect" /> is not defined, or only a person's number can have it.
+    ///     <paramref name="defect" /> is not defined, or only a person's number can have it; <see cref="IdDefect" />
+    ///     says which.
     /// </exception>
-    internal InvalidGeneratedId Generate(IdDefect defect)
+    public InvalidGeneratedId Generate(IdDefect defect)
     {
         return DefectCatalog.LegalPerson.Corrupt(defect, DrawOrganisationNumber(Prefixes), _next);
     }

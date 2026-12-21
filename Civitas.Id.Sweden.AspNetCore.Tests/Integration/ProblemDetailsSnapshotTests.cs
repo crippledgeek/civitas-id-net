@@ -1,5 +1,4 @@
 using Civitas.Id.Sweden.Fakers;
-using Civitas.Id.Sweden.Fakers.Internal;
 
 namespace Civitas.Id.Sweden.AspNetCore.Tests.Integration;
 

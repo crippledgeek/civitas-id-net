@@ -1,14 +1,18 @@
+using Civitas.Id.Sweden.Fakers.Internal;
 using Civitas.Id.Sweden.Internal;
+using JetBrains.Annotations;
 
-namespace Civitas.Id.Sweden.Fakers.Internal;
+namespace Civitas.Id.Sweden.Fakers;
 
 /// <summary>
-///     A number generated as text: a <see cref="ValidGeneratedId" /> or an <see cref="InvalidGeneratedId" />. The
-///     constructor and <see cref="Describe" /> are private protected so that, were the type public, no other
-///     assembly could derive from it; the constructor alone would not do, because the copy constructor of an
-///     abstract record is protected. While the type is internal, the assemblies it is visible to can derive from it.
+///     A number generated as text: always a <see cref="ValidGeneratedId" /> or an <see cref="InvalidGeneratedId" />.
 /// </summary>
-internal abstract record GeneratedId
+/// <remarks>
+///     Either can hold the number of a real person or organisation, because many defects leave enough of a valid number
+///     to recover it. Do not publish it or send it to a live service. <see cref="ToString" /> leaves the number out.
+/// </remarks>
+[PublicAPI]
+public abstract record GeneratedId
 {
     private protected GeneratedId()
     {
@@ -18,9 +22,11 @@ internal abstract record GeneratedId
     public abstract string Text { get; }
 
     /// <summary>What <see cref="ToString" /> returns. Never the number, which may belong to someone.</summary>
+    // Private protected, so that only an assembly that sees the internal members can derive a concrete type. The
+    // constructor alone would not do, because the copy constructor of an abstract record is protected.
     private protected abstract string Describe();
 
-    /// <inheritdoc />
+    /// <summary>The name of the type and, for an invalid number, its defect. Never the number.</summary>
     public sealed override string ToString()
     {
         return Describe();
@@ -28,13 +34,14 @@ internal abstract record GeneratedId
 }
 
 /// <summary>A valid number.</summary>
-internal sealed record ValidGeneratedId : GeneratedId
+[PublicAPI]
+public sealed record ValidGeneratedId : GeneratedId
 {
     private readonly IdDraft _draft;
 
     /// <summary>Creates the number that <paramref name="draft" /> describes.</summary>
     /// <param name="draft">The parts, which the caller has chosen from the valid ones.</param>
-    public ValidGeneratedId(IdDraft draft)
+    internal ValidGeneratedId(IdDraft draft)
     {
         _draft = draft;
     }
@@ -48,7 +55,7 @@ internal sealed record ValidGeneratedId : GeneratedId
     /// </param>
     /// <returns>The text.</returns>
     /// <exception cref="ArgumentOutOfRangeException">This number cannot be written that way.</exception>
-    public string Render(IdNotation notation)
+    internal string Render(IdNotation notation)
     {
         return Render(notation, SwedenClock.Today());
     }
@@ -57,7 +64,7 @@ internal sealed record ValidGeneratedId : GeneratedId
     /// <summary>Writes the number in a notation, on a given date.</summary>
     /// <param name="notation">The notation.</param>
     /// <param name="today">The date that decides whether a plus is contradictory.</param>
-    public string Render(IdNotation notation, DateOnly today)
+    internal string Render(IdNotation notation, DateOnly today)
     {
         return NotationCatalog.Render(notation, _draft, today);
     }
@@ -69,12 +76,13 @@ internal sealed record ValidGeneratedId : GeneratedId
 }
 
 /// <summary>A number that breaks exactly one rule.</summary>
-internal sealed record InvalidGeneratedId : GeneratedId
+[PublicAPI]
+public sealed record InvalidGeneratedId : GeneratedId
 {
     /// <summary>Creates an invalid number.</summary>
     /// <param name="text">The number.</param>
     /// <param name="defect">The rule it breaks.</param>
-    public InvalidGeneratedId(string text, IdDefect defect)
+    internal InvalidGeneratedId(string text, IdDefect defect)
     {
         Text = text;
         Defect = defect;

@@ -34,15 +34,7 @@ internal sealed class PersonIdGenerator(
         return draft(birthDate, serial, Generation.RandomGenderDigit(next, male, serial));
     }
 
-    /// <summary>Generates a valid number, or one with a random defect that goes together with the date.</summary>
-    /// <param name="validity">Whether the number is valid.</param>
-    /// <param name="birthDate">The date of birth, or <see langword="null" /> for a random one.</param>
-    /// <param name="gender">The gender, or <see langword="null" /> for a random one.</param>
-    /// <returns>The number.</returns>
-    /// <exception cref="ArgumentOutOfRangeException">
-    ///     An argument is not defined, or <paramref name="birthDate" /> is in a
-    ///     year that the library does not accept.
-    /// </exception>
+    /// <inheritdoc cref="PersonalIdFaker.Generate(IdValidity, DateOnly?, IdGender?)" />
     public GeneratedId Generate(IdValidity validity, DateOnly? birthDate, IdGender? gender)
     {
         RequireAccepted(birthDate);
@@ -51,16 +43,7 @@ internal sealed class PersonIdGenerator(
             () => Generate(defects.Pick(birthDate, next), birthDate, gender));
     }
 
-    /// <summary>Generates a number with one defect, keeping every given part that the defect does not replace.</summary>
-    /// <param name="defect">The rule to break.</param>
-    /// <param name="birthDate">The date of birth, or <see langword="null" /> for a random one.</param>
-    /// <param name="gender">The gender, or <see langword="null" /> for a random one.</param>
-    /// <returns>The invalid number.</returns>
-    /// <exception cref="ArgumentOutOfRangeException">
-    ///     An argument is not defined or not supported, or <paramref name="birthDate" /> is in a
-    ///     year that the library does not accept.
-    /// </exception>
-    /// <exception cref="ArgumentException">The defect cannot be made from <paramref name="birthDate" />.</exception>
+    /// <inheritdoc cref="PersonalIdFaker.Generate(IdDefect, DateOnly?, IdGender?)" />
     public InvalidGeneratedId Generate(IdDefect defect, DateOnly? birthDate, IdGender? gender)
     {
         RequireAccepted(birthDate);

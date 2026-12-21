@@ -230,6 +230,12 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   can hold other organisation numbers too, such as those that start with 302. (#42)
 - **Civitas.Id.Sweden.Fakers**: `OrganisationIdFaker.Generate(OrganisationNumberSeries)`, a number that starts with the
   digits of the series. (#42)
+- **Civitas.Id.Sweden.Fakers**: `PersonalIdFaker`, `CoordinationIdFaker` and `OrganisationIdFaker` generate invalid
+  numbers. `Generate(IdValidity)` returns a `GeneratedId`, which is a `ValidGeneratedId` or an `InvalidGeneratedId`, and
+  `Generate(IdDefect)` returns an `InvalidGeneratedId` that breaks that rule and no other. The number is in `Text`, and
+  `ToString()` leaves it out. On the two person fakers both take an optional birth date and `IdGender`. (#132)
+- **Civitas.Id.Sweden.Fakers**: `CoordinationIdFaker.Generate(PartialBirthDate, IdGender?)`, a samordningsnummer with
+  only the known parts of a birth date. (#132)
 - **Civitas.Id.Sweden**: `SwedishOfficialId.ToRoundTripString()`, the form to store or send and read back: a
   person's 12 digits, and for an `OrganisationId` the form `OrganisationId.Parse` reads back as an equal value,
   10 digits for a legal person and the bearer's 12 for a sole trader. `SwedishOfficialIdTypeConverter` writes

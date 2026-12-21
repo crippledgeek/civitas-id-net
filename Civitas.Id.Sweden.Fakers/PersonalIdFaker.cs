@@ -133,14 +133,35 @@ public sealed class PersonalIdFaker : IPersonIdFaker<PersonalId>
         return new PersonalIdFaker(seed);
     }
 
-    /// <inheritdoc cref="PersonIdGenerator.Generate(IdValidity, DateOnly?, IdGender?)" />
-    internal GeneratedId Generate(IdValidity validity, DateOnly? birthDate = null, IdGender? gender = null)
+    /// <summary>Generates a valid number, or one with a random defect that goes together with the date.</summary>
+    /// <param name="validity">Whether the number is valid.</param>
+    /// <param name="birthDate">The date of birth, or <see langword="null" /> for a random one.</param>
+    /// <param name="gender">The gender, or <see langword="null" /> for a random one.</param>
+    /// <returns>The number in the form with 12 digits, or an invalid number made from that form.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     <paramref name="validity" /> or <paramref name="gender" /> is not defined, or <paramref name="birthDate" /> is
+    ///     before 1800 or after 2099.
+    /// </exception>
+    public GeneratedId Generate(IdValidity validity, DateOnly? birthDate = null, IdGender? gender = null)
     {
         return _generator.Generate(validity, birthDate, gender);
     }
 
-    /// <inheritdoc cref="PersonIdGenerator.Generate(IdDefect, DateOnly?, IdGender?)" />
-    internal InvalidGeneratedId Generate(IdDefect defect, DateOnly? birthDate = null, IdGender? gender = null)
+    /// <summary>Generates a number with one defect, keeping every given part that the defect does not replace.</summary>
+    /// <param name="defect">The rule to break.</param>
+    /// <param name="birthDate">The date of birth, or <see langword="null" /> for a random one.</param>
+    /// <param name="gender">The gender, or <see langword="null" /> for a random one.</param>
+    /// <returns>The invalid number, made from the form with 12 digits.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     <paramref name="defect" /> is <see cref="IdDefect.LeadingZero" />, which only a legal person's number can have,
+    ///     or <paramref name="defect" /> or <paramref name="gender" /> is not defined, or <paramref name="birthDate" />
+    ///     is before 1800 or after 2099.
+    /// </exception>
+    /// <exception cref="ArgumentException">
+    ///     <paramref name="defect" /> is <see cref="IdDefect.NonLeapFebruary29" /> and <paramref name="birthDate" /> is
+    ///     in a leap year.
+    /// </exception>
+    public InvalidGeneratedId Generate(IdDefect defect, DateOnly? birthDate = null, IdGender? gender = null)
     {
         return _generator.Generate(defect, birthDate, gender);
     }

@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\Civitas.Id.Sweden.Fakers\Civitas.Id.Sweden.Fakers.csproj" />
     <ProjectReference Include="..\..\Civitas.Id.Sweden\Civitas.Id.Sweden.csproj" />
   </ItemGroup>
 

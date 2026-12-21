@@ -1,7 +1,10 @@
-namespace Civitas.Id.Sweden.Fakers.Internal;
+using JetBrains.Annotations;
+
+namespace Civitas.Id.Sweden.Fakers;
 
 /// <summary>The gender a person's number shows.</summary>
-internal enum IdGender
+[PublicAPI]
+public enum IdGender
 {
     /// <summary>The digit before the check digit is odd.</summary>
     Male,
