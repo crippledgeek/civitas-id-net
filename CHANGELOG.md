@@ -278,6 +278,10 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   do not use the registered `TimeProvider`: a 10-digit value there is always read against the system clock. (#96)
 
 ### Fixed
+- **Civitas.Id.Sweden.AspNetCore**: `AddCivitasIdSwedenSchemas` gives a list, an array or a dictionary of a described
+  type the schema of its elements, written in place. The document said only that the value was an array or an
+  object, so a generated client did not know the type of the elements. Schema transformers that an app adds after
+  the call see the element; those added before it do not. (#145)
 - **Civitas.Id.Sweden.Json**, **Civitas.Id.Sweden.AspNetCore**: calling `AddCivitasIdSwedenJson` or
   `AddCivitasIdSwedenAspNetCore` more than once, or both, registered the options rules again each time, so the
   `OptionsValidationException` repeated each failure. An app that failed to start also reported each failure of the

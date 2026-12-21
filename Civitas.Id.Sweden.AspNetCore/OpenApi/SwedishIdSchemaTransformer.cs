@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization.Metadata;
 using Civitas.Id.Sweden.Core;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
@@ -58,6 +59,7 @@ internal sealed class SwedishIdSchemaTransformer : IOpenApiSchemaTransformer
     /// Inspects the JSON type bound to the schema and, if it matches one of
     /// the described Civitas.Id.Sweden types, sets the schema's type, string
     /// format and pattern, and its example and description if it has none.
+    /// For a collection of one of them, adds the schema of the element.
     /// </summary>
     public Task TransformAsync(
         OpenApiSchema schema,
@@ -68,7 +70,28 @@ internal sealed class SwedishIdSchemaTransformer : IOpenApiSchemaTransformer
         ArgumentNullException.ThrowIfNull(context);
 
         ApplyMetadata(schema, context.JsonTypeInfo.Type);
+
+        AddElement(schema, context.JsonTypeInfo);
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Gives a collection of a described type an empty schema for its element, which ASP.NET Core then passes to this
+    /// and the later transformers, once each. The serializer leaves the element out when the element has its own
+    /// converter, as these have. Not <see cref="OpenApiSchemaTransformerContext.GetOrCreateSchemaAsync"/>: that runs
+    /// every transformer on the element, and ASP.NET Core then runs the later ones on it again.
+    /// </summary>
+    internal static void AddElement(OpenApiSchema schema, JsonTypeInfo type)
+    {
+        // A nullable value has an element type too, but it is not a collection.
+        if (type is not { Kind: JsonTypeInfoKind.Enumerable or JsonTypeInfoKind.Dictionary, ElementType: { } element }
+            || !Descriptions.ContainsKey(WithoutNullable(element)))
+        {
+            return;
+        }
+
+        if (type.Kind is JsonTypeInfoKind.Dictionary) schema.AdditionalProperties ??= new OpenApiSchema();
+        else schema.Items ??= new OpenApiSchema();
     }
 
     /// <summary>
