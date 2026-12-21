@@ -8,8 +8,8 @@ using Civitas.Id.Sweden.TypeConverters;
 namespace Civitas.Id.Sweden.Tests.TypeConverters;
 
 /// <summary>
-///     What every converter of an ID type leaves to <see cref="TypeConverter" />: a value to write that is not
-///     its ID type.
+///     What every converter of an ID type has in common: it converts to and from a <see cref="string" />, and leaves
+///     every other conversion, and a value to write that is not its ID type, to <see cref="TypeConverter" />.
 /// </summary>
 public class SwedishIdTypeConverterTests
 {
@@ -21,20 +21,68 @@ public class SwedishIdTypeConverterTests
         yield return static () => new SwedishOfficialIdTypeConverter();
     }
 
-    // Every converter but SwedishOfficialId's, with an ID of another type.
-    public static IEnumerable<Func<AnotherId>> ConvertersWithAnotherId()
+    // Every converter with an ID of its own type.
+    public static IEnumerable<Func<GivenId>> ConvertersWithTheirId()
     {
-        yield return static () => new AnotherId(new PersonalIdTypeConverter(), OrganisationIdFaker.Default.Generate());
-        yield return static () => new AnotherId(new CoordinationIdTypeConverter(), PersonalIdFaker.Default.Generate());
+        yield return static () => new GivenId(new PersonalIdTypeConverter(), PersonalIdFaker.Default.Generate());
         yield return static () =>
-            new AnotherId(new OrganisationIdTypeConverter(), CoordinationIdFaker.Default.Generate());
+            new GivenId(new CoordinationIdTypeConverter(), CoordinationIdFaker.Default.Generate());
+        yield return static () =>
+            new GivenId(new OrganisationIdTypeConverter(), OrganisationIdFaker.Default.Generate());
+        yield return static () =>
+            new GivenId(new SwedishOfficialIdTypeConverter(), PersonalIdFaker.Default.Generate());
     }
 
-    /// <summary>A converter and an ID it does not convert, named in test output by their types alone.</summary>
-    public sealed record AnotherId(TypeConverter Converter, SwedishOfficialId Id)
+    // Every converter but SwedishOfficialId's, with an ID of another type.
+    public static IEnumerable<Func<GivenId>> ConvertersWithAnotherId()
+    {
+        yield return static () => new GivenId(new PersonalIdTypeConverter(), OrganisationIdFaker.Default.Generate());
+        yield return static () => new GivenId(new CoordinationIdTypeConverter(), PersonalIdFaker.Default.Generate());
+        yield return static () =>
+            new GivenId(new OrganisationIdTypeConverter(), CoordinationIdFaker.Default.Generate());
+    }
+
+    /// <summary>A converter and an ID, named in test output by their types alone.</summary>
+    public sealed record GivenId(TypeConverter Converter, SwedishOfficialId Id)
     {
         /// <inheritdoc />
         public override string ToString() => $"{Converter.GetType().Name}, {Id.GetType().Name}";
+    }
+
+    [Test]
+    [MethodDataSource(nameof(Converters))]
+    public async Task CanConvertFrom_String_Only(TypeConverter sut)
+    {
+        ArgumentNullException.ThrowIfNull(sut);
+        await Assert.That(sut.CanConvertFrom(typeof(string))).IsTrue();
+        await Assert.That(sut.CanConvertFrom(typeof(int))).IsFalse();
+    }
+
+    [Test]
+    [MethodDataSource(nameof(Converters))]
+    public async Task CanConvertTo_String_Only(TypeConverter sut)
+    {
+        ArgumentNullException.ThrowIfNull(sut);
+        await Assert.That(sut.CanConvertTo(typeof(string))).IsTrue();
+        await Assert.That(sut.CanConvertTo(typeof(int))).IsFalse();
+    }
+
+    [Test]
+    [MethodDataSource(nameof(Converters))]
+    public async Task ConvertFrom_AnotherValue_Throws(TypeConverter sut)
+    {
+        ArgumentNullException.ThrowIfNull(sut);
+        await Assert.That(() => sut.ConvertFrom(null, CultureInfo.InvariantCulture, 42))
+            .Throws<NotSupportedException>();
+    }
+
+    [Test]
+    [MethodDataSource(nameof(ConvertersWithTheirId))]
+    public async Task ConvertTo_AnotherType_Throws(GivenId given)
+    {
+        ArgumentNullException.ThrowIfNull(given);
+        await Assert.That(() => given.Converter.ConvertTo(null, CultureInfo.InvariantCulture, given.Id, typeof(int)))
+            .Throws<NotSupportedException>();
     }
 
     [Test]
@@ -49,7 +97,7 @@ public class SwedishIdTypeConverterTests
 
     [Test]
     [MethodDataSource(nameof(ConvertersWithAnotherId))]
-    public async Task ConvertTo_String_WritesAnIdOfAnotherTypeAsItsText(AnotherId given)
+    public async Task ConvertTo_String_WritesAnIdOfAnotherTypeAsItsText(GivenId given)
     {
         ArgumentNullException.ThrowIfNull(given);
         var result = given.Converter.ConvertTo(null, CultureInfo.InvariantCulture, given.Id, typeof(string));

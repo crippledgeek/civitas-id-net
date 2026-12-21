@@ -12,40 +12,6 @@ namespace Civitas.Id.Sweden.Tests.TypeConverters;
 /// </summary>
 public class SwedishOfficialIdTypeConverterTests
 {
-    public class CanConvertFrom
-    {
-        [Test]
-        public async Task ReturnsTrue_ForString()
-        {
-            var sut = new SwedishOfficialIdTypeConverter();
-            await Assert.That(sut.CanConvertFrom(typeof(string))).IsTrue();
-        }
-
-        [Test]
-        public async Task ReturnsFalse_ForInt()
-        {
-            var sut = new SwedishOfficialIdTypeConverter();
-            await Assert.That(sut.CanConvertFrom(typeof(int))).IsFalse();
-        }
-    }
-
-    public class CanConvertTo
-    {
-        [Test]
-        public async Task ReturnsTrue_ForString()
-        {
-            var sut = new SwedishOfficialIdTypeConverter();
-            await Assert.That(sut.CanConvertTo(typeof(string))).IsTrue();
-        }
-
-        [Test]
-        public async Task ReturnsFalse_ForInt()
-        {
-            var sut = new SwedishOfficialIdTypeConverter();
-            await Assert.That(sut.CanConvertTo(typeof(int))).IsFalse();
-        }
-    }
-
     public class ConvertFrom
     {
         public static IEnumerable<(string Input, Type ExpectedType)> DispatchesToCorrectSubtypeInputs()
@@ -80,15 +46,6 @@ public class SwedishOfficialIdTypeConverterTests
             var sut = new SwedishOfficialIdTypeConverter();
             await Assert.That(() => sut.ConvertFrom(null, CultureInfo.InvariantCulture, ""))
                 .Throws<InvalidIdNumberException>();
-        }
-
-        [Test]
-        public async Task Delegates_ToBase_OnNonStringValue()
-        {
-            // `_ => base.ConvertFrom(...)` arm — base throws NotSupportedException for int.
-            var sut = new SwedishOfficialIdTypeConverter();
-            await Assert.That(() => sut.ConvertFrom(null, CultureInfo.InvariantCulture, 3.14))
-                .Throws<NotSupportedException>();
         }
     }
 
@@ -152,15 +109,5 @@ public class SwedishOfficialIdTypeConverterTests
             var roundTripped = sut.ConvertTo(null, CultureInfo.InvariantCulture, id, typeof(string));
             await Assert.That(roundTripped).IsEqualTo(OfficialNumbers.Centenarian.Long);
         }
-
-        [Test]
-        public async Task Delegates_ToBase_WhenDestinationTypeIsNotString()
-        {
-            var sut = new SwedishOfficialIdTypeConverter();
-            SwedishOfficialId id = PersonalId.Parse(OfficialNumbers.Centenarian.Long);
-            await Assert.That(() => sut.ConvertTo(null, CultureInfo.InvariantCulture, id, typeof(int)))
-                .Throws<NotSupportedException>();
-        }
-
     }
 }

@@ -14,40 +14,6 @@ public class CoordinationIdTypeConverterTests
     private static readonly string ValidPin12 = OfficialNumbers.CentenarianSamordningsnummer.Long;
     private static readonly string ValidPinWithHyphen = OfficialNumbers.ModernSamordningsnummer.ShortWithHyphen;
 
-    public class CanConvertFrom
-    {
-        [Test]
-        public async Task ReturnsTrue_ForString()
-        {
-            var sut = new CoordinationIdTypeConverter();
-            await Assert.That(sut.CanConvertFrom(typeof(string))).IsTrue();
-        }
-
-        [Test]
-        public async Task ReturnsFalse_ForInt()
-        {
-            var sut = new CoordinationIdTypeConverter();
-            await Assert.That(sut.CanConvertFrom(typeof(int))).IsFalse();
-        }
-    }
-
-    public class CanConvertTo
-    {
-        [Test]
-        public async Task ReturnsTrue_ForString()
-        {
-            var sut = new CoordinationIdTypeConverter();
-            await Assert.That(sut.CanConvertTo(typeof(string))).IsTrue();
-        }
-
-        [Test]
-        public async Task ReturnsFalse_ForInt()
-        {
-            var sut = new CoordinationIdTypeConverter();
-            await Assert.That(sut.CanConvertTo(typeof(int))).IsFalse();
-        }
-    }
-
     public class ConvertFrom
     {
         public static IEnumerable<string> ParsesValidStringInputs()
@@ -99,15 +65,6 @@ public class CoordinationIdTypeConverterTests
             await Assert.That(() => sut.ConvertFrom(null, CultureInfo.InvariantCulture, ""))
                 .Throws<InvalidIdNumberException>();
         }
-
-        [Test]
-        public async Task Delegates_ToBase_OnNonStringValue()
-        {
-            // The `_ => base.ConvertFrom(...)` arm — base throws NotSupportedException.
-            var sut = new CoordinationIdTypeConverter();
-            await Assert.That(() => sut.ConvertFrom(null, CultureInfo.InvariantCulture, 99))
-                .Throws<NotSupportedException>();
-        }
     }
 
     public class ConvertTo
@@ -129,15 +86,5 @@ public class CoordinationIdTypeConverterTests
             var roundTripped = sut.ConvertTo(null, CultureInfo.InvariantCulture, id, typeof(string));
             await Assert.That(roundTripped).IsEqualTo(ValidPin12);
         }
-
-        [Test]
-        public async Task Delegates_ToBase_WhenDestinationTypeIsNotString()
-        {
-            var sut = new CoordinationIdTypeConverter();
-            var id = CoordinationId.Parse(ValidPin12);
-            await Assert.That(() => sut.ConvertTo(null, CultureInfo.InvariantCulture, id, typeof(int)))
-                .Throws<NotSupportedException>();
-        }
-
     }
 }

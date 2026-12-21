@@ -15,40 +15,6 @@ public class OrganisationIdTypeConverterTests
     private static readonly string ValidLegalPersonWithHyphen = LegalPersonNumbers.Aktiebolag.WithHyphen;
     private static readonly string ValidEnskildFirma = OfficialNumbers.Centenarian.Long; // 12-digit personnummer shape
 
-    public class CanConvertFrom
-    {
-        [Test]
-        public async Task ReturnsTrue_ForString()
-        {
-            var sut = new OrganisationIdTypeConverter();
-            await Assert.That(sut.CanConvertFrom(typeof(string))).IsTrue();
-        }
-
-        [Test]
-        public async Task ReturnsFalse_ForInt()
-        {
-            var sut = new OrganisationIdTypeConverter();
-            await Assert.That(sut.CanConvertFrom(typeof(int))).IsFalse();
-        }
-    }
-
-    public class CanConvertTo
-    {
-        [Test]
-        public async Task ReturnsTrue_ForString()
-        {
-            var sut = new OrganisationIdTypeConverter();
-            await Assert.That(sut.CanConvertTo(typeof(string))).IsTrue();
-        }
-
-        [Test]
-        public async Task ReturnsFalse_ForInt()
-        {
-            var sut = new OrganisationIdTypeConverter();
-            await Assert.That(sut.CanConvertTo(typeof(int))).IsFalse();
-        }
-    }
-
     public class ConvertFrom
     {
         public static IEnumerable<string> ParsesValidStringInputs()
@@ -82,14 +48,6 @@ public class OrganisationIdTypeConverterTests
             var sut = new OrganisationIdTypeConverter();
             await Assert.That(() => sut.ConvertFrom(null, CultureInfo.InvariantCulture, ""))
                 .Throws<InvalidIdNumberException>();
-        }
-
-        [Test]
-        public async Task Delegates_ToBase_OnNonStringValue()
-        {
-            var sut = new OrganisationIdTypeConverter();
-            await Assert.That(() => sut.ConvertFrom(null, CultureInfo.InvariantCulture, 42L))
-                .Throws<NotSupportedException>();
         }
     }
 
@@ -135,15 +93,5 @@ public class OrganisationIdTypeConverterTests
             var roundTripped = sut.ConvertTo(null, CultureInfo.InvariantCulture, id, typeof(string));
             await Assert.That(roundTripped).IsEqualTo(ValidLegalPerson);
         }
-
-        [Test]
-        public async Task Delegates_ToBase_WhenDestinationTypeIsNotString()
-        {
-            var sut = new OrganisationIdTypeConverter();
-            var id = OrganisationId.Parse(ValidLegalPerson);
-            await Assert.That(() => sut.ConvertTo(null, CultureInfo.InvariantCulture, id, typeof(int)))
-                .Throws<NotSupportedException>();
-        }
-
     }
 }

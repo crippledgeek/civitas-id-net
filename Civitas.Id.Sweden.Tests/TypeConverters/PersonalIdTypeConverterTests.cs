@@ -15,40 +15,6 @@ public class PersonalIdTypeConverterTests
     private static readonly string ValidPin10 = OfficialNumbers.Modern.Short;
     private static readonly string ValidPinWithHyphen = OfficialNumbers.Modern.ShortWithHyphen;
 
-    public class CanConvertFrom
-    {
-        [Test]
-        public async Task ReturnsTrue_ForString()
-        {
-            var sut = new PersonalIdTypeConverter();
-            await Assert.That(sut.CanConvertFrom(typeof(string))).IsTrue();
-        }
-
-        [Test]
-        public async Task ReturnsFalse_ForInt()
-        {
-            var sut = new PersonalIdTypeConverter();
-            await Assert.That(sut.CanConvertFrom(typeof(int))).IsFalse();
-        }
-    }
-
-    public class CanConvertTo
-    {
-        [Test]
-        public async Task ReturnsTrue_ForString()
-        {
-            var sut = new PersonalIdTypeConverter();
-            await Assert.That(sut.CanConvertTo(typeof(string))).IsTrue();
-        }
-
-        [Test]
-        public async Task ReturnsFalse_ForInt()
-        {
-            var sut = new PersonalIdTypeConverter();
-            await Assert.That(sut.CanConvertTo(typeof(int))).IsFalse();
-        }
-    }
-
     public class ConvertFrom
     {
         public static IEnumerable<string> ParsesValidStringInputs()
@@ -103,16 +69,6 @@ public class PersonalIdTypeConverterTests
             await Assert.That(() => sut.ConvertFrom(null, CultureInfo.InvariantCulture, ""))
                 .Throws<InvalidIdNumberException>();
         }
-
-        [Test]
-        public async Task Delegates_ToBase_OnNonStringValue()
-        {
-            // The `_ => base.ConvertFrom(...)` arm — base.ConvertFrom throws NotSupportedException
-            // when the source type is not supported. This exercises the fallthrough branch.
-            var sut = new PersonalIdTypeConverter();
-            await Assert.That(() => sut.ConvertFrom(null, CultureInfo.InvariantCulture, 42))
-                .Throws<NotSupportedException>();
-        }
     }
 
     public class ConvertTo
@@ -134,16 +90,5 @@ public class PersonalIdTypeConverterTests
             var roundTripped = sut.ConvertTo(null, CultureInfo.InvariantCulture, id, typeof(string));
             await Assert.That(roundTripped).IsEqualTo(ValidPin12);
         }
-
-        [Test]
-        public async Task Delegates_ToBase_WhenDestinationTypeIsNotString()
-        {
-            // `base.ConvertTo` arm — throws NotSupportedException for unsupported dest types.
-            var sut = new PersonalIdTypeConverter();
-            var id = PersonalId.Parse(ValidPin12);
-            await Assert.That(() => sut.ConvertTo(null, CultureInfo.InvariantCulture, id, typeof(int)))
-                .Throws<NotSupportedException>();
-        }
-
     }
 }
