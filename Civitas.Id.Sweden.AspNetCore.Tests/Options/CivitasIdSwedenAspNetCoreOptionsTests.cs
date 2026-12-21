@@ -1,5 +1,4 @@
 using Civitas.Id.Sweden.AspNetCore.Options;
-using Civitas.Id.Sweden.Format;
 
 namespace Civitas.Id.Sweden.AspNetCore.Tests.Options;
 
@@ -8,10 +7,10 @@ public class CivitasIdSwedenAspNetCoreOptionsTests
     public class Defaults
     {
         [Test]
-        public async Task JsonFormat_DefaultsTo_LongFormat()
+        public async Task JsonFormat_DefaultsTo_Null()
         {
             var opts = new CivitasIdSwedenAspNetCoreOptions();
-            await Assert.That(opts.JsonFormat).IsEqualTo(PnrFormat.LongFormat);
+            await Assert.That(opts.JsonFormat).IsNull();
         }
 
         [Test]

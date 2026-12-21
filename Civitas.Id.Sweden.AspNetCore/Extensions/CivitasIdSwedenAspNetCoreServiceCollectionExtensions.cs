@@ -158,7 +158,7 @@ public static class CivitasIdSwedenAspNetCoreServiceCollectionExtensions
         // this package's rules run then too. ValidateOnStart here as well would report each failure twice.
         services.AddCivitasIdSwedenJson();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<
-            IConfigureOptions<CivitasIdSwedenJsonOptions>,
+            IPostConfigureOptions<CivitasIdSwedenJsonOptions>,
             JsonFormatSetup>());
 
         services.TryAddEnumerable(ServiceDescriptor.Singleton<

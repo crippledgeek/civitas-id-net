@@ -96,8 +96,17 @@ await app.StartAsync();
 var aspNetCoreOptions = app.Services.GetRequiredService<IOptions<CivitasIdSwedenAspNetCoreOptions>>().Value;
 Assert.Equal(aspNetCoreOptions.JsonFormat, PnrFormat.LongFormatWithSeparator, "JsonFormat from configuration");
 Assert.Equal(aspNetCoreOptions.ProblemDetailsTypeBaseUri, "https://example.com/errors/", "Base URI from configuration");
+// The bound value, before JsonFormat replaces it.
+var boundJsonOptions = new CivitasIdSwedenJsonOptions();
+foreach (var configure in app.Services.GetServices<IConfigureOptions<CivitasIdSwedenJsonOptions>>())
+    configure.Configure(boundJsonOptions);
+Assert.Equal(
+    boundJsonOptions.PersonnummerFormat,
+    PnrFormat.LongFormatWithStandardSeparator,
+    "PersonnummerFormat from configuration");
 var jsonOptions = app.Services.GetRequiredService<IOptions<CivitasIdSwedenJsonOptions>>().Value;
-Assert.Equal(jsonOptions.PersonnummerFormat, PnrFormat.LongFormatWithStandardSeparator, "PersonnummerFormat from configuration");
+Assert.Equal(
+    jsonOptions.PersonnummerFormat, PnrFormat.LongFormatWithSeparator, "JsonFormat replaces PersonnummerFormat");
 Console.WriteLine("  ✓ Options bound from configuration");
 
 using var http = new HttpClient();
