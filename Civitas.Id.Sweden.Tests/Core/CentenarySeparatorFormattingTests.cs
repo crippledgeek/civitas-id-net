@@ -69,7 +69,7 @@ public class CentenarySeparatorFormattingTests
     }
 
     /// <summary>The overload of <paramref name="forms" /> that <paramref name="writer" /> names.</summary>
-    private static Func<PnrFormat, DateOnly, string> WriterOf(DatedForms forms, Writer writer)
+    internal static Func<PnrFormat, DateOnly, string> WriterOf(DatedForms forms, Writer writer)
     {
         return writer switch
         {

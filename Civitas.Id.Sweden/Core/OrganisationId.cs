@@ -286,7 +286,7 @@ public sealed record OrganisationId : SwedishOfficialId,
     /// </remarks>
     public override string Format(PnrFormat format)
     {
-        return FormatCore(new FormatRequest(format, ReferenceDate.Now));
+        return PnrFormatter.Write(RequestFor(format, ReferenceDate.Now));
     }
 
     /// <summary>
@@ -304,7 +304,7 @@ public sealed record OrganisationId : SwedishOfficialId,
     /// </exception>
     public string Format(PnrFormat format, TimeProvider timeProvider)
     {
-        return FormatCore(new FormatRequest(format, ReferenceDate.From(timeProvider)));
+        return PnrFormatter.Write(RequestFor(format, ReferenceDate.From(timeProvider)));
     }
 
     /// <summary>
@@ -391,22 +391,17 @@ public sealed record OrganisationId : SwedishOfficialId,
     /// <returns>The formatted organisationsnummer string.</returns>
     [Pure]
     public string Format(PnrFormat format, DateOnly today)
-        => FormatCore(new FormatRequest(format, ReferenceDate.At(today)));
+        => PnrFormatter.Write(RequestFor(format, ReferenceDate.At(today)));
 
-    private protected override string FormatCore(FormatRequest request)
+    private protected override FormatRequest RequestFor(PnrFormat format, ReferenceDate writtenOn)
     {
-        // The two "bare" formats are the canonical 10-digit form — no allocation.
-        if (request.Format is PnrFormat.LongFormat or PnrFormat.ShortFormat) return _tenDigits;
-
-        var length = FormattedLength(request.Format);
-        return string.Create(
-            length,
-            (self: this, request),
-            static (buffer, state) =>
-            {
-                var ok = state.self.TryFormatCore(buffer, state.request, out _);
-                Debug.Assert(ok);
-            });
+        return new FormatRequest
+        {
+            Digits = _tenDigits,
+            BirthYear = PnrFormatter.InfersSeparator(format) ? BearerBirthYear : null,
+            Format = format,
+            WrittenOn = writtenOn
+        };
     }
 
     /// <summary>
@@ -422,7 +417,7 @@ public sealed record OrganisationId : SwedishOfficialId,
     /// <exception cref="FormatException">When <paramref name="format"/> is not recognised.</exception>
     public string ToString(string? format, IFormatProvider? formatProvider)
     {
-        return Format(ParseFormatSpec(format.AsSpan()));
+        return Format(PnrFormatter.FormatOf(format));
     }
 
     /// <summary>
@@ -444,8 +439,7 @@ public sealed record OrganisationId : SwedishOfficialId,
         ReadOnlySpan<char> format,
         IFormatProvider? provider)
     {
-        var pnrFormat = ParseFormatSpec(format);
-        return TryFormatCore(destination, new FormatRequest(pnrFormat, ReferenceDate.Now), out charsWritten);
+        return PnrFormatter.TryWrite(destination, RequestFor(PnrFormatter.FormatOf(format), ReferenceDate.Now), out charsWritten);
     }
 
     /// <summary>
@@ -467,108 +461,7 @@ public sealed record OrganisationId : SwedishOfficialId,
         DateOnly today,
         out int charsWritten)
     {
-        return TryFormatCore(destination, new FormatRequest(format, ReferenceDate.At(today)), out charsWritten);
-    }
-
-    /// <summary>
-    ///     Maps a textual format specifier to <see cref="PnrFormat"/>. Throws
-    ///     <see cref="FormatException"/> for unrecognised specifiers.
-    /// </summary>
-    private static PnrFormat ParseFormatSpec(ReadOnlySpan<char> format)
-    {
-        return format.Length switch
-        {
-            0 => PnrFormat.LongFormat,
-            1 => format[0] switch
-            {
-                'L' or 'G' or 'g' or 'l' => PnrFormat.LongFormat,
-                'S' or 's' => PnrFormat.ShortFormat,
-                _ => throw UnknownFormatSpec(format)
-            },
-            2 => format[0] switch
-            {
-                'L' or 'l' => format[1] switch
-                {
-                    'D' or 'd' => PnrFormat.LongFormatWithStandardSeparator,
-                    'I' or 'i' => PnrFormat.LongFormatWithSeparator,
-                    _ => throw UnknownFormatSpec(format)
-                },
-                'S' or 's' => format[1] switch
-                {
-                    'D' or 'd' => PnrFormat.ShortFormatWithStandardSeparator,
-                    'I' or 'i' => PnrFormat.ShortFormatWithSeparator,
-                    _ => throw UnknownFormatSpec(format)
-                },
-                _ => throw UnknownFormatSpec(format)
-            },
-            _ => throw UnknownFormatSpec(format)
-        };
-    }
-
-    private static FormatException UnknownFormatSpec(ReadOnlySpan<char> format)
-        => new($"Unrecognised format specifier '{format.ToString()}'. " +
-               "Use \"L\"/\"S\"/\"LD\"/\"SD\"/\"LI\"/\"SI\" or null.");
-
-    /// <summary>Computes the exact output length for a given <see cref="PnrFormat"/>.</summary>
-    private static int FormattedLength(PnrFormat format) => format switch
-    {
-        PnrFormat.LongFormat => 10,
-        PnrFormat.ShortFormat => 10,
-        PnrFormat.LongFormatWithSeparator => 11,
-        PnrFormat.LongFormatWithStandardSeparator => 11,
-        PnrFormat.ShortFormatWithSeparator => 11,
-        PnrFormat.ShortFormatWithStandardSeparator => 11,
-        _ => throw new ArgumentOutOfRangeException(nameof(format), format, null)
-    };
-
-    /// <summary>
-    ///     Writes the formatted organisation number into <paramref name="destination"/>
-    ///     without allocation. Returns <see langword="false"/> + zeroed
-    ///     <paramref name="charsWritten"/> if the destination is too small.
-    /// </summary>
-    private bool TryFormatCore(Span<char> destination, in FormatRequest request, out int charsWritten)
-    {
-        var required = FormattedLength(request.Format);
-        if (destination.Length < required)
-        {
-            charsWritten = 0;
-            return false;
-        }
-
-        var src = _tenDigits.AsSpan();
-        switch (request.Format)
-        {
-            case PnrFormat.LongFormat:
-            case PnrFormat.ShortFormat:
-                src.CopyTo(destination);
-                break;
-            case PnrFormat.LongFormatWithStandardSeparator:
-            case PnrFormat.ShortFormatWithStandardSeparator:
-                src[..6].CopyTo(destination);
-                destination[6] = '-';
-                src[6..10].CopyTo(destination[7..]);
-                break;
-            case PnrFormat.LongFormatWithSeparator:
-            case PnrFormat.ShortFormatWithSeparator:
-                src[..6].CopyTo(destination);
-                destination[6] = InferredSeparator(request.Reference);
-                src[6..10].CopyTo(destination[7..]);
-                break;
-            default:
-                throw new UnreachableException($"FormattedLength accepted {request.Format}.");
-        }
-
-        charsWritten = required;
-        return true;
-    }
-
-    /// <summary>
-    ///     The separator of the forms that infer one, written on <paramref name="writtenOn"/>: a sole trader's as for
-    ///     the bearer's personnummer or samordningsnummer, and a legal person's, which has no birth year, a hyphen.
-    /// </summary>
-    private char InferredSeparator(ReferenceDate writtenOn)
-    {
-        return CentenarySeparator.Inferred(BearerBirthYear, writtenOn);
+        return PnrFormatter.TryWrite(destination, RequestFor(format, ReferenceDate.At(today)), out charsWritten);
     }
 
     /// <summary>A sole trader's year of birth, from the century and the first two digits; null for a legal person.</summary>
@@ -607,8 +500,7 @@ public sealed record OrganisationId : SwedishOfficialId,
         ReadOnlySpan<char> format,
         IFormatProvider? provider)
     {
-        var pnrFormat = ParseFormatSpec(format);
-        return TryFormatUtf8Core(utf8Destination, new FormatRequest(pnrFormat, ReferenceDate.Now), out bytesWritten);
+        return PnrFormatter.TryWrite(utf8Destination, RequestFor(PnrFormatter.FormatOf(format), ReferenceDate.Now), out bytesWritten);
     }
 
     /// <summary>
@@ -629,51 +521,7 @@ public sealed record OrganisationId : SwedishOfficialId,
         DateOnly today,
         out int bytesWritten)
     {
-        return TryFormatUtf8Core(utf8Destination, new FormatRequest(format, ReferenceDate.At(today)), out bytesWritten);
-    }
-
-    private bool TryFormatUtf8Core(Span<byte> utf8Destination, in FormatRequest request, out int bytesWritten)
-    {
-        var required = FormattedLength(request.Format);
-        if (utf8Destination.Length < required)
-        {
-            bytesWritten = 0;
-            return false;
-        }
-
-        var src = _tenDigits.AsSpan();
-        switch (request.Format)
-        {
-            case PnrFormat.LongFormat:
-            case PnrFormat.ShortFormat:
-                AsciiCharsToBytes(src, utf8Destination);
-                break;
-            case PnrFormat.LongFormatWithStandardSeparator:
-            case PnrFormat.ShortFormatWithStandardSeparator:
-                AsciiCharsToBytes(src[..6], utf8Destination);
-                utf8Destination[6] = (byte)'-';
-                AsciiCharsToBytes(src[6..10], utf8Destination[7..]);
-                break;
-            case PnrFormat.LongFormatWithSeparator:
-            case PnrFormat.ShortFormatWithSeparator:
-                AsciiCharsToBytes(src[..6], utf8Destination);
-                utf8Destination[6] = (byte)InferredSeparator(request.Reference);
-                AsciiCharsToBytes(src[6..10], utf8Destination[7..]);
-                break;
-            default:
-                throw new UnreachableException($"FormattedLength accepted {request.Format}.");
-        }
-
-        bytesWritten = required;
-        return true;
-    }
-
-    private static void AsciiCharsToBytes(ReadOnlySpan<char> source, Span<byte> destination)
-    {
-        for (var i = 0; i < source.Length; i++)
-        {
-            destination[i] = (byte)source[i];
-        }
+        return PnrFormatter.TryWrite(utf8Destination, RequestFor(format, ReferenceDate.At(today)), out bytesWritten);
     }
 
     // ── IUtf8SpanParsable<OrganisationId> ──

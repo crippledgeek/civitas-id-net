@@ -4,6 +4,7 @@ using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Fakers;
 using Civitas.Id.Sweden.Fakers.Internal;
 using Civitas.Id.Sweden.Format;
+using Civitas.Id.Sweden.Internal;
 using Civitas.Id.Sweden.Tests.Helpers;
 using NoTimeZoneProbe;
 using static Civitas.Id.Sweden.Tests.Core.CentenarySeparatorFormattingTests;
@@ -182,6 +183,26 @@ public class LazyClockTests
 
             _ = DatedForms.Of(GeneratedNumbers.LegalPerson()).Clocked(format, clock);
 
+            await Assert.That(clock.Reads).IsEqualTo(NoRead);
+        }
+
+        /// <summary>No public overload takes both a clock and a buffer, so this asks the shared formatter.</summary>
+        [Test]
+        public async Task TooSmallBuffer_IsRefusedWithoutTheClock()
+        {
+            var clock = new CountingClock();
+            var id = GeneratedNumbers.Person(GeneratedNumbers.Centenary);
+            var request = new FormatRequest
+            {
+                Digits = id.LongFormat(),
+                BirthYear = id.BirthDate.Year,
+                Format = PnrFormat.LongFormatWithSeparator,
+                WrittenOn = ReferenceDate.From(clock)
+            };
+            var tooShort = id.LongFormat().Length;
+
+            await Assert.That(PnrFormatter.TryWrite(new char[tooShort], request, out _)).IsFalse();
+            await Assert.That(PnrFormatter.TryWrite(new byte[tooShort], request, out _)).IsFalse();
             await Assert.That(clock.Reads).IsEqualTo(NoRead);
         }
     }
