@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Civitas.Id.Sweden.Json.Converters;
 
-/// <summary>The read and write steps every converter shares: a JSON string in, a JSON string out.</summary>
+/// <summary>The read and write steps every ID converter shares: a JSON string in, a JSON string out.</summary>
 internal static class JsonStrings
 {
     /// <summary>Reads the JSON string at <paramref name="reader"/> with <paramref name="parse"/>.</summary>
