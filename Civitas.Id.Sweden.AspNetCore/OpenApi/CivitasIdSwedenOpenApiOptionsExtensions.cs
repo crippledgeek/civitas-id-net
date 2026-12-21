@@ -18,7 +18,9 @@ public static class CivitasIdSwedenOpenApiOptionsExtensions
     /// <c>PartialBirthDate</c> with the same except a format.
     /// </summary>
     /// <remarks>
-    /// The schema of <c>PartialBirthDate</c> is written where it is used, as ASP.NET Core
+    /// ASP.NET Core can document a route, query, header or form value as a plain string without this metadata, depending
+    /// on the type and on how the value is bound.
+    /// The schema of <c>PartialBirthDate</c> is written in place, as ASP.NET Core
     /// writes that of <c>DateOnly</c>, not in <c>components</c>. This wraps
     /// <see cref="OpenApiOptions.CreateSchemaReferenceId"/>: set your own before the call.
     /// For a <c>PartialBirthDate?</c> that is the whole request body or response, ASP.NET Core still writes

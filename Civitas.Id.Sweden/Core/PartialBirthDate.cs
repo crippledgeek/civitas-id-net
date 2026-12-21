@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Serialization;
 using Civitas.Id.Sweden.Json.Converters;
 using JetBrains.Annotations;
@@ -9,12 +10,17 @@ namespace Civitas.Id.Sweden.Core;
 ///     Skatteverket can assign a samordningsnummer to a person whose birth date is not fully known. An unknown part is
 ///     <see langword="null" />, never a value that stands in for it. The parts are <see cref="int" /> as in
 ///     <see cref="DateOnly" />, and have its limits. <see cref="ToString" /> writes the known parts, which are
-///     personal data. <see cref="PartialBirthDateJsonConverter" /> has the form in JSON.
+///     personal data. <see cref="Parse(string, IFormatProvider?)" /> reads the text form,
+///     which <see cref="PartialBirthDateJsonConverter" /> writes.
 /// </remarks>
 [JsonConverter(typeof(PartialBirthDateJsonConverter))]
 [PublicAPI]
-public readonly record struct PartialBirthDate
+public readonly record struct PartialBirthDate : ISpanParsable<PartialBirthDate>
 {
+    private const string DayFormat = "yyyy-MM-dd";
+    private const string MonthFormat = "yyyy-MM";
+    private const string YearFormat = "yyyy";
+
     /// <summary>Creates a birth date from its known parts.</summary>
     /// <param name="year">The year, or null when it is unknown.</param>
     /// <param name="month">The month, or null when it is unknown. It needs a year.</param>
@@ -63,6 +69,72 @@ public readonly record struct PartialBirthDate
 
     /// <summary>The first date that has the known parts, or null when the year is unknown.</summary>
     internal DateOnly? Earliest => Year is { } year ? new DateOnly(year, Month ?? 1, Day ?? 1) : null;
+
+    /// <summary>
+    ///     The text that <see cref="Parse(string, IFormatProvider?)" /> reads back, or null when no part is known.
+    /// </summary>
+    internal string? Text => Earliest?.ToString(Precision switch
+    {
+        BirthDatePrecision.Day => DayFormat,
+        BirthDatePrecision.YearMonth => MonthFormat,
+        _ => YearFormat
+    }, CultureInfo.InvariantCulture);
+
+    /// <summary>Reads <c>1984-07-05</c>, <c>1984-07</c> or <c>1984</c>.</summary>
+    /// <remarks><see cref="Unknown" /> has no text: use a <c>PartialBirthDate?</c> for a value that can be missing.</remarks>
+    /// <param name="s">The text.</param>
+    /// <param name="provider">Accepted and ignored, because the text is the same in every culture.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="s" /> is null.</exception>
+    /// <exception cref="FormatException">
+    ///     The text is not a birth date in one of these forms. The message does not contain it.
+    /// </exception>
+    [Pure]
+    public static PartialBirthDate Parse(string s, IFormatProvider? provider)
+    {
+        ArgumentNullException.ThrowIfNull(s);
+        return Parse(s.AsSpan(), provider);
+    }
+
+    /// <summary>Span variant of <see cref="Parse(string, IFormatProvider?)" />.</summary>
+    /// <param name="s">The text.</param>
+    /// <param name="provider">Accepted and ignored, because the text is the same in every culture.</param>
+    /// <exception cref="FormatException">
+    ///     The text is not a birth date in one of the three forms. The message does not contain it.
+    /// </exception>
+    [Pure]
+    public static PartialBirthDate Parse(ReadOnlySpan<char> s, IFormatProvider? provider)
+    {
+        return TryParse(s, provider, out var result)
+            ? result
+            : throw new FormatException("The text is not a birth date in the form YYYY-MM-DD, YYYY-MM or YYYY.");
+    }
+
+    /// <summary>Tries to read <c>1984-07-05</c>, <c>1984-07</c> or <c>1984</c>.</summary>
+    /// <param name="s">The text, or null.</param>
+    /// <param name="provider">Accepted and ignored, because the text is the same in every culture.</param>
+    /// <param name="result">The birth date, or <see cref="Unknown" /> when the text is not one.</param>
+    /// <returns>Whether the text is a birth date in one of these forms.</returns>
+    [Pure]
+    public static bool TryParse(string? s, IFormatProvider? provider, out PartialBirthDate result)
+    {
+        return TryParse(s.AsSpan(), provider, out result);
+    }
+
+    /// <inheritdoc cref="TryParse(string?, IFormatProvider?, out PartialBirthDate)" />
+    [Pure]
+    public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, out PartialBirthDate result)
+    {
+        if (IsWritten(s, DayFormat, out var date)) result = Of(date);
+        else if (IsWritten(s, MonthFormat, out date)) result = OfYearMonth(date.Year, date.Month);
+        else if (IsWritten(s, YearFormat, out date)) result = OfYear(date.Year);
+        else result = Unknown;
+        return result != Unknown;
+    }
+
+    private static bool IsWritten(ReadOnlySpan<char> text, string format, out DateOnly date)
+    {
+        return DateOnly.TryParseExact(text, format, CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
+    }
 
     /// <summary>A birth date of which only the year is known.</summary>
     /// <param name="year">The year.</param>

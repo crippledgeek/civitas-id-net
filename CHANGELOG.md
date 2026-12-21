@@ -217,7 +217,8 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
 ### Added
 - **Civitas.Id.Sweden**: `PartialBirthDate`, a birth date whose day, month or year may be unknown, and
   `BirthDatePrecision`, which says what is known. An unknown part is null and is never filled in. In JSON it is
-  `"1984-07-05"`, `"1984-07"`, `"1984"` or null, through `PartialBirthDateJsonConverter`. (#31)
+  `"1984-07-05"`, `"1984-07"`, `"1984"` or null, through `PartialBirthDateJsonConverter`. `Parse` and `TryParse` read
+  the same text, so ASP.NET Core binds it from a route, query or form value. (#31, #142)
 - **Civitas.Id.Sweden**: `PhysicalPersonId.KnownBirthDate`, `TryGetAge` and `TryIsAdult`. Both methods take a date, a
   `TimeProvider` or neither, and return whether there is an answer. `TryGetAge` has one when the number has the whole
   birth date, but not before that date. `TryIsAdult` has one when every birth date that the number allows gives the
@@ -237,9 +238,10 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
 - **Civitas.Id.Sweden.Fakers**: `CoordinationIdFaker.Generate(PartialBirthDate, IdGender?)`, a samordningsnummer with
   only the known parts of a birth date. (#132)
 - **Civitas.Id.Sweden.AspNetCore**: `AddCivitasIdSwedenSchemas` describes `PartialBirthDate`: a string or null, with a
-  pattern for its three forms. The schema is written where it is used, not in `components`, and a
-  property's own description and example are kept. A `PartialBirthDate?` that is the whole request body or response
-  still gets ASP.NET Core's "null or this schema", of which null matches both. (#142)
+  pattern for its three forms. The schema is written in place, not in `components`, and a property's own
+  description and example are kept. A `PartialBirthDate?` that is the whole request body or response still gets
+  ASP.NET Core's "null or this schema", of which null matches both. ASP.NET Core can document a route, query,
+  header or form value as a plain string without the pattern, depending on how it is bound. (#142)
 - **Civitas.Id.Sweden**: `SwedishOfficialId.ToRoundTripString()`, the form to store or send and read back: a
   person's 12 digits, and for an `OrganisationId` the form `OrganisationId.Parse` reads back as an equal value,
   10 digits for a legal person and the bearer's 12 for a sole trader. `SwedishOfficialIdTypeConverter` writes
@@ -388,12 +390,12 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
 ### Security
 - **Civitas.Id.Sweden.AspNetCore**: the minimum `Microsoft.AspNetCore.OpenApi` is now 10.0.11,
   which brings Microsoft.OpenApi 2.7.5 and clears GHSA-v5pm-xwqc-g5wc. (#22)
-- **Civitas.Id.Sweden.AspNetCore**: when MVC cannot bind a route, query, form or header value to an ID type, the 400
-  response no longer repeats the value. The message is ASP.NET Core's "The supplied value is invalid." instead of
-  "The value '...' is not valid.", each followed by "for" and the name where MVC has a display or property name. Other
-  types keep theirs. `AddCivitasIdSwedenAspNetCore` sets this up. An app
+- **Civitas.Id.Sweden.AspNetCore**: when MVC cannot bind a route, query, form or header value to an ID type or a
+  `PartialBirthDate`, the 400 response no longer repeats the value. The message is ASP.NET Core's
+  "The supplied value is invalid." instead of "The value '...' is not valid.", each followed by "for" and the name where
+  MVC has a display or property name. Other types keep theirs. `AddCivitasIdSwedenAspNetCore` sets this up. An app
   that set its own wording with `SetNonPropertyAttemptedValueIsInvalidAccessor` or
-  `SetAttemptedValueIsInvalidAccessor` now gets, for the ID types, the wording set with
+  `SetAttemptedValueIsInvalidAccessor` now gets, for those types, the wording set with
   `SetNonPropertyUnknownValueIsInvalidAccessor` or `SetUnknownValueIsInvalidAccessor`. (#108)
 
 ## [1.0.0] - 2026-06-21

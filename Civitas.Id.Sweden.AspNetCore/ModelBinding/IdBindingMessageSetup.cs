@@ -6,8 +6,9 @@ using Microsoft.Extensions.Options;
 namespace Civitas.Id.Sweden.AspNetCore.ModelBinding;
 
 /// <summary>
-/// Keeps a value MVC cannot bind to an ID out of the 400 response: for the ID types, the messages that quote the
-/// attempted value are replaced by the ones MVC has for an unknown value. Other types keep theirs.
+/// Keeps a value MVC cannot bind to an ID or a <see cref="PartialBirthDate"/> out of the 400 response: for those types,
+/// the messages that quote the attempted value are replaced by the ones MVC has for an unknown value. Other types keep
+/// theirs.
 /// </summary>
 /// <remarks>
 /// MVC gives every bound type its own copy of <see cref="MvcOptions.ModelBindingMessageProvider"/>, so the app's
@@ -27,7 +28,7 @@ internal sealed class IdBindingMessageSetup : IConfigureOptions<MvcOptions>, IBi
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        if (!typeof(SwedishOfficialId).IsAssignableFrom(context.Key.ModelType)
+        if (!IsPersonalData(context.Key.ModelType)
             || context.BindingMetadata.ModelBindingMessageProvider is not { } messages)
         {
             return;
@@ -36,5 +37,12 @@ internal sealed class IdBindingMessageSetup : IConfigureOptions<MvcOptions>, IBi
         messages.SetAttemptedValueIsInvalidAccessor((_, name) => messages.UnknownValueIsInvalidAccessor(name));
         messages.SetNonPropertyAttemptedValueIsInvalidAccessor(
             _ => messages.NonPropertyUnknownValueIsInvalidAccessor());
+    }
+
+    private static bool IsPersonalData(Type type)
+    {
+        return typeof(SwedishOfficialId).IsAssignableFrom(type)
+               || type == typeof(PartialBirthDate)
+               || type == typeof(PartialBirthDate?);
     }
 }

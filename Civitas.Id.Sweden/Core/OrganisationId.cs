@@ -338,7 +338,13 @@ public sealed record OrganisationId : SwedishOfficialId,
         return Parse(s);
     }
 
-    /// <inheritdoc cref="Parse(string, DateOnly)" />
+    /// <summary>Span variant of <see cref="Parse(string, DateOnly)" />.</summary>
+    /// <param name="s">The organisationsnummer span to parse.</param>
+    /// <param name="today">Ignored; accepted for API consistency.</param>
+    /// <returns>An <see cref="OrganisationId" /> instance.</returns>
+    /// <exception cref="InvalidIdNumberException">
+    ///     Thrown when <paramref name="s" /> is not a valid organisationsnummer.
+    /// </exception>
     [Pure]
     public static OrganisationId Parse(ReadOnlySpan<char> s, DateOnly today)
     {
