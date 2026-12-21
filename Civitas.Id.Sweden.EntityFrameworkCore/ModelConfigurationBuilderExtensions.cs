@@ -44,21 +44,19 @@ public static class ModelConfigurationBuilderExtensions
     {
         ArgumentNullException.ThrowIfNull(builder);
 
-        builder.Properties<PersonalId>()
-            .HaveConversion<PersonalIdConverter>()
-            .HaveMaxLength(12)
-            .AreUnicode(false);
-
-        builder.Properties<CoordinationId>()
-            .HaveConversion<CoordinationIdConverter>()
-            .HaveMaxLength(12)
-            .AreUnicode(false);
-
-        builder.Properties<OrganisationId>()
-            .HaveConversion<OrganisationIdConverter>()
-            .HaveMaxLength(12)
-            .AreUnicode(false);
-
+        Map<PersonalId, PersonalIdConverter>(builder);
+        Map<CoordinationId, CoordinationIdConverter>(builder);
+        Map<OrganisationId, OrganisationIdConverter>(builder);
         return builder;
+    }
+
+    private static void Map<TId, TConverter>(ModelConfigurationBuilder builder)
+        where TId : SwedishOfficialId
+        where TConverter : SwedishIdValueConverter<TId>
+    {
+        builder.Properties<TId>()
+            .HaveConversion<TConverter>()
+            .HaveMaxLength(SwedishIdValueConverter<TId>.StoredLength)
+            .AreUnicode(SwedishIdValueConverter<TId>.StoredAsUnicode);
     }
 }

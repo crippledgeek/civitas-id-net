@@ -24,20 +24,6 @@ namespace Civitas.Id.Sweden.EntityFrameworkCore;
 ///         Decodes via <see cref="OrganisationId.Parse(string)"/>, which accepts both
 ///         10-digit legal-person and 12-digit Enskild firma forms without branching.
 ///     </para>
-///     <para>
-///         Stateless and thread-safe — EF Core reuses a single instance across
-///         <see cref="Microsoft.EntityFrameworkCore.DbContext"/> instances.
-///     </para>
 /// </remarks>
 [PublicAPI]
-public sealed class OrganisationIdConverter : ValueConverter<OrganisationId, string>
-{
-    /// <summary>Initialises a new instance of the <see cref="OrganisationIdConverter"/> class.</summary>
-    public OrganisationIdConverter()
-        : base(
-            id => id.ToRoundTripString(),
-            s => OrganisationId.Parse(s),
-            new ConverterMappingHints(size: 12, unicode: false))
-    {
-    }
-}
+public sealed class OrganisationIdConverter() : SwedishIdValueConverter<OrganisationId>(s => OrganisationId.Parse(s));

@@ -226,6 +226,10 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   the four type converters and of the JSON converters of the five ID types, which now derive from them instead of
   directly from `TypeConverter` and `JsonConverter<T>`. Their constructors are `private protected`, so code outside the
   library and its friend assemblies cannot derive from them. The converters read and write as before. (#32)
+- **Civitas.Id.Sweden.EntityFrameworkCore**: `SwedishIdValueConverter<TId>`, the common base class of the three
+  value converters, which now derive from it instead of directly from `ValueConverter<TModel, TProvider>`. Its
+  constructor is `private protected`, so code outside the package and its friend assemblies cannot derive from it. The
+  converters store and read as before. (#32)
 - **Civitas.Id.Sweden**: `PartialBirthDate`, a birth date whose day, month or year may be unknown, and
   `BirthDatePrecision`, which says what is known. An unknown part is null and is never filled in. In JSON it is
   `"1984-07-05"`, `"1984-07"`, `"1984"` or null, through `PartialBirthDateJsonConverter`. `Parse` and `TryParse` read
