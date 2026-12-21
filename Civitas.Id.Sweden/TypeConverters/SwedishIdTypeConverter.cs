@@ -10,7 +10,8 @@ namespace Civitas.Id.Sweden.TypeConverters;
 ///     <see cref="string" />, and leaves every other conversion to <see cref="TypeConverter" />. Writes
 ///     <see cref="SwedishOfficialId.ToRoundTripString" />, which the converter reads back as an equal ID, except that
 ///     <see cref="SwedishOfficialIdTypeConverter" /> reads a sole trader's <see cref="OrganisationId" /> back as the
-///     bearer's <see cref="PhysicalPersonId" />. Only this library derives from it.
+///     bearer's <see cref="PhysicalPersonId" />. Its constructor is private protected, so code outside this library
+///     and its friend assemblies cannot derive from it.
 /// </summary>
 /// <typeparam name="TId">The ID type converted.</typeparam>
 [PublicAPI]
