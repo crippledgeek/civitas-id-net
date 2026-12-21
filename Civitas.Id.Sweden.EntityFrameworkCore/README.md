@@ -42,8 +42,8 @@ public sealed class Company
 
 | Type | DDL (SQL Server) | DDL (Postgres) | DDL (SQLite) | Notes |
 |---|---|---|---|---|
-| `PersonalId` | `char(12) NOT NULL` | `character(12) NOT NULL` | `TEXT NOT NULL` | Always 12 digits. |
-| `CoordinationId` | `char(12) NOT NULL` | `character(12) NOT NULL` | `TEXT NOT NULL` | Always 12 digits. |
+| `PersonalId` | `varchar(12) NOT NULL` | `character varying(12) NOT NULL` | `TEXT NOT NULL` | Always 12 digits. |
+| `CoordinationId` | `varchar(12) NOT NULL` | `character varying(12) NOT NULL` | `TEXT NOT NULL` | Always 12 digits. |
 | `OrganisationId` | `varchar(12) NOT NULL` | `character varying(12) NOT NULL` | `TEXT NOT NULL` | **Variable width: 10 digits for legal-person, 12 for Enskild firma.** Do NOT add `CHECK(LEN = 12)`. |
 
 ## LINQ queries

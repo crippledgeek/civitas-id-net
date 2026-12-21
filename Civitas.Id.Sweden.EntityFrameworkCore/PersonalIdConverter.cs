@@ -10,20 +10,8 @@ namespace Civitas.Id.Sweden.EntityFrameworkCore;
 /// </summary>
 /// <remarks>
 ///     Storage shape: <c>varchar(12)</c> on SQL Server / Postgres / MySQL,
-///     <c>TEXT</c> on SQLite. Encodes via <see cref="SwedishOfficialId.LongFormat"/>,
-///     decodes via <see cref="PersonalId.Parse(string)"/>.
-///     Stateless and thread-safe — EF Core reuses a single instance across
-///     <see cref="Microsoft.EntityFrameworkCore.DbContext"/> instances.
+///     <c>TEXT</c> on SQLite. Writes <see cref="SwedishOfficialId.ToRoundTripString"/>, which for a person is
+///     <see cref="SwedishOfficialId.LongFormat"/>; reads with <see cref="PersonalId.Parse(string)"/>.
 /// </remarks>
 [PublicAPI]
-public sealed class PersonalIdConverter : ValueConverter<PersonalId, string>
-{
-    /// <summary>Initialises a new instance of the <see cref="PersonalIdConverter"/> class.</summary>
-    public PersonalIdConverter()
-        : base(
-            id => id.LongFormat(),
-            s => PersonalId.Parse(s),
-            new ConverterMappingHints(size: 12, unicode: false))
-    {
-    }
-}
+public sealed class PersonalIdConverter() : SwedishIdValueConverter<PersonalId>(s => PersonalId.Parse(s));

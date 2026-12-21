@@ -12,51 +12,32 @@ public class MigrationSmokeTests
 {
     /// <summary>
     ///     Asserts that all three Civitas.Id property types carry <c>MaxLength(12)</c>
-    ///     and <c>IsUnicode(false)</c> facets, as declared by each converter's
-    ///     <see cref="Microsoft.EntityFrameworkCore.Storage.ValueConversion.ConverterMappingHints"/>.
+    ///     and <c>IsUnicode(false)</c> facets, as set by <c>UseCivitasIdSweden</c>; the converters' mapping hints
+    ///     alone do not set them.
     /// </summary>
     public class PropertyFacets
     {
-        /// <summary>
-        ///     Verifies that <see cref="Customer.TaxpayerId"/> (<see cref="Civitas.Id.Sweden.Core.PersonalId"/>)
-        ///     has <c>MaxLength(12)</c> and <c>IsUnicode(false)</c>.
-        /// </summary>
-        [Test]
-        public async Task PersonalId_HasMaxLengthTwelveAscii()
+        public static IEnumerable<Func<StoredProperty>> IdProperties()
         {
-            await using var ctx = SqliteFixture.NewInMemoryContext();
-            var entityType = ctx.Model.FindEntityType(typeof(Customer))!;
-            var prop = entityType.FindProperty(nameof(Customer.TaxpayerId))!;
-
-            await Assert.That(prop.GetMaxLength()).IsEqualTo(12);
-            await Assert.That(prop.IsUnicode()).IsFalse();
+            yield return static () => new StoredProperty(typeof(Customer), nameof(Customer.TaxpayerId));
+            yield return static () => new StoredProperty(typeof(Customer), nameof(Customer.OptionalCoordinationId));
+            yield return static () => new StoredProperty(typeof(Company), nameof(Company.OrgId));
         }
 
-        /// <summary>
-        ///     Verifies that <see cref="Customer.OptionalCoordinationId"/> (<see cref="Civitas.Id.Sweden.Core.CoordinationId"/>?)
-        ///     has <c>MaxLength(12)</c> and <c>IsUnicode(false)</c>.
-        /// </summary>
-        [Test]
-        public async Task CoordinationId_HasMaxLengthTwelveAscii()
+        /// <summary>An entity type and one of its ID properties.</summary>
+        public sealed record StoredProperty(Type Entity, string Property)
         {
-            await using var ctx = SqliteFixture.NewInMemoryContext();
-            var entityType = ctx.Model.FindEntityType(typeof(Customer))!;
-            var prop = entityType.FindProperty(nameof(Customer.OptionalCoordinationId))!;
-
-            await Assert.That(prop.GetMaxLength()).IsEqualTo(12);
-            await Assert.That(prop.IsUnicode()).IsFalse();
+            /// <inheritdoc />
+            public override string ToString() => $"{Entity.Name}.{Property}";
         }
 
-        /// <summary>
-        ///     Verifies that <see cref="Company.OrgId"/> (<see cref="Civitas.Id.Sweden.Core.OrganisationId"/>)
-        ///     has <c>MaxLength(12)</c> and <c>IsUnicode(false)</c>.
-        /// </summary>
         [Test]
-        public async Task OrganisationId_HasMaxLengthTwelveAscii()
+        [MethodDataSource(nameof(IdProperties))]
+        public async Task IdProperty_HasMaxLengthTwelveAscii(StoredProperty stored)
         {
+            ArgumentNullException.ThrowIfNull(stored);
             await using var ctx = SqliteFixture.NewInMemoryContext();
-            var entityType = ctx.Model.FindEntityType(typeof(Company))!;
-            var prop = entityType.FindProperty(nameof(Company.OrgId))!;
+            var prop = ctx.Model.FindEntityType(stored.Entity)!.FindProperty(stored.Property)!;
 
             await Assert.That(prop.GetMaxLength()).IsEqualTo(12);
             await Assert.That(prop.IsUnicode()).IsFalse();

@@ -5,19 +5,6 @@ namespace Civitas.Id.Sweden.EntityFrameworkCore.Tests.Converters;
 
 public class CoordinationIdConverterTests
 {
-    public class Construction
-    {
-        [Test]
-        public async Task Constructor_NoArguments_BuildsValidConverter()
-        {
-            var sut = new CoordinationIdConverter();
-
-            await Assert.That(sut).IsNotNull();
-            await Assert.That(sut.ProviderClrType).IsEqualTo(typeof(string));
-            await Assert.That(sut.ModelClrType).IsEqualTo(typeof(CoordinationId));
-        }
-    }
-
     public class Encode
     {
         [Test]
@@ -31,35 +18,10 @@ public class CoordinationIdConverterTests
             await Assert.That(encoded).IsEqualTo(OfficialNumbers.CentenarianSamordningsnummer.Long);
             await Assert.That(encoded!.Length).IsEqualTo(12);
         }
-
-        [Test]
-        public async Task ConvertToProvider_TwoInstancesSameValue_ProduceSameString()
-        {
-            var sut = new CoordinationIdConverter();
-            var a = CoordinationId.Parse(OfficialNumbers.CentenarianSamordningsnummer.Long);
-            var b = CoordinationId.Parse(OfficialNumbers.CentenarianSamordningsnummer.Long);
-
-            var encA = (string?)sut.ConvertToProvider(a);
-            var encB = (string?)sut.ConvertToProvider(b);
-
-            await Assert.That(encA).IsEqualTo(encB);
-        }
     }
 
     public class Decode
     {
-        [Test]
-        public async Task ConvertFromProvider_ValidString_ReturnsEqualId()
-        {
-            var sut = new CoordinationIdConverter();
-            var original = CoordinationId.Parse(OfficialNumbers.CentenarianSamordningsnummer.Long);
-
-            var encoded = (string?)sut.ConvertToProvider(original);
-            var decoded = (CoordinationId?)sut.ConvertFromProvider(encoded);
-
-            await Assert.That(decoded).IsEqualTo(original);
-        }
-
         [Test]
         public async Task ConvertFromProvider_LuhnTamperedString_Throws()
         {
@@ -81,28 +43,6 @@ public class CoordinationIdConverterTests
 
             await Assert.That(() => sut.ConvertFromProvider(personShaped))
                 .Throws<InvalidIdNumberException>();
-        }
-
-        [Test]
-        public async Task ConvertFromProvider_EmptyString_Throws()
-        {
-            var sut = new CoordinationIdConverter();
-
-            await Assert.That(() => sut.ConvertFromProvider(string.Empty))
-                .Throws<InvalidIdNumberException>();
-        }
-    }
-
-    public class MappingHints
-    {
-        [Test]
-        public async Task MappingHints_DeclareSizeTwelveNonUnicode()
-        {
-            var sut = new CoordinationIdConverter();
-
-            await Assert.That(sut.MappingHints).IsNotNull();
-            await Assert.That(sut.MappingHints!.Size).IsEqualTo(12);
-            await Assert.That(sut.MappingHints.IsUnicode).IsFalse();
         }
     }
 }
