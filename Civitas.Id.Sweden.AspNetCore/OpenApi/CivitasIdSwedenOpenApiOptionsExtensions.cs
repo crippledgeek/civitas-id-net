@@ -25,6 +25,8 @@ public static class CivitasIdSwedenOpenApiOptionsExtensions
     /// <see cref="OpenApiOptions.CreateSchemaReferenceId"/>: set your own before the call.
     /// For a <c>PartialBirthDate?</c> that is the whole request body or response, ASP.NET Core still writes
     /// "null or this schema", so a strict validator refuses null there, as it does for <c>int?</c>.
+    /// The element of a list, an array or a dictionary of these types is written in place. Schema transformers that you
+    /// add after this call see it; those added before it do not.
     /// </remarks>
     /// <param name="options">The OpenAPI options to extend.</param>
     /// <returns>The same <paramref name="options"/> for chaining.</returns>

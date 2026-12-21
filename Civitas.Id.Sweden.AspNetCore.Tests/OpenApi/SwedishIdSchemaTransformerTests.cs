@@ -77,6 +77,32 @@ public class SwedishIdSchemaTransformerTests
         }
     }
 
+    /// <summary>
+    ///     Only a collection of a described type gets an element schema. One of another type, even one with its own
+    ///     converter, keeps what ASP.NET Core gives it.
+    /// </summary>
+    public class ElementSchemas
+    {
+        [Test]
+        [Arguments(typeof(List<PersonalId>), true, false)]
+        [Arguments(typeof(PartialBirthDate?[]), true, false)]
+        [Arguments(typeof(Dictionary<string, OrganisationId>), false, true)]
+        [Arguments(typeof(PartialBirthDate?), false, false)]
+        [Arguments(typeof(PersonalId), false, false)]
+        [Arguments(typeof(List<string>), false, false)]
+        [Arguments(typeof(List<JsonElement>), false, false)]
+        [Arguments(typeof(Dictionary<string, Version>), false, false)]
+        public async Task OnlyACollectionOfADescribedType_GetsOne(Type type, bool items, bool values)
+        {
+            var schema = new OpenApiSchema();
+
+            SwedishIdSchemaTransformer.AddElement(schema, JsonSerializerOptions.Web.GetTypeInfo(type));
+
+            await Assert.That(schema.Items is not null).IsEqualTo(items);
+            await Assert.That(schema.AdditionalProperties is not null).IsEqualTo(values);
+        }
+    }
+
     public class PartialBirthDates
     {
         /// <summary>The first three are what the converter writes; the rest do not have their structure.</summary>

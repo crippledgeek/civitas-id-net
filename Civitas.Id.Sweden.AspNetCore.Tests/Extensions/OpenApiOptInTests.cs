@@ -13,6 +13,22 @@ namespace Civitas.Id.Sweden.AspNetCore.Tests.Extensions;
 public sealed class OpenApiOptInTests
 {
     private const string OwnText = "The child's birth date.";
+    private const string Marked = " [app]";
+
+    private static readonly IReadOnlyList<Type> DescribedTypes =
+    [
+        typeof(PersonalId), typeof(CoordinationId), typeof(PhysicalPersonId), typeof(OrganisationId),
+        typeof(SwedishOfficialId), typeof(PartialBirthDate), typeof(PartialBirthDate?)
+    ];
+
+    /// <summary>Each described type in a list, an array and a dictionary, with the keyword for its element.</summary>
+    public static IEnumerable<(Type Collection, string Keyword, Type Element)> Collections() =>
+        DescribedTypes.SelectMany<Type, (Type, string, Type)>(static type =>
+        [
+            (typeof(IReadOnlyList<>).MakeGenericType(type), "items", type),
+            (type.MakeArrayType(), "items", type),
+            (typeof(Dictionary<,>).MakeGenericType(typeof(string), type), "additionalProperties", type)
+        ]);
 
     [Test]
     public async Task AddCivitasIdSwedenAspNetCore_Alone_DoesNotRegisterOpenApi()
@@ -94,6 +110,45 @@ public sealed class OpenApiOptInTests
         await Assert.That(schema.GetProperty("example").GetString()).IsEqualTo("1984-07");
     }
 
+    /// <summary>The element has the schema the type has on its own, written in place.</summary>
+    [Test]
+    [MethodDataSource(nameof(Collections))]
+    public async Task AddCivitasIdSwedenSchemas_DescribesTheElementsOfACollection(
+        Type collection, string keyword, Type element)
+    {
+        ArgumentNullException.ThrowIfNull(element);
+        var doc = await DocumentOf(e => e.MapGet("/probe", static () => Results.Ok())
+            .Produces(StatusCodes.Status200OK, collection)
+            .Produces(StatusCodes.Status201Created, typeof(Tuple<>).MakeGenericType(collection))
+            .Produces(StatusCodes.Status202Accepted, SwedishIdSchemaTransformer.WithoutNullable(element)));
+
+        var expected = Resolved(doc, ResponseSchema(doc, StatusCodes.Status202Accepted));
+        var response = ResponseSchema(doc, StatusCodes.Status200OK);
+        var property = doc.GetProperty("components").GetProperty("schemas").EnumerateObject()
+            .Single(static schema => schema.Name.StartsWith("Tuple", StringComparison.Ordinal))
+            .Value.GetProperty("properties").GetProperty("item1");
+
+        await Assert.That(JsonElement.DeepEquals(response.GetProperty(keyword), expected)).IsTrue();
+        await Assert.That(JsonElement.DeepEquals(property.GetProperty(keyword), expected)).IsTrue();
+    }
+
+    /// <summary>A transformer that is not idempotent, as one that adds an extension is, runs once on an element.</summary>
+    [Test]
+    public async Task AddCivitasIdSwedenSchemas_LetsALaterTransformerSeeAnElementOnce()
+    {
+        var doc = await DocumentOf(
+            static e => e.MapGet("/probe", static () => Results.Ok()).Produces<IReadOnlyList<PersonalId>>(),
+            static o => o.AddSchemaTransformer((schema, context, _) =>
+            {
+                if (context.JsonTypeInfo.Type == typeof(PersonalId)) schema.Description += Marked;
+                return Task.CompletedTask;
+            }));
+
+        var items = ResponseSchema(doc, StatusCodes.Status200OK).GetProperty("items");
+
+        await Assert.That(items.GetProperty("description").GetString()).EndsWith("." + Marked);
+    }
+
     [Test]
     public async Task AddCivitasIdSwedenSchemas_KeepsTheAppsOwnSchemaNames()
     {
@@ -111,7 +166,26 @@ public sealed class OpenApiOptInTests
         return options.CreateSchemaReferenceId(JsonSerializerOptions.Web.GetTypeInfo(typeof(T)));
     }
 
-    private static async Task<JsonElement> DocumentOf(Action<IEndpointRouteBuilder> map)
+    private static JsonElement ResponseSchema(JsonElement doc, int status)
+    {
+        return doc.GetProperty("paths").GetProperty("/probe").GetProperty("get").GetProperty("responses")
+            .GetProperty($"{status}").GetProperty("content").GetProperty("application/json").GetProperty("schema");
+    }
+
+    /// <summary>The schema itself, or the component a reference points to.</summary>
+    private static JsonElement Resolved(JsonElement doc, JsonElement schema)
+    {
+        return schema.TryGetProperty("$ref", out var reference)
+            ? doc.GetProperty("components").GetProperty("schemas").GetProperty(reference.GetString()!.Split('/')[^1])
+            : schema;
+    }
+
+    private static void Ignore(OpenApiOptions options)
+    {
+    }
+
+    private static async Task<JsonElement> DocumentOf(
+        Action<IEndpointRouteBuilder> map, Action<OpenApiOptions>? afterTheLibrary = null)
     {
         using var host = await new HostBuilder()
             .ConfigureWebHost(web => web
@@ -119,7 +193,7 @@ public sealed class OpenApiOptInTests
                 .ConfigureServices(s =>
                 {
                     s.AddCivitasIdSwedenAspNetCore();
-                    s.AddOpenApi(opts => opts.AddCivitasIdSwedenSchemas());
+                    s.AddOpenApi(opts => (afterTheLibrary ?? Ignore)(opts.AddCivitasIdSwedenSchemas()));
                     s.AddRouting();
                 })
                 .Configure(app =>
