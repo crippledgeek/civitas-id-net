@@ -137,14 +137,14 @@ public sealed class CoordinationIdFaker : IPersonIdFaker<CoordinationId>
         return new CoordinationIdFaker(seed);
     }
 
-    /// <inheritdoc cref="PersonIdGenerator.Generate(IdValidity, DateOnly?, IdGender?)" />
-    internal GeneratedId Generate(IdValidity validity, DateOnly? birthDate = null, IdGender? gender = null)
+    /// <inheritdoc cref="PersonalIdFaker.Generate(IdValidity, DateOnly?, IdGender?)" />
+    public GeneratedId Generate(IdValidity validity, DateOnly? birthDate = null, IdGender? gender = null)
     {
         return _generator.Generate(validity, birthDate, gender);
     }
 
-    /// <inheritdoc cref="PersonIdGenerator.Generate(IdDefect, DateOnly?, IdGender?)" />
-    internal InvalidGeneratedId Generate(IdDefect defect, DateOnly? birthDate = null, IdGender? gender = null)
+    /// <inheritdoc cref="PersonalIdFaker.Generate(IdDefect, DateOnly?, IdGender?)" />
+    public InvalidGeneratedId Generate(IdDefect defect, DateOnly? birthDate = null, IdGender? gender = null)
     {
         return _generator.Generate(defect, birthDate, gender);
     }
@@ -157,9 +157,9 @@ public sealed class CoordinationIdFaker : IPersonIdFaker<CoordinationId>
     ///     Only the year is known and it ends in 00, which a number has for an unknown year.
     /// </exception>
     /// <exception cref="ArgumentOutOfRangeException">
-    ///     <paramref name="gender" /> is not defined, or the year is one that the library does not accept.
+    ///     <paramref name="gender" /> is not defined, or the year is before 1800 or after 2099.
     /// </exception>
-    internal CoordinationId Generate(PartialBirthDate birthDate, IdGender? gender = null)
+    public CoordinationId Generate(PartialBirthDate birthDate, IdGender? gender = null)
     {
         if (birthDate.Precision == BirthDatePrecision.Year && birthDate.Year % SwedishIdParsing.YearsPerCentury == 0)
             throw new ArgumentException("A number cannot tell this year from an unknown one.", nameof(birthDate));

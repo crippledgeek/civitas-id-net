@@ -1,7 +1,10 @@
-namespace Civitas.Id.Sweden.Fakers.Internal;
+using JetBrains.Annotations;
+
+namespace Civitas.Id.Sweden.Fakers;
 
 /// <summary>Whether a generated number is valid.</summary>
-internal enum IdValidity
+[PublicAPI]
+public enum IdValidity
 {
     /// <summary>The number follows every rule.</summary>
     Valid,

@@ -15,7 +15,7 @@
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <PackageId>Civitas.Id.Sweden.Fakers</PackageId>
-    <Description>Algorithmic fakers for valid Swedish official ID numbers (personnummer, samordningsnummer, organisationsnummer). Default constructor uses cryptographically secure RNG (System.Security.Cryptography.RandomNumberGenerator). Seeded and caller-injected Random overloads exist for deterministic test fixtures; do not rely on them for security-sensitive values.</Description>
+    <Description>Algorithmic fakers for Swedish official ID numbers (personnummer, samordningsnummer, organisationsnummer): valid ones, and invalid ones with a known defect. Default constructor uses cryptographically secure RNG (System.Security.Cryptography.RandomNumberGenerator). Seeded and caller-injected Random overloads exist for deterministic test fixtures; do not rely on them for security-sensitive values.</Description>
   </PropertyGroup>
 
   <ItemGroup>

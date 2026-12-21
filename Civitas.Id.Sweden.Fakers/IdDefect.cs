@@ -1,7 +1,15 @@
-namespace Civitas.Id.Sweden.Fakers.Internal;
+using JetBrains.Annotations;
+
+namespace Civitas.Id.Sweden.Fakers;
 
 /// <summary>The one rule a deliberately invalid number breaks.</summary>
-internal enum IdDefect
+/// <remarks>
+///     A personnummer and a samordningsnummer can have every defect but <see cref="LeadingZero" />. A legal person's
+///     organisation number can have <see cref="WrongCheckDigit" />, <see cref="LeadingZero" />, <see cref="TooShort" />,
+///     <see cref="TooLong" />, <see cref="NonAsciiDigit" /> and <see cref="MisplacedSeparator" />.
+/// </remarks>
+[PublicAPI]
+public enum IdDefect
 {
     /// <summary>The last digit does not match the others.</summary>
     WrongCheckDigit,

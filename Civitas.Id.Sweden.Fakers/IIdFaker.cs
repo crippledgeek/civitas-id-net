@@ -20,9 +20,9 @@ namespace Civitas.Id.Sweden.Fakers;
 ///         rely on the seeded path for security-sensitive scenarios.
 ///     </para>
 ///     <para>
-///         A generated number is valid, so it can be the number of a real person or organisation. Do not publish it
-///         or send it to a live service. Skatteverket publishes personnummer and samordningsnummer that are
-///         meant for test environments.
+///         A generated number can be the number of a real person or organisation, and an invalid one can hold
+///         enough of such a number to recover it. Do not publish it or send it to a live service. Skatteverket
+///         publishes personnummer and samordningsnummer that are meant for test environments.
 ///     </para>
 /// </remarks>
 /// <typeparam name="T">The concrete <see cref="SwedishOfficialId" /> subtype produced.</typeparam>

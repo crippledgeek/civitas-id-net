@@ -1,4 +1,5 @@
 using Civitas.Id.Sweden.Core;
+using Civitas.Id.Sweden.Fakers;
 using Civitas.Id.Sweden.Format;
 
 namespace HierarchyClosed;
@@ -17,4 +18,9 @@ internal sealed record OutsidePersonId(PhysicalPersonId Source) : PhysicalPerson
 {
     // Out of reach, so this line is an error too. It would compile if the member became protected again.
     protected override char GenderDigit => '0';
+}
+
+internal sealed record OutsideGeneratedId(GeneratedId Source) : GeneratedId(Source)
+{
+    public override string Text => "";
 }

@@ -2,7 +2,7 @@
 
 [![NuGet](https://img.shields.io/nuget/v/Civitas.Id.Sweden.Fakers.svg)](https://www.nuget.org/packages/Civitas.Id.Sweden.Fakers)
 
-Algorithmic fakers producing deterministic, valid Swedish official ID numbers for testing.
+Algorithmic fakers producing Swedish official ID numbers for testing: valid ones and, on request, invalid ones.
 Companion to [Civitas.Id.Sweden](https://www.nuget.org/packages/Civitas.Id.Sweden).
 
 The default constructor uses `RandomNumberGenerator` (cryptographically secure). Seeded
@@ -52,8 +52,31 @@ An organisation number has no date. `OrganisationIdFaker.Generate` with a date t
 trader born on it, as `SwedishOfficialIdFaker.Generate(DateOnly)` does when it draws an organisationsnummer.
 Store such a number with `ToRoundTripString()`: `OrganisationId.Parse` does not read its ten digits back.
 
-Generated numbers are valid, so one can be the number of a real person or organisation. Do not publish them or send them
-to a live service. Skatteverket publishes personnummer and samordningsnummer that are meant for test environments.
+## Invalid numbers and unknown birth dates
+
+The methods above return typed IDs, which are always valid. To test how your code handles a number that it must reject,
+ask for a number as text:
+
+```csharp
+InvalidGeneratedId wrong = PersonalIdFaker.Default.Generate(IdDefect.WrongCheckDigit);
+string text = wrong.Text;
+
+// A random defect, for a woman born on a given date
+GeneratedId any = PersonalIdFaker.Default.Generate(IdValidity.Invalid, new DateOnly(1985, 1, 31), IdGender.Female);
+
+// A samordningsnummer that leaves the day of birth out. No other method does.
+CoordinationId partial = CoordinationIdFaker.Default.Generate(PartialBirthDate.OfYearMonth(1985, 1));
+```
+
+An invalid number breaks exactly one rule, which is in `Defect`. `IdDefect` lists the rules and says which numbers can
+break them. `ToString()` leaves the number out. `Text` holds it, and so does what a JSON serializer or a structured log
+writes of the result.
+
+## Handling generated numbers
+
+A generated number can be the number of a real person or organisation, and an invalid one can hold enough of such a
+number to recover it. Do not publish them or send them to a live service. Skatteverket publishes personnummer and
+samordningsnummer that are meant for test environments.
 
 Test data that version 1 generated and you stored can hold a person's number, a sole trader's included, with the
 serial 000, about one in five hundred for women. Version 2 rejects those: generate them again.
