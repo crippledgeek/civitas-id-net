@@ -1,5 +1,3 @@
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Format;
 using JetBrains.Annotations;
@@ -12,12 +10,9 @@ namespace Civitas.Id.Sweden.Json.Converters;
 /// </summary>
 /// <inheritdoc cref="CivitasIdSwedenJsonConverters" path="/remarks"/>
 [PublicAPI]
-public sealed class CoordinationIdJsonConverter : JsonConverter<CoordinationId>
+public sealed class CoordinationIdJsonConverter : SwedishIdJsonConverter<CoordinationId>
 {
     private static readonly Func<string, TimeProvider, CoordinationId> ParseAgainst = CoordinationId.Parse;
-
-    private readonly Func<string, CoordinationId> _parse;
-    private readonly Func<CoordinationId, string> _text;
 
     /// <summary>Creates a converter that writes <see cref="PnrFormat.LongFormat"/>, read against the system clock.</summary>
     public CoordinationIdJsonConverter()
@@ -35,20 +30,7 @@ public sealed class CoordinationIdJsonConverter : JsonConverter<CoordinationId>
     }
 
     internal CoordinationIdJsonConverter(PersonFormat format)
+        : base(format.Parser(ParseAgainst), format.TextOf)
     {
-        _parse = format.Parser(ParseAgainst);
-        _text = format.TextOf;
-    }
-
-    /// <inheritdoc />
-    public override CoordinationId Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-    {
-        return JsonStrings.Read(ref reader, _parse);
-    }
-
-    /// <inheritdoc />
-    public override void Write(Utf8JsonWriter writer, CoordinationId value, JsonSerializerOptions options)
-    {
-        JsonStrings.Write(writer, value, _text);
     }
 }

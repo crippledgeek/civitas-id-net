@@ -1,5 +1,3 @@
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Format;
@@ -14,14 +12,11 @@ namespace Civitas.Id.Sweden.Json.Converters;
 /// </summary>
 /// <inheritdoc cref="CivitasIdSwedenJsonConverters" path="/remarks"/>
 [PublicAPI]
-public sealed class PhysicalPersonIdJsonConverter : JsonConverter<PhysicalPersonId>
+public sealed class PhysicalPersonIdJsonConverter : SwedishIdJsonConverter<PhysicalPersonId>
 {
     private static readonly Func<string, TimeProvider, PhysicalPersonId> ParseAgainst = static (text, clock) =>
         SwedishOfficialId.ParseAny(text, clock) as PhysicalPersonId
         ?? throw new InvalidIdNumberException(text, InvalidIdNumberReason.UnsupportedIdType);
-
-    private readonly Func<string, PhysicalPersonId> _parse;
-    private readonly Func<PhysicalPersonId, string> _text;
 
     /// <summary>Creates a converter that writes <see cref="PnrFormat.LongFormat"/>, read against the system clock.</summary>
     public PhysicalPersonIdJsonConverter()
@@ -39,20 +34,7 @@ public sealed class PhysicalPersonIdJsonConverter : JsonConverter<PhysicalPerson
     }
 
     internal PhysicalPersonIdJsonConverter(PersonFormat format)
+        : base(format.Parser(ParseAgainst), format.TextOf)
     {
-        _parse = format.Parser(ParseAgainst);
-        _text = format.TextOf;
-    }
-
-    /// <inheritdoc />
-    public override PhysicalPersonId Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-    {
-        return JsonStrings.Read(ref reader, _parse);
-    }
-
-    /// <inheritdoc />
-    public override void Write(Utf8JsonWriter writer, PhysicalPersonId value, JsonSerializerOptions options)
-    {
-        JsonStrings.Write(writer, value, _text);
     }
 }

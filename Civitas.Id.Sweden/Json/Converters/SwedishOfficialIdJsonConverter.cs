@@ -1,6 +1,4 @@
 using System.Diagnostics;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Format;
 using JetBrains.Annotations;
@@ -22,12 +20,9 @@ namespace Civitas.Id.Sweden.Json.Converters;
 /// </para>
 /// </remarks>
 [PublicAPI]
-public sealed class SwedishOfficialIdJsonConverter : JsonConverter<SwedishOfficialId>
+public sealed class SwedishOfficialIdJsonConverter : SwedishIdJsonConverter<SwedishOfficialId>
 {
     private static readonly Func<string, TimeProvider, SwedishOfficialId> ParseAgainst = SwedishOfficialId.ParseAny;
-
-    private readonly Func<string, SwedishOfficialId> _parse;
-    private readonly Func<SwedishOfficialId, string> _text;
 
     /// <summary>Creates a converter that writes <see cref="PnrFormat.LongFormat"/>, read against the system clock.</summary>
     public SwedishOfficialIdJsonConverter()
@@ -45,25 +40,14 @@ public sealed class SwedishOfficialIdJsonConverter : JsonConverter<SwedishOffici
     }
 
     internal SwedishOfficialIdJsonConverter(PersonFormat format)
+        : base(format.Parser(ParseAgainst), TextIn(format))
     {
-        _parse = format.Parser(ParseAgainst);
-        _text = id => id switch
-        {
-            PhysicalPersonId person => format.TextOf(person),
-            OrganisationId organisation => organisation.ToRoundTripString(),
-            _ => throw new UnreachableException($"Unsupported {nameof(SwedishOfficialId)} subtype: {id.GetType()}.")
-        };
     }
 
-    /// <inheritdoc />
-    public override SwedishOfficialId Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    private static Func<SwedishOfficialId, string> TextIn(PersonFormat format) => id => id switch
     {
-        return JsonStrings.Read(ref reader, _parse);
-    }
-
-    /// <inheritdoc />
-    public override void Write(Utf8JsonWriter writer, SwedishOfficialId value, JsonSerializerOptions options)
-    {
-        JsonStrings.Write(writer, value, _text);
-    }
+        PhysicalPersonId person => format.TextOf(person),
+        OrganisationId organisation => organisation.ToRoundTripString(),
+        _ => throw new UnreachableException($"Unsupported {nameof(SwedishOfficialId)} subtype: {id.GetType()}.")
+    };
 }

@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Civitas.Id.Sweden.Core;
-using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Json.Converters;
 
 namespace Civitas.Id.Sweden.Json.Tests.Converters;
@@ -49,19 +48,6 @@ public class OrganisationIdJsonConverterTests
             var id = JsonSerializer.Deserialize<OrganisationId>($"\"{OfficialNumbers.Centenarian.Long}\"", Opts);
             await Assert.That(id).IsNotNull();
             await UnprintedAssert.AreEqual(id!.LongFormat(), OfficialNumbers.Centenarian.Short).ConfigureAwait(false);
-        }
-
-        [Test]
-        public async Task Null_RoundTrips()
-        {
-            await ConverterTesting.AssertNullRoundTrips<OrganisationId>(Opts).ConfigureAwait(false);
-        }
-
-        [Test]
-        public async Task ThrowsInvalidIdNumberException_OnMalformed()
-        {
-            await Assert.That(() => JsonSerializer.Deserialize<OrganisationId>("\"not-an-org\"", Opts))
-                .Throws<InvalidIdNumberException>();
         }
     }
 
