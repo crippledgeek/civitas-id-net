@@ -41,26 +41,120 @@ public sealed record PersonalId : PhysicalPersonId,
     static bool ISwedishPersonIdHooks<PersonalId>.IsDayValid(int encodedDay)
         => encodedDay is >= 1 and <= 31;
 
-    static int ISwedishPersonIdHooks<PersonalId>.CalendarDay(int encodedDay)
-        => encodedDay;
-
     static PersonalId ISwedishPersonIdHooks<PersonalId>.FromValidated(string normalised12)
         => new(normalised12);
 
-    /// <summary>The date of birth encoded in this personnummer.</summary>
-    public override DateOnly BirthDate
-    {
-        get
-        {
-            var year = int.Parse(_normalised.AsSpan(0, 4), CultureInfo.InvariantCulture);
-            var month = int.Parse(_normalised.AsSpan(4, 2), CultureInfo.InvariantCulture);
-            var day = int.Parse(_normalised.AsSpan(6, 2), CultureInfo.InvariantCulture);
-            return new DateOnly(year, month, day);
-        }
-    }
+    /// <summary>The birth date, which a personnummer always has the whole of.</summary>
+    public DateOnly BirthDate => DateOnly.ParseExact(_normalised.AsSpan(0, 8), "yyyyMMdd", CultureInfo.InvariantCulture);
 
     /// <inheritdoc />
     private protected override char GenderDigit => _normalised[10];
+
+    /// <summary>The age in whole years on a date.</summary>
+    /// <param name="today">The date to give the age on.</param>
+    /// <returns>The age in years.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     <paramref name="today" /> is before <see cref="BirthDate" />. <see cref="PhysicalPersonId.TryGetAge(DateOnly, out int)" />
+    ///     returns false instead.
+    /// </exception>
+    [Pure]
+    [NonNegativeValue]
+    public int GetAge(DateOnly today)
+    {
+        return TryGetAge(today, out var age)
+            ? age
+            : throw new ArgumentOutOfRangeException(nameof(today), "The date is before the birth date.");
+    }
+
+    /// <summary>
+    ///     The age in whole years today in Sweden (<c>Europe/Stockholm</c>), whatever the time zone of the host.
+    /// </summary>
+    /// <returns>The age in years.</returns>
+    /// <exception cref="InvalidOperationException">
+    ///     The birth date is in the future, or the host has no data for the time zone.
+    ///     <see cref="PhysicalPersonId.TryGetAge(out int)" /> returns false for a future birth date.
+    /// </exception>
+    [NonNegativeValue]
+    public int GetAge()
+    {
+        return AgeToday(SwedenClock.Today());
+    }
+
+    /// <summary>The age in whole years on the clock's date in Sweden (<c>Europe/Stockholm</c>).</summary>
+    /// <param name="timeProvider">The clock. Its local time zone is not used.</param>
+    /// <returns>The age in years.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="timeProvider" /> is null.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The birth date is after the clock's date, or the host has no data for the time zone.
+    ///     <see cref="PhysicalPersonId.TryGetAge(TimeProvider, out int)" /> returns false for a birth date after the
+    ///     clock's date.
+    /// </exception>
+    [NonNegativeValue]
+    public int GetAge(TimeProvider timeProvider)
+    {
+        return AgeToday(SwedenClock.Today(timeProvider));
+    }
+
+    /// <summary>The age on a clock's date. The caller did not pass it, so no argument is out of range before the birth date.</summary>
+    private int AgeToday(DateOnly today)
+    {
+        return TryGetAge(today, out var age)
+            ? age
+            : throw new InvalidOperationException("The birth date is in the future.");
+    }
+
+    /// <summary>Whether the person is 18 or older on a date.</summary>
+    /// <param name="today">The date to answer for.</param>
+    /// <returns>False also before the birth date.</returns>
+    [Pure]
+    public bool IsAdult(DateOnly today)
+    {
+        return TryIsAdult(today, out var isAdult) && isAdult;
+    }
+
+    /// <summary>Whether the person is 18 or older today in Sweden (<c>Europe/Stockholm</c>).</summary>
+    /// <returns>False also when the birth date is in the future.</returns>
+    /// <exception cref="InvalidOperationException">The host has no data for the time zone.</exception>
+    public bool IsAdult()
+    {
+        return IsAdult(SwedenClock.Today());
+    }
+
+    /// <summary>Whether the person is 18 or older on the clock's date in Sweden (<c>Europe/Stockholm</c>).</summary>
+    /// <param name="timeProvider">The clock. Its local time zone is not used.</param>
+    /// <returns>False also when the birth date is after the clock's date.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="timeProvider" /> is null.</exception>
+    /// <exception cref="InvalidOperationException">The host has no data for the time zone.</exception>
+    public bool IsAdult(TimeProvider timeProvider)
+    {
+        return IsAdult(SwedenClock.Today(timeProvider));
+    }
+
+    /// <summary>Whether the person is under 18, or not yet born, on a date.</summary>
+    /// <param name="today">The date to answer for.</param>
+    [Pure]
+    public bool IsChild(DateOnly today)
+    {
+        return !IsAdult(today);
+    }
+
+    /// <summary>Whether the person is under 18, or not yet born, today in Sweden (<c>Europe/Stockholm</c>).</summary>
+    /// <exception cref="InvalidOperationException">The host has no data for the time zone.</exception>
+    public bool IsChild()
+    {
+        return !IsAdult();
+    }
+
+    /// <summary>
+    ///     Whether the person is under 18, or not yet born, on the clock's date in Sweden (<c>Europe/Stockholm</c>).
+    /// </summary>
+    /// <param name="timeProvider">The clock. Its local time zone is not used.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="timeProvider" /> is null.</exception>
+    /// <exception cref="InvalidOperationException">The host has no data for the time zone.</exception>
+    public bool IsChild(TimeProvider timeProvider)
+    {
+        return !IsAdult(timeProvider);
+    }
 
     // ── IParsable<PersonalId> contract ──
     // The provider parameter is accepted and ignored (Swedish IDs are culture-invariant).

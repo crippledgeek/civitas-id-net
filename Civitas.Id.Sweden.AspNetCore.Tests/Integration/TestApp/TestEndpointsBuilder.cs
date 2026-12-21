@@ -17,7 +17,8 @@ namespace Civitas.Id.Sweden.AspNetCore.Tests.Integration.TestApp;
 /// <list type="bullet">
 /// <item><b>/customers/{id}</b> (GET) — typed-route binding. Consumed by
 /// <c>ResponseShapeTests</c>, <c>CustomizeProblemDetailsTests</c>,
-/// <c>ProblemDetailsSnapshotTests</c>, <c>ErrorPathTests</c>.</item>
+/// <c>ProblemDetailsSnapshotTests</c>, <c>ErrorPathTests</c>,
+/// <c>RouteBindingTests</c>. A birth date in the future gives 400.</item>
 ///
 /// <item><b>/lookup</b> (GET, query) — typed-query binding. Consumed by
 /// <c>RouteBindingTests</c> and friends.</item>
@@ -68,7 +69,9 @@ internal static class TestEndpointsBuilder
 
         // -- Typed-route + typed-query + typed-body --------------------------
         _ = endpoints.MapGet("/customers/{id}", (PersonalId id) =>
-            Results.Ok(new CustomerResponse(id, id.GetAge(), id.IsAdult())));
+            id.TryGetAge(out var age)
+                ? Results.Ok(new CustomerResponse(id, age, id.IsAdult()))
+                : Results.BadRequest());
 
         _ = endpoints.MapGet("/lookup", (PersonalId id) =>
             Results.Ok(new LookupResponse(id)));

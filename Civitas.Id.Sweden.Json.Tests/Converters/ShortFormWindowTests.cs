@@ -52,8 +52,8 @@ public class ShortFormWindowTests
 
     private static DateOnly DateOf(WritingDate date, PhysicalPersonId bearer) => date switch
     {
-        WritingDate.BeforeBirth => bearer.BirthDate.AddDays(-1),
-        WritingDate.OfBirth => bearer.BirthDate,
+        WritingDate.BeforeBirth => bearer.WholeBirthDate().AddDays(-1),
+        WritingDate.OfBirth => bearer.WholeBirthDate(),
         WritingDate.LastReadable => MidYear.DateIn(LastReadable(bearer)),
         WritingDate.AfterLastReadable => MidYear.DateIn(LastReadable(bearer) + 1),
         _ => throw new ArgumentOutOfRangeException(nameof(date), date, null)

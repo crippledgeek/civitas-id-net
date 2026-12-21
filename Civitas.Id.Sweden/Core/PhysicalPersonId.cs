@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text.Json.Serialization;
 using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Format;
@@ -14,20 +15,9 @@ namespace Civitas.Id.Sweden.Core;
 ///     (samordningsnummer).
 /// </summary>
 /// <remarks>
-///     <para>
-///         This intermediate abstract record exists because <see cref="OrganisationId" />
-///         shares the parsing/formatting surface of <see cref="SwedishOfficialId" /> but
-///         does not carry a date of birth. Hoisting the age-related members to a
-///         person-specific base preserves the sum-type sealed hierarchy while letting
-///         <see cref="PersonalId" /> and <see cref="CoordinationId" /> share their
-///         identical age computation logic via Template Method.
-///     </para>
-///     <para>
-///         JIT devirtualisation handles the abstract <see cref="BirthDate" /> hook
-///         without measurable overhead for sealed records on .NET 10; NativeAOT
-///         devirtualises via Class Hierarchy Analysis. Compatible with
-///         <c>IsAotCompatible=true</c>.
-///     </para>
+///     A samordningsnummer can lack parts of the birth date, so what this type says about the date and the age can be
+///     that there is no answer. A personnummer always has the whole date, and <see cref="PersonalId" /> has the members
+///     that rely on it.
 /// </remarks>
 [JsonConverter(typeof(PhysicalPersonIdJsonConverter))]
 public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, IUtf8SpanFormattable
@@ -53,17 +43,17 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
         _normalised = normalised12;
     }
 
-    /// <summary>The decoded date of birth for this ID.</summary>
-    /// <remarks>
-    ///     Kept abstract on this base because the day-decoding rule differs
-    ///     between subtypes: <see cref="PersonalId"/> reads the day digits
-    ///     literally, while <see cref="CoordinationId"/> subtracts 60 (the
-    ///     samordningsnummer day-offset convention).
-    /// </remarks>
-    public abstract DateOnly BirthDate { get; }
-
     /// <summary>The parts of the birth date that the number contains.</summary>
-    public PartialBirthDate KnownBirthDate => PartialBirthDate.Of(BirthDate);
+    public PartialBirthDate KnownBirthDate
+    {
+        get
+        {
+            var year = int.Parse(_normalised.AsSpan(0, 4), CultureInfo.InvariantCulture);
+            var month = int.Parse(_normalised.AsSpan(4, 2), CultureInfo.InvariantCulture);
+            var encodedDay = int.Parse(_normalised.AsSpan(6, 2), CultureInfo.InvariantCulture);
+            return new PartialBirthDate(year, month, SwedishIdParsing.CalendarDay(encodedDay));
+        }
+    }
 
     /// <summary>The gender-encoding digit from the normalised ID (digit 11 of the 12-digit form).</summary>
     /// <remarks>
@@ -80,59 +70,6 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     /// <summary>True if the gender digit is even — female.</summary>
     public bool IsFemale => !IsMale;
 
-    /// <summary>
-    ///     Returns the age in full years on the given date.
-    /// </summary>
-    /// <param name="today">The reference date for age calculation.</param>
-    /// <returns>
-    ///     The age in years (years since <see cref="BirthDate" />, not crossing the next birthday). It is negative
-    ///     before the birth date, which a number written with its century can have in the future: -1 in the year up to it.
-    /// </returns>
-    [Pure]
-    public int GetAge(DateOnly today)
-    {
-        return AgeRule.YearsOn(BirthDate, today);
-    }
-
-    /// <summary>
-    ///     Returns the person's age in whole years as of the current calendar date
-    ///     in Sweden's civil timezone (<c>Europe/Stockholm</c>), regardless of the
-    ///     host process's local timezone.
-    /// </summary>
-    /// <remarks>
-    ///     For deterministic results, pass an explicit <see cref="DateOnly" />
-    ///     via <see cref="GetAge(DateOnly)" /> or a <see cref="TimeProvider" /> via
-    ///     <see cref="GetAge(TimeProvider)" />. The Stockholm pin reflects
-    ///     Föräldrabalken 9 kap 1 § + Lag (1930:173) §1 + Förordning (1979:988) /
-    ///     Förordning (2001:127); see project documentation for legal-compliance
-    ///     citations.
-    /// </remarks>
-    /// <returns>The age in years, negative before the birth date; see <see cref="GetAge(DateOnly)" />.</returns>
-    public int GetAge()
-    {
-        return GetAge(SwedenClock.Today());
-    }
-
-    /// <summary>
-    ///     Returns the person's age in whole years as of the current calendar date
-    ///     in Sweden's civil timezone (<c>Europe/Stockholm</c>), using
-    ///     <paramref name="timeProvider" /> only to obtain the current UTC instant.
-    /// </summary>
-    /// <param name="timeProvider">
-    ///     The time provider used to determine the current UTC instant. The library
-    ///     converts the UTC instant to Sweden's civil timezone (<c>Europe/Stockholm</c>);
-    ///     the provider's <see cref="TimeProvider.LocalTimeZone" /> is intentionally
-    ///     ignored to prevent host-timezone drift on cloud containers.
-    /// </param>
-    /// <exception cref="ArgumentNullException">
-    ///     Thrown when <paramref name="timeProvider" /> is <see langword="null" />.
-    /// </exception>
-    /// <returns>The age in years, negative before the birth date; see <see cref="GetAge(DateOnly)" />.</returns>
-    public int GetAge(TimeProvider timeProvider)
-    {
-        return GetAge(SwedenClock.Today(timeProvider));
-    }
-
     /// <summary>Gives the age in whole years on a date, when the number has the whole birth date.</summary>
     /// <param name="today">The date to give the age on.</param>
     /// <param name="age">The age in years, or 0 when there is none.</param>
@@ -146,6 +83,7 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     /// <summary>Gives the age in whole years today in Sweden, when the number has the whole birth date.</summary>
     /// <param name="age">The age in years, or 0 when there is none.</param>
     /// <returns>False when a part of the birth date is unknown, or the birth date is in the future.</returns>
+    /// <exception cref="InvalidOperationException">The host has no data for the time zone <c>Europe/Stockholm</c>.</exception>
     public bool TryGetAge(out int age)
     {
         return TryGetAge(SwedenClock.Today(), out age);
@@ -158,6 +96,7 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     /// <param name="age">The age in years, or 0 when there is none.</param>
     /// <returns>False when a part of the birth date is unknown, or the birth date is in the future.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="timeProvider" /> is null.</exception>
+    /// <exception cref="InvalidOperationException">The host has no data for the time zone <c>Europe/Stockholm</c>.</exception>
     public bool TryGetAge(TimeProvider timeProvider, out int age)
     {
         return TryGetAge(SwedenClock.Today(timeProvider), out age);
@@ -183,6 +122,7 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     /// <summary>Tells whether the person is 18 or older today in Sweden, when the number's date parts determine it.</summary>
     /// <param name="isAdult">The answer. False when there is none, which does not mean that the person is a minor.</param>
     /// <returns>Whether there is an answer; see <see cref="TryIsAdult(DateOnly, out bool)" />.</returns>
+    /// <exception cref="InvalidOperationException">The host has no data for the time zone <c>Europe/Stockholm</c>.</exception>
     public bool TryIsAdult(out bool isAdult)
     {
         return TryIsAdult(SwedenClock.Today(), out isAdult);
@@ -196,83 +136,10 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     /// <param name="isAdult">The answer. False when there is none, which does not mean that the person is a minor.</param>
     /// <returns>Whether there is an answer; see <see cref="TryIsAdult(DateOnly, out bool)" />.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="timeProvider" /> is null.</exception>
+    /// <exception cref="InvalidOperationException">The host has no data for the time zone <c>Europe/Stockholm</c>.</exception>
     public bool TryIsAdult(TimeProvider timeProvider, out bool isAdult)
     {
         return TryIsAdult(SwedenClock.Today(timeProvider), out isAdult);
-    }
-
-    /// <summary>True if the person is 18 or older on the given date.</summary>
-    /// <param name="today">The reference date for the age check.</param>
-    [Pure]
-    public bool IsAdult(DateOnly today)
-    {
-        return GetAge(today) >= AdultAge;
-    }
-
-    /// <summary>
-    ///     True if the person is 18 or older as of the current calendar date in
-    ///     Sweden's civil timezone (<c>Europe/Stockholm</c>), regardless of the
-    ///     host process's local timezone. For deterministic results, use
-    ///     <see cref="IsAdult(DateOnly)" /> or <see cref="IsAdult(TimeProvider)" />.
-    /// </summary>
-    public bool IsAdult()
-    {
-        return IsAdult(SwedenClock.Today());
-    }
-
-    /// <summary>
-    ///     Returns <see langword="true" /> if the person is 18 or older as of the
-    ///     current calendar date in Sweden's civil timezone (<c>Europe/Stockholm</c>).
-    /// </summary>
-    /// <param name="timeProvider">
-    ///     The time provider used to determine the current UTC instant. The library
-    ///     converts the UTC instant to Sweden's civil timezone (<c>Europe/Stockholm</c>);
-    ///     the provider's <see cref="TimeProvider.LocalTimeZone" /> is intentionally
-    ///     ignored to prevent host-timezone drift on cloud containers.
-    /// </param>
-    /// <exception cref="ArgumentNullException">
-    ///     Thrown when <paramref name="timeProvider" /> is <see langword="null" />.
-    /// </exception>
-    public bool IsAdult(TimeProvider timeProvider)
-    {
-        return IsAdult(SwedenClock.Today(timeProvider));
-    }
-
-    /// <summary>True if the person is younger than 18, or not yet born, on the given date.</summary>
-    /// <param name="today">The reference date for the age check.</param>
-    [Pure]
-    public bool IsChild(DateOnly today)
-    {
-        return !IsAdult(today);
-    }
-
-    /// <summary>
-    ///     True if the person is younger than 18, or not yet born, as of the current calendar date
-    ///     in Sweden's civil timezone (<c>Europe/Stockholm</c>), regardless of the
-    ///     host process's local timezone. For deterministic results, use
-    ///     <see cref="IsChild(DateOnly)" /> or <see cref="IsChild(TimeProvider)" />.
-    /// </summary>
-    public bool IsChild()
-    {
-        return !IsAdult();
-    }
-
-    /// <summary>
-    ///     Returns <see langword="true" /> if the person is under 18, or not yet born, as of the
-    ///     current calendar date in Sweden's civil timezone (<c>Europe/Stockholm</c>).
-    /// </summary>
-    /// <param name="timeProvider">
-    ///     The time provider used to determine the current UTC instant. The library
-    ///     converts the UTC instant to Sweden's civil timezone (<c>Europe/Stockholm</c>);
-    ///     the provider's <see cref="TimeProvider.LocalTimeZone" /> is intentionally
-    ///     ignored to prevent host-timezone drift on cloud containers.
-    /// </param>
-    /// <exception cref="ArgumentNullException">
-    ///     Thrown when <paramref name="timeProvider" /> is <see langword="null" />.
-    /// </exception>
-    public bool IsChild(TimeProvider timeProvider)
-    {
-        return !IsAdult(timeProvider);
     }
 
     /// <summary>
@@ -298,7 +165,7 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
         var fullYear = inferredOn is { } today
             ? SwedishIdParsing.InferBirthYear(match.Year, match.Delimiter == '+', today)
             : SwedishIdParsing.ComposeYear(match.CenturyValue, match.Year);
-        var realDay = TSelf.CalendarDay(match.Day);
+        var realDay = SwedishIdParsing.CalendarDay(match.Day);
 
         if (SwedishIdParsing.RejectPersonShapedBody(in match, fullYear, realDay, inferredOn) is { } reason)
             return ParseOutcome<TSelf>.Failure(reason);
@@ -328,6 +195,10 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     /// <exception cref="ArgumentNullException">
     ///     Thrown when <paramref name="timeProvider"/> is <see langword="null"/>.
     /// </exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The format infers the separator of a person's number, and the host has no data for the time zone
+    ///     <c>Europe/Stockholm</c>.
+    /// </exception>
     public string Format(PnrFormat format, TimeProvider timeProvider)
         => PnrFormatter.Write(RequestFor(format, ReferenceDate.From(timeProvider)));
 
@@ -346,7 +217,7 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
         return new FormatRequest
         {
             Digits = _normalised,
-            BirthYear = PnrFormatter.InfersSeparator(format) ? BirthDate.Year : null,
+            BirthYear = PnrFormatter.InfersSeparator(format) ? KnownBirthDate.Year : null,
             Format = format,
             WrittenOn = writtenOn
         };
@@ -374,6 +245,10 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     /// <param name="formatProvider">Accepted and ignored — Swedish IDs are culture-invariant.</param>
     /// <returns>The formatted ID string.</returns>
     /// <exception cref="FormatException">When <paramref name="format"/> is not recognised.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The format infers the separator of a person's number, and the host has no data for the time zone
+    ///     <c>Europe/Stockholm</c>.
+    /// </exception>
     public string ToString(string? format, IFormatProvider? formatProvider)
     {
         return Format(PnrFormatter.FormatOf(format));
@@ -395,6 +270,10 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     ///     <see langword="true"/> if the formatted value fit in
     ///     <paramref name="destination"/>; otherwise <see langword="false"/>.
     /// </returns>
+    /// <exception cref="InvalidOperationException">
+    ///     The format infers the separator of a person's number, and the host has no data for the time zone
+    ///     <c>Europe/Stockholm</c>.
+    /// </exception>
     public bool TryFormat(
         Span<char> destination,
         out int charsWritten,
@@ -440,6 +319,10 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     ///     <see langword="true"/> if the formatted value fit; otherwise
     ///     <see langword="false"/> with <paramref name="bytesWritten"/> = 0.
     /// </returns>
+    /// <exception cref="InvalidOperationException">
+    ///     The format infers the separator of a person's number, and the host has no data for the time zone
+    ///     <c>Europe/Stockholm</c>.
+    /// </exception>
     public bool TryFormat(
         Span<byte> utf8Destination,
         out int bytesWritten,

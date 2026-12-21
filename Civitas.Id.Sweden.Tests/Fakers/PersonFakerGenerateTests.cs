@@ -44,7 +44,7 @@ public abstract class PersonFakerGenerateTests
         foreach (var (date, gender) in cases)
         {
             var id = faker.Parse(faker.Generate(IdValidity.Valid, date, gender).Text);
-            await Assert.That(id.BirthDate).IsEqualTo(date);
+            await Assert.That(id.WholeBirthDate()).IsEqualTo(date);
             await Assert.That(id.IsMale).IsEqualTo(gender == IdGender.Male);
         }
     }
@@ -58,7 +58,7 @@ public abstract class PersonFakerGenerateTests
             var samples = Enumerable.Range(0, Samples)
                 .Select(_ => faker.Parse(faker.Generate(IdValidity.Valid, date, null).Text)).ToList();
 
-            await Assert.That(samples.Count(id => id.BirthDate == date)).IsEqualTo(Samples);
+            await Assert.That(samples.Count(id => id.WholeBirthDate() == date)).IsEqualTo(Samples);
             await Assert.That(samples.Select(id => id.IsMale).Distinct().Count()).IsEqualTo(Genders.Length);
         }
     }
@@ -73,7 +73,7 @@ public abstract class PersonFakerGenerateTests
                 .Select(_ => faker.Parse(faker.Generate(IdValidity.Valid, null, gender).Text)).ToList();
 
             await Assert.That(samples.Count(id => id.IsMale == (gender == IdGender.Male))).IsEqualTo(Samples);
-            await Assert.That(samples.Select(id => id.BirthDate).Distinct().Count()).IsGreaterThan(1);
+            await Assert.That(samples.Select(id => id.WholeBirthDate()).Distinct().Count()).IsGreaterThan(1);
         }
     }
 

@@ -26,10 +26,10 @@ public class BirthYearLimitsTests
         public async Task AcceptedYear_IsKept(int year)
         {
             await Assert.That(PersonalId.Parse(BirthYearCases.Personnummer.BornIn(year)).BirthDate.Year).IsEqualTo(year);
-            await Assert.That(CoordinationId.Parse(BirthYearCases.Samordningsnummer.BornIn(year)).BirthDate.Year)
+            await Assert.That(CoordinationId.Parse(BirthYearCases.Samordningsnummer.BornIn(year)).WholeBirthDate().Year)
                 .IsEqualTo(year);
             foreach (var cases in BirthYearCases.All)
-                await Assert.That(OrganisationId.Parse(cases.BornIn(year)).ToPhysicalPersonId()?.BirthDate.Year)
+                await Assert.That(OrganisationId.Parse(cases.BornIn(year)).ToPhysicalPersonId()?.WholeBirthDate().Year)
                     .IsEqualTo(year);
         }
 
@@ -149,7 +149,7 @@ public class BirthYearLimitsTests
             var personal = BirthYearCases.Personnummer.ShortForms(twoDigitYear)
                 .Select(text => PersonalId.TryParse(text, today, out var id) ? id.BirthDate.Year : 0);
             var coordination = BirthYearCases.Samordningsnummer.ShortForms(twoDigitYear)
-                .Select(text => CoordinationId.TryParse(text, today, out var id) ? id.BirthDate.Year : 0);
+                .Select(text => CoordinationId.TryParse(text, today, out var id) ? id.WholeBirthDate().Year : 0);
 
             await Assert.That(personal.SequenceEqual(expected)).IsTrue();
             await Assert.That(coordination.SequenceEqual(expected)).IsTrue();

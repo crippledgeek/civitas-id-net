@@ -1,4 +1,3 @@
-using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Tests.Helpers;
 
 namespace Civitas.Id.Sweden.Tests.Rows;
@@ -29,7 +28,7 @@ public class PersonnummerFinalRows
     {
         ArgumentNullException.ThrowIfNull(row);
         var reference = ReferenceDates.PersonnummerFinal;
-        PhysicalPersonId id = await AcceptedPerson.PersonnummerAsync(new OfficialPersonnummer(row.Number), reference)
+        var id = await AcceptedPerson.PersonnummerAsync(new OfficialPersonnummer(row.Number), reference)
             .ConfigureAwait(false);
 
         await Assert.That(id.IsFemale).IsEqualTo(row.Female);

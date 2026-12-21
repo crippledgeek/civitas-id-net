@@ -71,5 +71,6 @@ public interface IPersonIdFaker<out T> : IIdFaker<T>
     ///     Thrown when "today" is before 1900 or after 2209, as everyone that old was then born before 1800 or after
     ///     2099. From 1900 to 1909 and from 2200 to 2209, the ages are only those with a birth year from 1800 to 2099.
     /// </exception>
+    /// <exception cref="InvalidOperationException">The host has no data for the time zone <c>Europe/Stockholm</c>.</exception>
     T GenerateCentenarian(TimeProvider? timeProvider = null);
 }

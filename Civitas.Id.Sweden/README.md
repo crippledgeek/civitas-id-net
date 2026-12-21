@@ -63,7 +63,8 @@ organisation number, whether the century is written out or inferred. This is lib
 KU schema 12.0 give a person's number the centuries 18, 19 and 20.
 
 A number without its century is not accepted when its birth date is after the date it is read on. With its century it is
-accepted, because reading it does not involve the current date. `GetAge` is then negative until the birth date.
+accepted, because reading it does not involve the current date. Until the birth date, `TryGetAge` returns false and
+`PersonalId.GetAge` throws.
 
 ## Numbers that are not accepted
 

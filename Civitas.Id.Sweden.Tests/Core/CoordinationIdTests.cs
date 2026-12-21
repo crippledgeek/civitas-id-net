@@ -107,7 +107,7 @@ public class CoordinationIdTests
             var idFar = CoordinationId.Parse(ValidPin12, new DateOnly(2099, 1, 1));
             var idNear = CoordinationId.Parse(ValidPin12, new DateOnly(1900, 1, 1));
             await Assert.That(idFar).IsEqualTo(idNear);
-            await Assert.That(idFar.BirthDate.Year).IsEqualTo(1914);
+            await Assert.That(idFar.WholeBirthDate().Year).IsEqualTo(1914);
         }
 
         [Test]
@@ -207,7 +207,7 @@ public class CoordinationIdTests
         {
             // Encoded day 68 → real day 8
             var id = CoordinationId.Parse(ValidPin12);
-            await Assert.That(id.BirthDate).IsEqualTo(new DateOnly(1914, 1, 8));
+            await Assert.That(id.WholeBirthDate()).IsEqualTo(new DateOnly(1914, 1, 8));
         }
 
         [Test]
@@ -226,31 +226,6 @@ public class CoordinationIdTests
             var id = CoordinationId.Parse(ValidPinFemale);
             await Assert.That(id.IsFemale).IsTrue();
             await Assert.That(id.IsMale).IsFalse();
-        }
-    }
-
-    public class Age
-    {
-        [Test]
-        public async Task GetAge_AgainstFixtureDate_Matches()
-        {
-            // Per fixture: born 1914-01-08, age 111 vs 2025-12-01
-            var id = CoordinationId.Parse(ValidPin12);
-            await Assert.That(id.GetAge(new DateOnly(2025, 12, 1))).IsEqualTo(111);
-        }
-
-        [Test]
-        public async Task IsAdult_NoArg_TrueForCentenarian()
-        {
-            var id = CoordinationId.Parse(ValidPin12);
-            await Assert.That(id.IsAdult()).IsTrue();
-        }
-
-        [Test]
-        public async Task IsChild_FalseForCentenarian()
-        {
-            var id = CoordinationId.Parse(ValidPin12);
-            await Assert.That(id.IsChild()).IsFalse();
         }
     }
 
@@ -307,55 +282,6 @@ public class CoordinationIdTests
         }
     }
 
-    public class TimeProviderAge
-    {
-        // Born 2000-06-06 (encoded day 66).
-        private static readonly string EighteenIn2018 = OfficialNumbers.ModernSamordningsnummer.Long;
-
-        private static FakeTimeProvider StockholmFake(DateTimeOffset utcNow)
-        {
-            return new FakeTimeProvider(utcNow);
-        }
-
-        [Test]
-        public async Task GetAge_OnExactBirthdayMidnightStockholm_Returns18()
-        {
-            // 2018-06-06 00:30 CEST = 2018-06-05 22:30 UTC.
-            var fake = StockholmFake(new DateTimeOffset(2018, 6, 5, 22, 30, 0, TimeSpan.Zero));
-            var id = CoordinationId.Parse(EighteenIn2018);
-            await Assert.That(id.GetAge(fake)).IsEqualTo(18);
-        }
-
-        [Test]
-        public async Task GetAge_NullTimeProvider_Throws()
-        {
-            var id = CoordinationId.Parse(EighteenIn2018);
-            await Assert.That(() => id.GetAge(null!)).Throws<ArgumentNullException>();
-        }
-
-        [Test]
-        public async Task IsAdult_OnExactBirthdayMidnightStockholm_True()
-        {
-            var fake = StockholmFake(new DateTimeOffset(2018, 6, 5, 22, 30, 0, TimeSpan.Zero));
-            var id = CoordinationId.Parse(EighteenIn2018);
-            await Assert.That(id.IsAdult(fake)).IsTrue();
-        }
-
-        [Test]
-        public async Task IsAdult_NullTimeProvider_Throws()
-        {
-            var id = CoordinationId.Parse(EighteenIn2018);
-            await Assert.That(() => id.IsAdult(null!)).Throws<ArgumentNullException>();
-        }
-
-        [Test]
-        public async Task IsChild_NullTimeProvider_Throws()
-        {
-            var id = CoordinationId.Parse(EighteenIn2018);
-            await Assert.That(() => id.IsChild(null!)).Throws<ArgumentNullException>();
-        }
-    }
-
     public class TimeProviderParsing
     {
         private static FakeTimeProvider StockholmFake(DateTimeOffset utcNow)
@@ -368,7 +294,7 @@ public class CoordinationIdTests
         {
             var fake = StockholmFake(new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero));
             var id = CoordinationId.Parse(OfficialNumbers.ModernSamordningsnummer.ShortWithHyphen, fake);
-            await Assert.That(id.BirthDate).IsEqualTo(OfficialNumbers.ModernSamordningsnummer.BirthDate);
+            await Assert.That(id.WholeBirthDate()).IsEqualTo(OfficialNumbers.ModernSamordningsnummer.BirthDate);
         }
 
         /// <summary>
@@ -416,7 +342,7 @@ public class CoordinationIdTests
             var fake = StockholmFake(new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero));
             var ok = CoordinationId.TryParse(OfficialNumbers.ModernSamordningsnummer.ShortWithHyphen, fake, out var id);
             await Assert.That(ok).IsTrue();
-            await Assert.That(id!.BirthDate).IsEqualTo(OfficialNumbers.ModernSamordningsnummer.BirthDate);
+            await Assert.That(id!.WholeBirthDate()).IsEqualTo(OfficialNumbers.ModernSamordningsnummer.BirthDate);
         }
 
         [Test]
@@ -469,27 +395,6 @@ public class CoordinationIdTests
     public class StockholmPin
     {
         [Test]
-        public async Task GetAge_OnLeapDay_PersonBornOn28FebruaryEighteenYearsEarlierIsAdult()
-        {
-            var leapDay = new DateOnly(2028, 2, 29);
-            var id = CoordinationId.Parse(GeneratedNumbers.CoordinationPerson(leapDay.AddYears(-18)).LongFormat(), leapDay);
-
-            await Assert.That(id.GetAge(leapDay)).IsEqualTo(18);
-            await Assert.That(id.IsAdult(leapDay)).IsTrue();
-        }
-
-        [Test]
-        public async Task ZeroArgGetAge_AnchorsToSwedenClockToday()
-        {
-            var today = SwedenClock.Today();
-            // On 29 February the person is born on 28 February, eighteen years earlier.
-            var birthDate = today.AddYears(-18);
-            var id = CoordinationId.Parse(GeneratedNumbers.CoordinationPerson(birthDate).LongFormat());
-            await Assert.That(id.IsAdult()).IsTrue();
-            await Assert.That(id.GetAge()).IsEqualTo(18);
-        }
-
-        [Test]
         public async Task ZeroArgFormat_LongFormatWithSeparator_DelegatesThroughSwedenClock()
         {
             var today = SwedenClock.Today();
@@ -499,87 +404,6 @@ public class CoordinationIdTests
             var formatted = id.Format(PnrFormat.LongFormatWithSeparator);
 
             await UnprintedAssert.HasSeparator(formatted, '+').ConfigureAwait(false);
-        }
-
-        [Test]
-        public async Task ZeroArgGetAge_AndDateOnlyOverloadWithSwedenClockToday_AreEqual()
-        {
-            var today = SwedenClock.Today();
-            var id = CoordinationId.Parse(OfficialNumbers.ModernSamordningsnummer.Long);
-            await Assert.That(id.GetAge()).IsEqualTo(id.GetAge(today));
-        }
-    }
-
-    public class LeapDayBirthday
-    {
-        [Test]
-        [Arguments("2038-02-27", 17, false, "day before legal birthday in non-leap year")]
-        [Arguments("2038-02-28", 18, true, "legal birthday in non-leap year (Lag 1930:173 §1)")]
-        [Arguments("2038-03-01", 18, true, "day after legal birthday in non-leap year")]
-        [Arguments("2040-02-28", 19, true, "day before real leap-day birthday in leap year")]
-        [Arguments("2040-02-29", 20, true, "real leap-day birthday in leap year")]
-        [Arguments("2040-03-01", 20, true, "day after leap-day birthday in leap year")]
-        public async Task LeapDay_AgeAndIsAdult_FollowLag1930_173Para1(
-            string todayIso, int expectedAge, bool expectedIsAdult, string scenario)
-        {
-            _ = scenario;
-            var today = DateOnly.Parse(todayIso, CultureInfo.InvariantCulture);
-            var id = CoordinationId.Parse(OfficialNumbers.Samordningsnummer(new DateOnly(2020, 2, 29)).Long);
-
-            await Assert.That(id.GetAge(today)).IsEqualTo(expectedAge);
-            await Assert.That(id.IsAdult(today)).IsEqualTo(expectedIsAdult);
-        }
-    }
-
-    public class NoDayBeforeRule
-    {
-        private static string Coord()
-        {
-            return OfficialNumbers.ModernSamordningsnummer.Long;
-        }
-
-        [Test]
-        public async Task IsAdult_OneDayBeforeBirthday_False()
-        {
-            var id = CoordinationId.Parse(Coord());
-            await Assert.That(id.IsAdult(new DateOnly(2018, 6, 5))).IsFalse();
-        }
-
-        [Test]
-        public async Task IsAdult_OnExactBirthday_True()
-        {
-            var id = CoordinationId.Parse(Coord());
-            await Assert.That(id.IsAdult(new DateOnly(2018, 6, 6))).IsTrue();
-        }
-
-        [Test]
-        public async Task GetAge_OneDayBeforeBirthday_Returns17()
-        {
-            var id = CoordinationId.Parse(Coord());
-            await Assert.That(id.GetAge(new DateOnly(2018, 6, 5))).IsEqualTo(17);
-        }
-
-        [Test]
-        public async Task GetAge_OnExactBirthday_Returns18()
-        {
-            var id = CoordinationId.Parse(Coord());
-            await Assert.That(id.GetAge(new DateOnly(2018, 6, 6))).IsEqualTo(18);
-        }
-    }
-
-    public class SundayBirthdayNoExtension
-    {
-        [Test]
-        public async Task IsAdult_OnSundayBirthday_AccruesThatSundayNotMonday()
-        {
-            // 2018-08-12 is a Sunday. Lag (1930:173) §2 (Sunday/holiday extension)
-            // applies to deadlines for actions, NOT to age accrual.
-            var sunday = new DateOnly(2018, 8, 12);
-            await Assert.That(sunday.DayOfWeek).IsEqualTo(DayOfWeek.Sunday);
-            var id = CoordinationId.Parse(OfficialNumbers.Samordningsnummer(new DateOnly(2000, 8, 12)).Long);
-
-            await Assert.That(id.IsAdult(sunday)).IsTrue();
-            await Assert.That(id.GetAge(sunday)).IsEqualTo(18);
         }
     }
 }

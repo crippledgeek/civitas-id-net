@@ -42,23 +42,8 @@ public sealed record CoordinationId : PhysicalPersonId,
     static bool ISwedishPersonIdHooks<CoordinationId>.IsDayValid(int encodedDay)
         => encodedDay is >= 61 and <= 91;
 
-    static int ISwedishPersonIdHooks<CoordinationId>.CalendarDay(int encodedDay)
-        => encodedDay - 60;
-
     static CoordinationId ISwedishPersonIdHooks<CoordinationId>.FromValidated(string normalised12)
         => new(normalised12);
-
-    /// <summary>The decoded date of birth (encoded day minus 60).</summary>
-    public override DateOnly BirthDate
-    {
-        get
-        {
-            var year = int.Parse(_normalised.AsSpan(0, 4), CultureInfo.InvariantCulture);
-            var month = int.Parse(_normalised.AsSpan(4, 2), CultureInfo.InvariantCulture);
-            var encodedDay = int.Parse(_normalised.AsSpan(6, 2), CultureInfo.InvariantCulture);
-            return new DateOnly(year, month, encodedDay - 60);
-        }
-    }
 
     /// <inheritdoc />
     private protected override char GenderDigit => _normalised[10];

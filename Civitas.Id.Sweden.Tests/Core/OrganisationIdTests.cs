@@ -303,7 +303,7 @@ public class OrganisationIdTests
             var org = OrganisationId.Parse(EnskildFirmaPersonShape);
             var person = org.ToPhysicalPersonId();
             await Assert.That(person).IsTypeOf<PersonalId>();
-            await Assert.That(person!.BirthDate).IsEqualTo(new DateOnly(1890, 1, 1));
+            await Assert.That(person!.WholeBirthDate()).IsEqualTo(new DateOnly(1890, 1, 1));
         }
 
         [Test]

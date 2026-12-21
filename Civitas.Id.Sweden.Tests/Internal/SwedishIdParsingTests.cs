@@ -5,6 +5,19 @@ namespace Civitas.Id.Sweden.Tests.Internal;
 
 public class SwedishIdParsingTests
 {
+    public class CalendarDayMethod
+    {
+        [Test]
+        [Arguments(1, 1)]
+        [Arguments(31, 31)]
+        [Arguments(61, 1)]
+        [Arguments(91, 31)]
+        public async Task Day_IsTheSameForBothKindsOfNumber(int encodedDay, int expected)
+        {
+            await Assert.That(SwedishIdParsing.CalendarDay(encodedDay)).IsEqualTo(expected);
+        }
+    }
+
     public class InferBirthYearMethod
     {
         [Test]

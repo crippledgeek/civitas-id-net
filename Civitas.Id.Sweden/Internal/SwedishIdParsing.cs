@@ -49,6 +49,17 @@ internal static class SwedishIdParsing
     /// </summary>
     private const string UnissuedSerial = "000";
 
+    /// <summary>What a samordningsnummer adds to the day of birth: lag (2022:1697) 2 kap. 8 §.</summary>
+    public const int CoordinationDayOffset = 60;
+
+    /// <summary>The day of birth that the day digits of a personnummer or a samordningsnummer mean.</summary>
+    /// <param name="encodedDay">The day as written, which the caller has checked: 1-31 or 61-91.</param>
+    [Pure]
+    public static int CalendarDay(int encodedDay)
+    {
+        return encodedDay > CoordinationDayOffset ? encodedDay - CoordinationDayOffset : encodedDay;
+    }
+
     /// <summary>The year of a century and its last two digits, as written.</summary>
     [Pure]
     public static int ComposeYear(int century, int twoDigitYear)
@@ -273,8 +284,7 @@ internal static class SwedishIdParsing
     /// <param name="match">The structural match, which supplies the serial, the month and the ten digits.</param>
     /// <param name="fullYear">The resolved year, which may be no calendar year.</param>
     /// <param name="realDay">
-    ///     The calendar day (1..31). For samordningsnummer the caller passes
-    ///     <c>encodedDay - 60</c>; for personnummer the encoded day directly.
+    ///     The calendar day (1..31), from <see cref="CalendarDay" />.
     /// </param>
     /// <param name="latestBirthDate">
     ///     The date the century was inferred on, after which no birth date is accepted, or <see langword="null"/> for
@@ -330,7 +340,7 @@ internal static class SwedishIdParsing
             case >= 1 and <= 12 when match.Day is >= 1 and <= 31 or >= 61 and <= 91:
                 // Enskild firma, with the day of a personnummer or, plus 60, of a samordningsnummer. The number
                 // must be written with its century.
-                var realDay = match.Day > 60 ? match.Day - 60 : match.Day;
+                var realDay = CalendarDay(match.Day);
                 rejection = personCentury is { } century
                     ? RejectPersonShapedBody(in match, ComposeYear(century, match.Year), realDay, latestBirthDate: null)
                     : InvalidIdNumberReason.InvalidFormat;

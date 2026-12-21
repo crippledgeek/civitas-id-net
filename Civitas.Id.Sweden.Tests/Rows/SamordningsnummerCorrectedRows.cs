@@ -49,8 +49,10 @@ public class SamordningsnummerCorrectedRows
 
     private static async Task AssertAgeColumnsOn(PhysicalPersonId id, PersonRow row, DateOnly reference)
     {
-        await Assert.That(id.GetAge(reference)).IsEqualTo(row.Age);
-        await Assert.That(id.IsAdult(reference)).IsEqualTo(row.Adult);
-        await Assert.That(id.IsChild(reference)).IsEqualTo(row.Child);
+        await Assert.That(id.TryGetAge(reference, out var age)).IsTrue();
+        await Assert.That(age).IsEqualTo(row.Age);
+        await Assert.That(id.TryIsAdult(reference, out var isAdult)).IsTrue();
+        await Assert.That(isAdult).IsEqualTo(row.Adult);
+        await Assert.That(!isAdult).IsEqualTo(row.Child);
     }
 }

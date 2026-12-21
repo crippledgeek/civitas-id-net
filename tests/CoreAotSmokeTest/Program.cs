@@ -22,7 +22,7 @@ if (!CoordinationId.TryParse(samordningsnummer, out var cid) || cid.Format(PnrFo
     Console.Error.WriteLine("CoordinationId parse and format smoke test failed");
     return 1;
 }
-Console.WriteLine($"CoordinationId: BirthDate={cid.BirthDate}");
+Console.WriteLine($"CoordinationId: KnownBirthDate={cid.KnownBirthDate}");
 
 if (!OrganisationId.TryParse(organisationsnummer, out var oid) || oid.LongFormat() != organisationsnummer)
 {

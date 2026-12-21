@@ -160,8 +160,8 @@ public sealed class InvariantTests
         return Prop.ForAll(Persons, YearsAfterBirth, DayIndexes, (person, years, day) =>
         {
             var id = person();
-            var today = ShortFormRoundTrip.DayOf(id.BirthDate.Year + years, day);
-            return today < id.BirthDate || ShortFormRoundTrip.ReadsBack(id, today);
+            var today = ShortFormRoundTrip.DayOf(id.WholeBirthDate().Year + years, day);
+            return today < id.WholeBirthDate() || ShortFormRoundTrip.ReadsBack(id, today);
         });
     }
 
@@ -173,7 +173,7 @@ public sealed class InvariantTests
         return Prop.ForAll(Persons, DayIndexes, (person, day) =>
         {
             var id = person();
-            var today = ShortFormRoundTrip.DayOf(id.BirthDate.Year + CentenarySeparator.CentenaryAge, day);
+            var today = ShortFormRoundTrip.DayOf(id.WholeBirthDate().Year + CentenarySeparator.CentenaryAge, day);
             return ShortFormRoundTrip.ReadsBack(id, today);
         });
     }

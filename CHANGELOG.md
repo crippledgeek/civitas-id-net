@@ -9,6 +9,15 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
 `## [Unreleased]` above it (Keep a Changelog convention)._
 
 ### BREAKING CHANGES
+- **Civitas.Id.Sweden**: `BirthDate`, `GetAge`, `IsAdult` and `IsChild` are no longer on `PhysicalPersonId`, the common
+  type of `PersonalId` and `CoordinationId`. A samordningsnummer can lack parts of the birth date, and then these
+  members have no right answer. `PersonalId` keeps all four. On the other two types, use `TryGetAge`, `TryIsAdult` and
+  `KnownBirthDate`, whose `TryGetDate` gives the date when the number has the whole of it. When `TryIsAdult` returns
+  false there is no answer, so decide what your code does then: it does not mean that the person is a minor. (#31)
+- **Civitas.Id.Sweden**: `PersonalId.GetAge` throws before the birth date, where it was negative:
+  `ArgumentOutOfRangeException` for a date that you pass, `InvalidOperationException` for today's date or a clock's.
+  A number written with its century can have a birth date in the future, and so can one read against a later date than
+  today. `TryGetAge` returns false instead. `IsAdult` is still false then, and `IsChild` true. (#31)
 - **Civitas.Id.Sweden**: removed `OrganisationId.Form`, `OrganisationId.NumberType`, the enum `OrganisationNumberType`,
   and `FromOrganisationNumber` and `NumberType` of `OrganisationFormExtensions`. The legal form is not part of an
   organisation number: `Form` guessed it from the first digits, and was often wrong. Every value stored from it is such
@@ -56,8 +65,7 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   a person born later in the same year. The reason is `InvalidDate`, and `UnsupportedIdType` from
   `SwedishOfficialId.ParseAny`, as for any wrong date. Code that passes the first day of a year to `Parse` or
   `TryParse`, because only the year used to matter, must pass the real date. With its century, such a number is
-  accepted as before, because reading it does not involve the current date. `GetAge` was already negative for such a
-  person until the birth date; it now says so and no longer carries `[NonNegativeValue]`. (#30)
+  accepted as before, because reading it does not involve the current date. (#30)
 - **Civitas.Id.Sweden**: a personnummer, a samordningsnummer or a sole trader's organisation number with a birth
   year before 1800 or after 2099 is no longer accepted, whether the century is written out or inferred. Every entry
   point, the converters, attributes and endpoints included, rejects it as it rejects any other invalid number. This is
@@ -205,8 +213,8 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   `"1984-07-05"`, `"1984-07"`, `"1984"` or null, through `PartialBirthDateJsonConverter`. (#31)
 - **Civitas.Id.Sweden**: `PhysicalPersonId.KnownBirthDate`, `TryGetAge` and `TryIsAdult`. Both methods take a date, a
   `TimeProvider` or neither, and return whether there is an answer. `TryGetAge` has one when the number has the whole
-  birth date, but not before that date, where `GetAge` is negative. `TryIsAdult` has one when every birth date that the
-  number allows gives the same. (#31)
+  birth date, but not before that date. `TryIsAdult` has one when every birth date that the number allows gives the
+  same. (#31)
 - **Civitas.Id.Sweden**: `OrganisationId.Series`, the kind of organisation that the first three digits suggest:
   `LimitedCompany`, `Partnership`, `CooperativeOrHousing`, `PublicBody` or `Unknown`. It is observed in the open
   registers of Bolagsverket and SCB, not guaranteed. (#42)

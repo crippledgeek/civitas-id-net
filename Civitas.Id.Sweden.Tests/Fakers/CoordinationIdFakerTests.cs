@@ -53,7 +53,7 @@ public class CoordinationIdFakerTests
 
             var id = faker.Generate(leapDay);
 
-            await Assert.That(id.BirthDate).IsEqualTo(leapDay);
+            await Assert.That(id.WholeBirthDate()).IsEqualTo(leapDay);
             await Assert.That(CoordinationId.IsValid(id.LongFormat())).IsTrue();
         }
 
@@ -65,7 +65,7 @@ public class CoordinationIdFakerTests
 
             var id = faker.Generate(leapDay);
 
-            await Assert.That(id.BirthDate).IsEqualTo(leapDay);
+            await Assert.That(id.WholeBirthDate()).IsEqualTo(leapDay);
             await Assert.That(CoordinationId.IsValid(id.LongFormat())).IsTrue();
         }
 
@@ -82,7 +82,7 @@ public class CoordinationIdFakerTests
 
             var id = faker.Generate(date);
 
-            await Assert.That(id.BirthDate).IsEqualTo(date);
+            await Assert.That(id.WholeBirthDate()).IsEqualTo(date);
             await Assert.That(CoordinationId.IsValid(id.LongFormat())).IsTrue();
             _ = decade;   // documented test parameter; not asserted
         }
@@ -95,7 +95,7 @@ public class CoordinationIdFakerTests
 
             var id = faker.Generate(date);
 
-            await Assert.That(id.BirthDate).IsEqualTo(date);
+            await Assert.That(id.WholeBirthDate()).IsEqualTo(date);
             await Assert.That(CoordinationId.IsValid(id.LongFormat())).IsTrue();
         }
 
@@ -107,8 +107,8 @@ public class CoordinationIdFakerTests
             var jan1 = faker.Generate(new DateOnly(1990, 1, 1));
             var dec31 = faker.Generate(new DateOnly(1990, 12, 31));
 
-            await Assert.That(jan1.BirthDate).IsEqualTo(new DateOnly(1990, 1, 1));
-            await Assert.That(dec31.BirthDate).IsEqualTo(new DateOnly(1990, 12, 31));
+            await Assert.That(jan1.WholeBirthDate()).IsEqualTo(new DateOnly(1990, 1, 1));
+            await Assert.That(dec31.WholeBirthDate()).IsEqualTo(new DateOnly(1990, 12, 31));
             await Assert.That(CoordinationId.IsValid(jan1.LongFormat())).IsTrue();
             await Assert.That(CoordinationId.IsValid(dec31.LongFormat())).IsTrue();
         }
@@ -122,7 +122,7 @@ public class CoordinationIdFakerTests
             var id = faker.GenerateMale(leapDay);
 
             await Assert.That(id.IsMale).IsTrue();
-            await Assert.That(id.BirthDate).IsEqualTo(leapDay);
+            await Assert.That(id.WholeBirthDate()).IsEqualTo(leapDay);
         }
 
         [Test]
@@ -134,7 +134,7 @@ public class CoordinationIdFakerTests
             var id = faker.GenerateFemale(leapDay);
 
             await Assert.That(id.IsFemale).IsTrue();
-            await Assert.That(id.BirthDate).IsEqualTo(leapDay);
+            await Assert.That(id.WholeBirthDate()).IsEqualTo(leapDay);
         }
 
         [Test]
@@ -196,8 +196,8 @@ public class CoordinationIdFakerTests
             for (var i = 0; i < 100; i++)
             {
                 var id = faker.Generate();
-                await Assert.That(id.BirthDate.Year).IsGreaterThanOrEqualTo(1970);
-                await Assert.That(id.BirthDate.Year).IsLessThan(2020);
+                await Assert.That(id.WholeBirthDate().Year).IsGreaterThanOrEqualTo(1970);
+                await Assert.That(id.WholeBirthDate().Year).IsLessThan(2020);
             }
         }
 
@@ -221,7 +221,7 @@ public class CoordinationIdFakerTests
             for (var i = 0; i < 50; i++)
             {
                 var id = faker.Generate(date);
-                await Assert.That(id.BirthDate).IsEqualTo(date);
+                await Assert.That(id.WholeBirthDate()).IsEqualTo(date);
                 await Assert.That(CoordinationId.IsValid(id.LongFormat())).IsTrue();
             }
         }
@@ -231,7 +231,7 @@ public class CoordinationIdFakerTests
         {
             var faker = new CoordinationIdFaker(6);
             var id = faker.Generate(2000, 3, 14);
-            await Assert.That(id.BirthDate).IsEqualTo(new DateOnly(2000, 3, 14));
+            await Assert.That(id.WholeBirthDate()).IsEqualTo(new DateOnly(2000, 3, 14));
         }
 
         [Test]
@@ -278,7 +278,7 @@ public class CoordinationIdFakerTests
             {
                 var id = faker.GenerateMale(date);
                 await Assert.That(id.IsMale).IsTrue();
-                await Assert.That(id.BirthDate).IsEqualTo(date);
+                await Assert.That(id.WholeBirthDate()).IsEqualTo(date);
             }
         }
 
@@ -291,7 +291,7 @@ public class CoordinationIdFakerTests
             {
                 var id = faker.GenerateFemale(date);
                 await Assert.That(id.IsFemale).IsTrue();
-                await Assert.That(id.BirthDate).IsEqualTo(date);
+                await Assert.That(id.WholeBirthDate()).IsEqualTo(date);
             }
         }
 
@@ -301,7 +301,7 @@ public class CoordinationIdFakerTests
             var faker = new CoordinationIdFaker(102);
             var id = faker.GenerateMale(2000, 3, 14);
             await Assert.That(id.IsMale).IsTrue();
-            await Assert.That(id.BirthDate).IsEqualTo(new DateOnly(2000, 3, 14));
+            await Assert.That(id.WholeBirthDate()).IsEqualTo(new DateOnly(2000, 3, 14));
         }
 
         [Test]
@@ -310,7 +310,7 @@ public class CoordinationIdFakerTests
             var faker = new CoordinationIdFaker(103);
             var id = faker.GenerateFemale(2000, 3, 14);
             await Assert.That(id.IsFemale).IsTrue();
-            await Assert.That(id.BirthDate).IsEqualTo(new DateOnly(2000, 3, 14));
+            await Assert.That(id.WholeBirthDate()).IsEqualTo(new DateOnly(2000, 3, 14));
         }
 
         [Test]
@@ -340,7 +340,7 @@ public class CoordinationIdFakerTests
             for (var i = 0; i < 50; i++)
             {
                 var id = faker.GenerateCentenarian(fake);
-                var age = id.GetAge(fake);
+                await Assert.That(id.TryGetAge(fake, out var age)).IsTrue();
                 await Assert.That(age).IsGreaterThanOrEqualTo(100);
                 await Assert.That(age).IsLessThanOrEqualTo(110);
             }

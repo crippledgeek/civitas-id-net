@@ -1,6 +1,7 @@
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Fakers.Internal;
+using Civitas.Id.Sweden.Internal;
 using Civitas.Id.Sweden.Tests.Helpers;
 using Microsoft.Extensions.Time.Testing;
 
@@ -56,7 +57,7 @@ public class FutureBirthDateTests
         public async Task BirthDate_IsAccepted()
         {
             foreach (var (cases, parse) in Kinds)
-                await Assert.That(ShortForms(cases).Take(2).IndexesWhere(text => parse(text, Birth).BirthDate != Birth))
+                await Assert.That(ShortForms(cases).Take(2).IndexesWhere(text => parse(text, Birth).WholeBirthDate() != Birth))
                     .IsEmpty();
         }
 
@@ -65,7 +66,7 @@ public class FutureBirthDateTests
         public async Task Plus_IsReadACenturyEarlier()
         {
             foreach (var (cases, parse) in Kinds)
-                await Assert.That(parse(ShortForms(cases)[2], DayBefore).BirthDate).IsEqualTo(Birth.AddYears(-100));
+                await Assert.That(parse(ShortForms(cases)[2], DayBefore).WholeBirthDate()).IsEqualTo(Birth.AddYears(-100));
         }
 
         /// <summary>The date is the Swedish one, an hour ahead of UTC in December.</summary>
@@ -102,25 +103,43 @@ public class FutureBirthDateTests
         }
     }
 
+    /// <summary>With its century, such a number is read. <see cref="AgeFromKnownPartsTests" /> has the Try methods.</summary>
     public class TwelveDigits
     {
+        private const string TodayParameter = "today";
+
+        private static readonly PersonalId Unborn = PersonalId.Parse(BirthYearCases.Personnummer.BornIn(Year), DayBefore);
+
         [Test]
-        [Arguments(0, 0)]
-        [Arguments(-1, -1)]
-        [Arguments(-365, -1)]
-        [Arguments(-366, -2)]
-        public async Task Age_IsNegativeBeforeBirth(int daysFromBirth, int expected)
+        public async Task DayBeforeBirth_IsAChild()
         {
-            var today = Birth.AddDays(daysFromBirth);
+            await Assert.That(Unborn.IsChild(DayBefore)).IsTrue();
+            await Assert.That(Unborn.IsAdult(DayBefore)).IsFalse();
+        }
 
-            foreach (var (cases, parse) in Kinds)
-            {
-                var id = parse(cases.BornIn(Year), today);
+        /// <summary>The message does not say when the person is born, which is personal data.</summary>
+        [Test]
+        public async Task GetAge_ThrowsBeforeBirth_WithoutTheDate()
+        {
+            await Assert.That(Unborn.GetAge(Birth)).IsEqualTo(0);
 
-                await Assert.That(id.GetAge(today)).IsEqualTo(expected);
-                await Assert.That(id.IsChild(today)).IsTrue();
-                await Assert.That(id.IsAdult(today)).IsFalse();
-            }
+            var ofDate = await Assert.That(() => Unborn.GetAge(DayBefore)).ThrowsExactly<ArgumentOutOfRangeException>();
+            await Assert.That(ofDate!.ParamName).IsEqualTo(TodayParameter);
+            await Assert.That(ofDate.ActualValue).IsNull();
+            await Assert.That(ofDate.Message).DoesNotContain("20");
+            var ofClock = await Assert.That(() => Unborn.GetAge(DayBeforeAt(12)))
+                .ThrowsExactly<InvalidOperationException>();
+            await Assert.That(ofClock!.Message).DoesNotContain("20");
+        }
+
+        [Test]
+        public async Task GetAge_WithoutArgument_ThrowsForNextYear()
+        {
+            var unborn = GeneratedNumbers.Person(SwedenClock.Today().AddYears(1));
+
+            await Assert.That(unborn.GetAge).ThrowsExactly<InvalidOperationException>();
+            await Assert.That(unborn.IsAdult()).IsFalse();
+            await Assert.That(unborn.IsChild()).IsTrue();
         }
     }
 }
