@@ -236,6 +236,10 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   `ToString()` leaves it out. On the two person fakers both take an optional birth date and `IdGender`. (#132)
 - **Civitas.Id.Sweden.Fakers**: `CoordinationIdFaker.Generate(PartialBirthDate, IdGender?)`, a samordningsnummer with
   only the known parts of a birth date. (#132)
+- **Civitas.Id.Sweden.AspNetCore**: `AddCivitasIdSwedenSchemas` describes `PartialBirthDate`: a string or null, with a
+  pattern for its three forms. The schema is written where it is used, not in `components`, and a
+  property's own description and example are kept. A `PartialBirthDate?` that is the whole request body or response
+  still gets ASP.NET Core's "null or this schema", of which null matches both. (#142)
 - **Civitas.Id.Sweden**: `SwedishOfficialId.ToRoundTripString()`, the form to store or send and read back: a
   person's 12 digits, and for an `OrganisationId` the form `OrganisationId.Parse` reads back as an equal value,
   10 digits for a legal person and the bearer's 12 for a sole trader. `SwedishOfficialIdTypeConverter` writes

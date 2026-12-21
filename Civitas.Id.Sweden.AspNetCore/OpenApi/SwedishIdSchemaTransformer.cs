@@ -6,11 +6,12 @@ using Microsoft.OpenApi;
 namespace Civitas.Id.Sweden.AspNetCore.OpenApi;
 
 /// <summary>
-/// Augments OpenAPI schemas for Civitas.Id.Sweden types with string format,
+/// Augments OpenAPI schemas for Civitas.Id.Sweden types with type, string format,
 /// regex pattern, example value, and human-readable description for
 /// <see cref="PersonalId"/>, <see cref="CoordinationId"/>,
-/// <see cref="OrganisationId"/>, and the polymorphic
-/// <see cref="PhysicalPersonId"/> and <see cref="SwedishOfficialId"/> base types.
+/// <see cref="OrganisationId"/>, the polymorphic
+/// <see cref="PhysicalPersonId"/> and <see cref="SwedishOfficialId"/> base types,
+/// and <see cref="PartialBirthDate"/>.
 /// </summary>
 internal sealed class SwedishIdSchemaTransformer : IOpenApiSchemaTransformer
 {
@@ -18,7 +19,10 @@ internal sealed class SwedishIdSchemaTransformer : IOpenApiSchemaTransformer
     // which centuries a type allows or requires are left to the parser. So is surrounding whitespace, which the parser
     // trims but a client should not send. [0-9], because \d also matches other scripts' digits in some regex engines,
     // and \-, because JavaScript's v flag, which the HTML pattern attribute uses, refuses a bare hyphen there.
-    private const string Pattern = @"^([0-9]{2})?[0-9]{6}[\-+]?[0-9]{4}$";
+    private const string IdPattern = @"^([0-9]{2})?[0-9]{6}[\-+]?[0-9]{4}$";
+
+    // The three forms PartialBirthDateJsonConverter reads. It decides which years, months and days exist.
+    private const string PartialBirthDatePattern = "^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$";
 
     // Person numbers from Skatteverket's published test sets.
     private const string PersonalIdExample = "189001019802";
@@ -27,26 +31,33 @@ internal sealed class SwedishIdSchemaTransformer : IOpenApiSchemaTransformer
     // An aktiebolag's number, as in the organisationsnummer/meta test data.
     private const string OrganisationIdExample = "5560160680";
 
-    private static readonly Dictionary<Type, IdDescription> Descriptions = new()
+    private static readonly Dictionary<Type, TypeDescription> Descriptions = new()
     {
-        [typeof(PersonalId)] = new IdDescription(
+        [typeof(PersonalId)] = new TypeDescription(
             "personnummer", PersonalIdExample, "Swedish personal ID (personnummer)."),
-        [typeof(CoordinationId)] = new IdDescription(
+        [typeof(CoordinationId)] = new TypeDescription(
             "samordningsnummer", CoordinationIdExample, "Swedish coordination number (samordningsnummer)."),
-        [typeof(PhysicalPersonId)] = new IdDescription(
+        [typeof(PhysicalPersonId)] = new TypeDescription(
             "swedish-person-id", PersonalIdExample,
             "Swedish person number, either a personnummer or a samordningsnummer."),
-        [typeof(OrganisationId)] = new IdDescription(
+        [typeof(OrganisationId)] = new TypeDescription(
             "organisationsnummer", OrganisationIdExample, "Swedish organisation number (organisationsnummer)."),
-        [typeof(SwedishOfficialId)] = new IdDescription(
+        [typeof(SwedishOfficialId)] = new TypeDescription(
             "swedish-official-id", PersonalIdExample,
-            "Swedish official ID — any of personnummer, samordningsnummer, or organisationsnummer.")
+            "Swedish official ID — any of personnummer, samordningsnummer, or organisationsnummer."),
+        [typeof(PartialBirthDate)] = new TypeDescription(
+            null, "1984-07",
+            "Birth date, as far as it is known: YYYY-MM-DD, YYYY-MM or YYYY. Null when no part of it is known.")
+        {
+            Type = JsonSchemaType.String | JsonSchemaType.Null,
+            Pattern = PartialBirthDatePattern
+        }
     };
 
     /// <summary>
     /// Inspects the JSON type bound to the schema and, if it matches one of
-    /// the Civitas.Id.Sweden ID types, sets the schema's string format,
-    /// pattern, example, and description.
+    /// the described Civitas.Id.Sweden types, sets the schema's type, string
+    /// format and pattern, and its example and description if it has none.
     /// </summary>
     public Task TransformAsync(
         OpenApiSchema schema,
@@ -68,14 +79,27 @@ internal sealed class SwedishIdSchemaTransformer : IOpenApiSchemaTransformer
     /// </summary>
     internal static void ApplyMetadata(OpenApiSchema schema, Type type)
     {
-        if (!Descriptions.TryGetValue(type, out var id)) return;
+        if (!Descriptions.TryGetValue(WithoutNullable(type), out var description)) return;
 
-        schema.Type = JsonSchemaType.String;
-        schema.Format = id.Format;
-        schema.Pattern = Pattern;
-        schema.Example = JsonValue.Create(id.Example);
-        schema.Description = id.Description;
+        schema.Type = description.Type;
+        schema.Format = description.Format;
+        schema.Pattern = description.Pattern;
+
+        // For a property whose schema is written in place, these are already the app's own, if it has any.
+        schema.Example ??= JsonValue.Create(description.Example);
+        schema.Description ??= description.Text;
     }
 
-    private sealed record IdDescription(string Format, string Example, string Description);
+    /// <summary>The type itself, or the value type that a nullable one wraps.</summary>
+    internal static Type WithoutNullable(Type type)
+    {
+        return Nullable.GetUnderlyingType(type) ?? type;
+    }
+
+    private sealed record TypeDescription(string? Format, string Example, string Text)
+    {
+        public JsonSchemaType Type { get; init; } = JsonSchemaType.String;
+
+        public string Pattern { get; init; } = IdPattern;
+    }
 }

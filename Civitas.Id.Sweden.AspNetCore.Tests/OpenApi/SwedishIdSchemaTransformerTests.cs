@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Civitas.Id.Sweden.AspNetCore.OpenApi;
 using Civitas.Id.Sweden.Core;
@@ -56,6 +57,16 @@ public class SwedishIdSchemaTransformerTests
         }
 
         [Test]
+        public async Task ExampleThatIsThere_IsKept()
+        {
+            var schema = new OpenApiSchema { Example = "2001-02-03" };
+
+            SwedishIdSchemaTransformer.ApplyMetadata(schema, typeof(PartialBirthDate));
+
+            await Assert.That(schema.Example.GetValue<string>()).IsEqualTo("2001-02-03");
+        }
+
+        [Test]
         public async Task UnrelatedType_LeavesSchemaUntouched()
         {
             var schema = Describe(typeof(string));
@@ -63,6 +74,47 @@ public class SwedishIdSchemaTransformerTests
             await Assert.That(schema.Format).IsNull();
             await Assert.That(schema.Pattern).IsNull();
             await Assert.That(schema.Example).IsNull();
+        }
+    }
+
+    public class PartialBirthDates
+    {
+        /// <summary>The first three are what the converter writes; the rest do not have their structure.</summary>
+        [Test]
+        [Arguments("1984-07-05", true)]
+        [Arguments("1984-07", true)]
+        [Arguments("1984", true)]
+        [Arguments("", false)]
+        [Arguments("198", false)]
+        [Arguments("19840", false)]
+        [Arguments("1984-", false)]
+        [Arguments("1984-7", false)]
+        [Arguments("1984-07-", false)]
+        [Arguments("1984-07-5", false)]
+        [Arguments("1984-07-055", false)]
+        [Arguments("19840705", false)]
+        [Arguments("1984/07", false)]
+        [Arguments("198\u0664", false)]
+        [Arguments(" 1984", false)]
+        [Arguments("1984 ", false)]
+        [Arguments("1984-07-05T00:00", false)]
+        public async Task Pattern_MatchesWhatTheConverterReads(string text, bool read)
+        {
+            await Assert.That(Regex.IsMatch(text, Describe(typeof(PartialBirthDate)).Pattern!)).IsEqualTo(read);
+            await Assert.That(Reads(text)).IsEqualTo(read);
+        }
+
+        private static bool Reads(string text)
+        {
+            try
+            {
+                JsonSerializer.Deserialize<PartialBirthDate>(JsonSerializer.Serialize(text));
+                return true;
+            }
+            catch (JsonException)
+            {
+                return false;
+            }
         }
     }
 

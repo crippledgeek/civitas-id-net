@@ -6,7 +6,7 @@ ASP.NET Core integration for `Civitas.Id.Sweden`:
 - MVC controller binding through the same parsers + DataAnnotations validators.
 - System.Text.Json converter wiring on both `Microsoft.AspNetCore.Http.Json.JsonOptions` and `Microsoft.AspNetCore.Mvc.JsonOptions`.
 - `IExceptionHandler` adapter that turns `InvalidIdNumberException` into RFC 7807 `ProblemDetails`.
-- OpenAPI schema transformer for `PersonalId`, `CoordinationId`, `PhysicalPersonId`, `OrganisationId` and `SwedishOfficialId` (opt-in via `AddCivitasIdSwedenSchemas` on `OpenApiOptions`).
+- OpenAPI schema transformer for `PersonalId`, `CoordinationId`, `PhysicalPersonId`, `OrganisationId`, `SwedishOfficialId` and `PartialBirthDate` (opt-in via `AddCivitasIdSwedenSchemas` on `OpenApiOptions`).
 - Startup-time validator (`IHostedService`) that fails fast if the HTTP JSON options cannot serialize `ProblemDetails`.
 
 ## Getting started
