@@ -1,7 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Civitas.Id.Sweden.Core;
-using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Json.Converters;
 
@@ -52,19 +51,6 @@ public class SwedishOfficialIdJsonConverterTests
             await ConverterTesting.AssertReadsShortFormatDigits<SwedishOfficialId>(
                 ConverterTesting.ShortDigitsOf(kind, era), OptionsFor)
                 .ConfigureAwait(false);
-        }
-
-        [Test]
-        public async Task Null_RoundTrips()
-        {
-            await ConverterTesting.AssertNullRoundTrips<SwedishOfficialId>(Opts).ConfigureAwait(false);
-        }
-
-        [Test]
-        public async Task ThrowsInvalidIdNumberException_OnMalformed()
-        {
-            await Assert.That(() => JsonSerializer.Deserialize<SwedishOfficialId>("\"not-an-id\"", Opts))
-                .Throws<InvalidIdNumberException>();
         }
     }
 

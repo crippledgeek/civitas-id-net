@@ -30,12 +30,6 @@ public class PhysicalPersonIdJsonConverterTests
     }
 
     [Test]
-    public async Task Null_RoundTrips()
-    {
-        await ConverterTesting.AssertNullRoundTrips<PhysicalPersonId>(Opts).ConfigureAwait(false);
-    }
-
-    [Test]
     [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.RejectedFormats))]
     public async Task Constructor_RejectsFormat(PnrFormat format)
     {

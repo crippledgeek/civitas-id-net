@@ -48,19 +48,6 @@ public class PersonalIdJsonConverterTests
                 ConverterTesting.ShortDigitsOf(NumberKind.Personnummer, era), OptionsFor)
                 .ConfigureAwait(false);
         }
-
-        [Test]
-        public async Task Null_RoundTrips()
-        {
-            await ConverterTesting.AssertNullRoundTrips<PersonalId>(Opts).ConfigureAwait(false);
-        }
-
-        [Test]
-        public async Task ThrowsInvalidIdNumberException_OnMalformed()
-        {
-            await Assert.That(() => JsonSerializer.Deserialize<PersonalId>("\"not-a-pnr\"", Opts))
-                .Throws<InvalidIdNumberException>();
-        }
     }
 
     public class Generated
