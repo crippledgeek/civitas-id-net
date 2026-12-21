@@ -33,11 +33,14 @@ public class SwedishIdTypeConverterTests
             new GivenId(new SwedishOfficialIdTypeConverter(), PersonalIdFaker.Default.Generate());
     }
 
-    // Every converter but SwedishOfficialId's, with an ID of another type.
+    // Every converter but SwedishOfficialId's, with an ID of another type. A sole trader's number is the one whose
+    // ToString (10 digits) differs from its round-trip form (12), so those rows fail if the type check is widened.
     public static IEnumerable<Func<GivenId>> ConvertersWithAnotherId()
     {
-        yield return static () => new GivenId(new PersonalIdTypeConverter(), OrganisationIdFaker.Default.Generate());
-        yield return static () => new GivenId(new CoordinationIdTypeConverter(), PersonalIdFaker.Default.Generate());
+        yield return static () =>
+            new GivenId(new PersonalIdTypeConverter(), OrganisationIdFaker.Default.GeneratePersonNumber());
+        yield return static () =>
+            new GivenId(new CoordinationIdTypeConverter(), OrganisationIdFaker.Default.GeneratePersonNumber());
         yield return static () =>
             new GivenId(new OrganisationIdTypeConverter(), CoordinationIdFaker.Default.Generate());
     }
