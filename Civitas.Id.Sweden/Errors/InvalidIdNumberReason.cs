@@ -23,14 +23,15 @@ public enum InvalidIdNumberReason
     /// <summary>
     ///     The input did not match the expected pattern of digits and separators, or is a person's number with the
     ///     serial 000, which is never issued, or a legal person's that starts with 0, which the library does not
-    ///     accept. A sole trader's organisation number without its century also gets this reason.
+    ///     accept. A sole trader's organisation number without its century also gets this reason, and so does a
+    ///     samordningsnummer with an unknown birth year, a <c>+</c> and no century.
     /// </summary>
     InvalidFormat,
 
     /// <summary>
-    ///     The encoded date is not one the ID type can have: no calendar date, a birth year before 1800 or after 2099,
-    ///     the date of the other person type, or, in a number without its century, a birth date after the date it is
-    ///     read on.
+    ///     The encoded date is not one the ID type can have: a month or a day that does not exist, a birth year before
+    ///     1800 or after 2099, the date of the other person type, or, in a number without its century, a birth date
+    ///     after the date it is read on. The unknown parts that a samordningsnummer can have are not errors.
     /// </summary>
     InvalidDate,
 

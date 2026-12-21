@@ -23,7 +23,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <OfficialTestDataSource Include="BirthYearLimitsAssert;Rejections" />
+    <OfficialTestDataSource Include="BirthYearLimitsAssert;RoundTripAssert;Rejections" />
   </ItemGroup>
 
   <Import Project="..\Civitas.Id.Sweden.Tests\OfficialTestData.props" />

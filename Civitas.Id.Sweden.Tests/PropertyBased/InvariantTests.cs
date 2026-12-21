@@ -126,6 +126,37 @@ public sealed class InvariantTests
         return dayDigits is >= 61 and <= 91;
     }
 
+    /// <summary>The known parts of birth dates of every precision, in years that a number can tell.</summary>
+    private static readonly Arbitrary<PartialBirthDate> KnownParts =
+    (
+        from date in Gen.Choose(new DateOnly(1801, 1, 1).DayNumber, new DateOnly(1899, 12, 31).DayNumber)
+            .Select(DateOnly.FromDayNumber)
+        from century in Gen.Elements(0, 1, 2)
+        from parts in Gen.Elements<Func<DateOnly, PartialBirthDate>>(
+            PartialBirthDate.Of,
+            whole => PartialBirthDate.OfYearMonth(whole.Year, whole.Month),
+            whole => PartialBirthDate.OfYear(whole.Year),
+            _ => PartialBirthDate.Unknown)
+        select parts(date.AddYears(century * SwedishIdParsing.YearsPerCentury))
+    ).ToArbitrary();
+
+    /// <summary>
+    ///     A samordningsnummer has the parts of the birth date it was generated from, and reads back as an equal value
+    ///     from its long format, as a person and as a sole trader.
+    /// </summary>
+    [Test]
+    [FsCheckProperty(MaxTest = 400)]
+    public Property CoordinationId_WithKnownParts_RoundTrips()
+    {
+        return Prop.ForAll(KnownParts, DayIndexes, (birthDate, seed) =>
+        {
+            var id = new CoordinationIdFaker(seed).Generate(birthDate);
+            var read = CoordinationId.Parse(id.LongFormat());
+            return read.Equals(id) && read.KnownBirthDate == birthDate &&
+                   id.Equals(OrganisationId.Parse(id.LongFormat()).ToPhysicalPersonId());
+        });
+    }
+
     /// <summary>
     ///     f) For any seed → faker-generated PersonalId, parsing its LongFormat()
     ///     via the DateOnly overload with a fixed today MUST equal parsing it

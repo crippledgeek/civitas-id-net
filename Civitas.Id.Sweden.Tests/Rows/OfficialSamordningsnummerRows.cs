@@ -6,11 +6,18 @@ namespace Civitas.Id.Sweden.Tests.Rows;
 
 /// <summary>
 ///     One test per number of Skatteverket's samordningsnummer files for 2019 and 2020 (see THIRD-PARTY-DATA.md). The
-///     numbers with a calendar date are taken by <see cref="CoordinationId" /> and rejected by
-///     <see cref="PersonalId" />. The others have no calendar date, and no parser takes them yet.
+///     numbers whose birth date is whole or has unknown parts are taken by <see cref="CoordinationId" /> and rejected by
+///     <see cref="PersonalId" />. The others have a day that their month does not have, and every type rejects them.
 /// </summary>
 public class OfficialSamordningsnummerRows
 {
+    /// <summary>The numbers of the 2019 file whose birth date passes <paramref name="matches" />.</summary>
+    private static IEnumerable<NumberRow> Of2019Where(Predicate<PartialBirthDate?> matches)
+    {
+        return FileRows.Numbers(Fixtures.SamordningsnummerOfficial)
+            .Where(row => matches(new OfficialSamordningsnummer(row.Number).KnownBirthDate));
+    }
+
     /// <summary>The numbers of the 2019 file that have a calendar date.</summary>
     public abstract class Of2019WithDate : IRowSource<NumberRow>
     {
@@ -20,24 +27,33 @@ public class OfficialSamordningsnummerRows
 
         public static IEnumerable<NumberRow> Read()
         {
-            return FileRows.Numbers(File)
-                .Where(row => UnsupportedShapes.Of(new OfficialSamordningsnummer(row.Number)) is null);
+            return Of2019Where(date => date is { Precision: BirthDatePrecision.Day });
         }
     }
 
-    /// <summary>The numbers of the 2019 file that have no calendar date.</summary>
-    public abstract class Of2019WithoutDate : IRowSource<UnsupportedRow>
+    /// <summary>The numbers of the 2019 file with an unknown day, month or year.</summary>
+    public abstract class Of2019WithPartialDate : IRowSource<NumberRow>
     {
         public static FixtureSpec File => Fixtures.SamordningsnummerOfficial;
-        public static int Pinned => 192;
+        public static int Pinned => 168;
+        public static int Consumers => 2;
+
+        public static IEnumerable<NumberRow> Read()
+        {
+            return Of2019Where(date => date is { Precision: not BirthDatePrecision.Day });
+        }
+    }
+
+    /// <summary>The numbers of the 2019 file with a day that the month does not have.</summary>
+    public abstract class Of2019WithImpossibleDate : IRowSource<NumberRow>
+    {
+        public static FixtureSpec File => Fixtures.SamordningsnummerOfficial;
+        public static int Pinned => 24;
         public static int Consumers => 1;
 
-        public static IEnumerable<UnsupportedRow> Read()
+        public static IEnumerable<NumberRow> Read()
         {
-            return CsvLoader.Rows(File)
-                .Select(row => (row, shape: UnsupportedShapes.Of(new OfficialSamordningsnummer(row.Cells[0]))))
-                .Where(read => read.shape is not null)
-                .Select(read => new UnsupportedRow { Source = read.row.Source, Number = read.row.Cells[0], Shape = read.shape!.Value });
+            return Of2019Where(date => date is null);
         }
     }
 
@@ -56,6 +72,7 @@ public class OfficialSamordningsnummerRows
 
     [Test]
     [RowsOf<Of2019WithDate, NumberRow>]
+    [RowsOf<Of2019WithPartialDate, NumberRow>]
     [RowsOf<Of2020, NumberRow>]
     public async Task Accepted_AsSamordningsnummer(NumberRow row)
     {
@@ -66,6 +83,7 @@ public class OfficialSamordningsnummerRows
 
     [Test]
     [RowsOf<Of2019WithDate, NumberRow>]
+    [RowsOf<Of2019WithPartialDate, NumberRow>]
     [RowsOf<Of2020, NumberRow>]
     public async Task Rejected_AsPersonnummer(NumberRow row)
     {
@@ -74,26 +92,23 @@ public class OfficialSamordningsnummerRows
             .IsEmpty();
     }
 
-    /// <summary>
-    ///     Fails for a row as soon as any parser takes it: the day it does, the row belongs with the accepted ones.
-    /// </summary>
     [Test]
-    [RowsOf<Of2019WithoutDate, UnsupportedRow>]
-    public async Task KnownUnsupported_OfficialSamordningsnummer_RejectedByEveryParserToday(UnsupportedRow row)
+    [RowsOf<Of2019WithImpossibleDate, NumberRow>]
+    public async Task ImpossibleDate_RejectedByEveryType(NumberRow row)
     {
         ArgumentNullException.ThrowIfNull(row);
         await Assert.That(ExpectedRejection.NotRejected(row.Number, ExpectedRejection.ByEveryType(InvalidIdNumberReason.InvalidDate))).IsEmpty();
     }
 
     [Test]
-    public async Task KnownUnsupported_OfficialSamordningsnummer_HasThePinnedShapes()
+    [Arguments(BirthDatePrecision.YearMonth, 38)]
+    [Arguments(BirthDatePrecision.Year, 127)]
+    [Arguments(BirthDatePrecision.Unknown, 3)]
+    public async Task PartialDates_HaveThePinnedPrecisions(BirthDatePrecision precision, int expected)
     {
-        var counts = Of2019WithoutDate.Read().GroupBy(row => row.Shape).ToDictionary(group => group.Key, group => group.Count());
+        var rows = Of2019WithPartialDate.Read()
+            .Count(row => new OfficialSamordningsnummer(row.Number).KnownBirthDate?.Precision == precision);
 
-        await Assert.That(counts.GetValueOrDefault(UnsupportedShape.MonthUnknown)).IsEqualTo(127);
-        await Assert.That(counts.GetValueOrDefault(UnsupportedShape.DayUnknown)).IsEqualTo(38);
-        await Assert.That(counts.GetValueOrDefault(UnsupportedShape.MonthAndDayUnknown)).IsEqualTo(3);
-        await Assert.That(counts.GetValueOrDefault(UnsupportedShape.ImpossibleDate)).IsEqualTo(24);
-        await Assert.That(counts.Count).IsEqualTo(Enum.GetValues<UnsupportedShape>().Length);
+        await Assert.That(rows).IsEqualTo(expected);
     }
 }

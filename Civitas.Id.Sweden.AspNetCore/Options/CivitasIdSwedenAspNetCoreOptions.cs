@@ -26,10 +26,12 @@ public sealed class CivitasIdSwedenAspNetCoreOptions
     /// </para>
     /// <para>
     /// With <see cref="PnrFormat.ShortFormatWithSeparator"/>, writing a person whose birth year is not among the 200
-    /// up to and including the year of writing, or who is born after the date of writing, throws
-    /// <see cref="System.Text.Json.JsonException"/>, because the text would not read back as the same person. The long
-    /// formats write every person. Reading still accepts such a number when it has its century, so an app that stores
-    /// one then fails every time it writes JSON that contains it: reject such birth dates on input, or use a long format.
+    /// up to and including the year of writing, who is born after the date of writing, or whose birth year is unknown
+    /// and was read with century 18 or 19, throws <see cref="System.Text.Json.JsonException"/>, because the text would
+    /// not read back as the same person. The long formats write every person. Reading still accepts such a number when
+    /// it has its century, so an app that stores one then fails every time it writes JSON that contains it: reject such
+    /// birth dates on input, or use a long format. <see cref="CivitasIdSwedenJsonConverters"/> says how to tell an
+    /// unknown birth year that cannot be written.
     /// </para>
     /// </remarks>
     public PnrFormat JsonFormat { get; set; } = PnrFormat.LongFormat;

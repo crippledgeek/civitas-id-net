@@ -28,11 +28,10 @@ internal static class AgeRule
     /// <returns>The answer, or null when the year is unknown or the possible birth dates give different answers.</returns>
     public static bool? IsAtLeast(PartialBirthDate birthDate, int years, DateOnly today)
     {
-        if (birthDate.Year is not { } year) return null;
+        if (birthDate.Earliest is not { } first) return null;
 
         var lastMonth = birthDate.Month ?? DateOnly.MaxValue.Month;
-        var first = new DateOnly(year, birthDate.Month ?? 1, birthDate.Day ?? 1);
-        var last = new DateOnly(year, lastMonth, birthDate.Day ?? DateTime.DaysInMonth(year, lastMonth));
+        var last = new DateOnly(first.Year, lastMonth, birthDate.Day ?? DateTime.DaysInMonth(first.Year, lastMonth));
 
         // Someone born earlier is never younger, so these two answer for every date between them.
         var ifBornFirst = YearsOn(first, today) >= years;

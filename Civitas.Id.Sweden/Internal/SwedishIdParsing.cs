@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using Civitas.Id.Sweden.Core;
@@ -17,6 +18,10 @@ namespace Civitas.Id.Sweden.Internal;
 ///         boundary could resolve to different centuries on different days. For
 ///         deterministic parsing, prefer the 12-digit form with explicit century, or an overload
 ///         that takes a <see cref="DateOnly" />.
+///     </para>
+///     <para>
+///         A year, a month and a day are plain integers here, because they are digits as written, which may be no
+///         calendar value. <see cref="BirthDateOf" /> turns them into a <see cref="PartialBirthDate" />.
 ///     </para>
 /// </remarks>
 internal static class SwedishIdParsing
@@ -52,12 +57,84 @@ internal static class SwedishIdParsing
     /// <summary>What a samordningsnummer adds to the day of birth: lag (2022:1697) 2 kap. 8 §.</summary>
     public const int CoordinationDayOffset = 60;
 
-    /// <summary>The day of birth that the day digits of a personnummer or a samordningsnummer mean.</summary>
-    /// <param name="encodedDay">The day as written, which the caller has checked: 1-31 or 61-91.</param>
+    /// <summary>The month digits of a samordningsnummer whose month of birth is unknown.</summary>
+    public const int UnknownMonth = 0;
+
+    /// <summary>
+    ///     The century stored for a number without one whose birth year is unknown. A convention, not a claim: a fixed
+    ///     one keeps equal numbers equal and needs no clock.
+    /// </summary>
+    public const int UnknownYearCentury = 20;
+
+    private const int MonthsPerYear = 12;
+    private const int LongestMonth = 31;
+
+    /// <summary>The highest day digits of a samordningsnummer.</summary>
+    public const int MaximumCoordinationDay = CoordinationDayOffset + LongestMonth;
+
+    /// <summary>Whether a personnummer can have the month and the day.</summary>
     [Pure]
-    public static int CalendarDay(int encodedDay)
+    public static bool IsPersonnummerDate(int month, int encodedDay)
     {
-        return encodedDay > CoordinationDayOffset ? encodedDay - CoordinationDayOffset : encodedDay;
+        return month is >= 1 and <= MonthsPerYear && encodedDay is >= 1 and <= LongestMonth;
+    }
+
+    /// <summary>Whether a samordningsnummer can have the month and the day as written.</summary>
+    /// <remarks>
+    ///     Navet, XML-struktur v6.1, 4.2.1 gives months 00-12 and days 60-91. The schema of the employer declaration also
+    ///     allows days 92-99 with month 00. Those are not accepted, because no day of birth plus 60 gives them.
+    /// </remarks>
+    [Pure]
+    public static bool IsSamordningsnummerDate(int month, int encodedDay)
+    {
+        return month is >= UnknownMonth and <= MonthsPerYear &&
+               encodedDay is >= CoordinationDayOffset and <= MaximumCoordinationDay;
+    }
+
+    /// <summary>
+    ///     Whether the birth year of a samordningsnummer is unknown. SOU 2021:57, p. 366, note 20: a number assigned
+    ///     without a date of birth is registered on 000000, "eller i praktiken 000060". Only the latter is accepted,
+    ///     because Navet gives no day below 60.
+    /// </summary>
+    /// <param name="twoDigitYear">The year as written, without its century.</param>
+    /// <param name="month">The month as written.</param>
+    [Pure]
+    public static bool IsYearUnknown(int twoDigitYear, int month)
+    {
+        return twoDigitYear == 0 && month == UnknownMonth;
+    }
+
+    /// <summary>The parts of the birth date that a person's number contains.</summary>
+    /// <param name="fullYear">The year with its century, which a calendar date can have.</param>
+    /// <param name="month">The month as written, which <see cref="UnknownMonth" /> is only in a samordningsnummer.</param>
+    /// <param name="encodedDay">The day as written.</param>
+    /// <returns>The parts, or null when the month does not have the day.</returns>
+    [Pure]
+    public static PartialBirthDate? BirthDateOf(int fullYear, int month, int encodedDay)
+    {
+        if (IsYearUnknown(fullYear % YearsPerCentury, month)) return PartialBirthDate.Unknown;
+        // With month 00 the day says nothing, whether or not it is 60.
+        if (month == UnknownMonth) return PartialBirthDate.OfYear(fullYear);
+        if (encodedDay == CoordinationDayOffset) return PartialBirthDate.OfYearMonth(fullYear, month);
+
+        var day = encodedDay > CoordinationDayOffset ? encodedDay - CoordinationDayOffset : encodedDay;
+        return day >= 1 && day <= DateTime.DaysInMonth(fullYear, month)
+            ? new PartialBirthDate(fullYear, month, day)
+            : null;
+    }
+
+    /// <summary>The parts of the birth date that a valid person's number contains.</summary>
+    /// <param name="century">The century of the number.</param>
+    /// <param name="tenDigits">The number without its century.</param>
+    [Pure]
+    public static PartialBirthDate KnownBirthDate(int century, ReadOnlySpan<char> tenDigits)
+    {
+        return TryReadTwoDigits(tenDigits, 0, out var year)
+               && TryReadTwoDigits(tenDigits, 2, out var month)
+               && TryReadTwoDigits(tenDigits, 4, out var encodedDay)
+               && BirthDateOf(ComposeYear(century, year), month, encodedDay) is { } birthDate
+            ? birthDate
+            : throw new UnreachableException("A valid number has a possible birth date.");
     }
 
     /// <summary>The year of a century and its last two digits, as written.</summary>
@@ -278,28 +355,24 @@ internal static class SwedishIdParsing
 
     /// <summary>
     ///     The first rule that the serial, the date and the check digit of a person's number break. Used for persons
-    ///     and for the sole traders among organisation numbers. Caller has already resolved
-    ///     <paramref name="fullYear"/> and <paramref name="realDay"/>.
+    ///     and for the sole traders among organisation numbers. The caller has checked the month and the day with
+    ///     <see cref="IsPersonnummerDate" /> or <see cref="IsSamordningsnummerDate" />.
     /// </summary>
-    /// <param name="match">The structural match, which supplies the serial, the month and the ten digits.</param>
+    /// <param name="match">The structural match, which supplies the serial, the month, the day and the ten digits.</param>
     /// <param name="fullYear">The resolved year, which may be no calendar year.</param>
-    /// <param name="realDay">
-    ///     The calendar day (1..31), from <see cref="CalendarDay" />.
-    /// </param>
     /// <param name="latestBirthDate">
-    ///     The date the century was inferred on, after which no birth date is accepted, or <see langword="null"/> for
-    ///     a number written with its century, which is read without the current date (#26).
+    ///     The date the century was inferred on, or <see langword="null"/> for a number that is read without the current
+    ///     date (#26). A birth date that must be after it is not accepted.
     /// </param>
     /// <returns>The reason to reject the number, or <see langword="null"/> when it breaks no rule.</returns>
     [Pure]
     internal static InvalidIdNumberReason? RejectPersonShapedBody(
-        in SwedishIdSpanMatch match, int fullYear, int realDay, DateOnly? latestBirthDate)
+        in SwedishIdSpanMatch match, int fullYear, DateOnly? latestBirthDate)
     {
         if (match.SerialSpan is UnissuedSerial) return InvalidIdNumberReason.InvalidFormat;
         // Before the day, because DaysInMonth throws for a year that no calendar type holds.
         if (fullYear is < MinimumBirthYear or > MaximumBirthYear) return InvalidIdNumberReason.InvalidDate;
-        if (realDay < 1 || realDay > DateTime.DaysInMonth(fullYear, match.Month) ||
-            new DateOnly(fullYear, match.Month, realDay) > latestBirthDate)
+        if (BirthDateOf(fullYear, match.Month, match.Day) is not { } birthDate || birthDate.Earliest > latestBirthDate)
             return InvalidIdNumberReason.InvalidDate;
         return RejectCheckDigit(in match);
     }
@@ -337,12 +410,10 @@ internal static class SwedishIdParsing
                     : InvalidIdNumberReason.InvalidFormat;
                 personCentury = null;
                 break;
-            case >= 1 and <= 12 when match.Day is >= 1 and <= 31 or >= 61 and <= 91:
-                // Enskild firma, with the day of a personnummer or, plus 60, of a samordningsnummer. The number
-                // must be written with its century.
-                var realDay = CalendarDay(match.Day);
+            case var month when IsPersonnummerDate(month, match.Day) || IsSamordningsnummerDate(month, match.Day):
+                // Enskild firma. The number must be written with its century.
                 rejection = personCentury is { } century
-                    ? RejectPersonShapedBody(in match, ComposeYear(century, match.Year), realDay, latestBirthDate: null)
+                    ? RejectPersonShapedBody(in match, ComposeYear(century, match.Year), latestBirthDate: null)
                     : InvalidIdNumberReason.InvalidFormat;
                 break;
             default:

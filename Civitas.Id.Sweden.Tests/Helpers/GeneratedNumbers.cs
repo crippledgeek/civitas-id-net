@@ -47,6 +47,12 @@ internal static class GeneratedNumbers
         return CoordinationIdFaker.WithSeed(Seed).Generate(birthDate);
     }
 
+    /// <summary>A person with a samordningsnummer that has the known parts of <paramref name="birthDate" />.</summary>
+    public static CoordinationId CoordinationPerson(PartialBirthDate birthDate)
+    {
+        return CoordinationIdFaker.WithSeed(Seed).Generate(birthDate);
+    }
+
     /// <summary>A legal person's organisation number, which has no birth date.</summary>
     public static OrganisationId LegalPerson()
     {

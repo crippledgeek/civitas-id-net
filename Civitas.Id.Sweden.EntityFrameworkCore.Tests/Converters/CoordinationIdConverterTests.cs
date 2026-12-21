@@ -76,7 +76,7 @@ public class CoordinationIdConverterTests
         {
             var sut = new CoordinationIdConverter();
             // A valid PersonalId (day=01, in 01-31 range),
-            // which is NOT a valid CoordinationId (day must be in 61-91 range).
+            // which is NOT a valid CoordinationId (day must be in 60-91 range).
             var personShaped = OfficialNumbers.Centenarian.Long;
 
             await Assert.That(() => sut.ConvertFromProvider(personShaped))
