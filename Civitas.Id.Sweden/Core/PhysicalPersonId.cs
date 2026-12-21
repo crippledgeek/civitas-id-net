@@ -62,6 +62,9 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     /// </remarks>
     public abstract DateOnly BirthDate { get; }
 
+    /// <summary>The parts of the birth date that the number contains.</summary>
+    public PartialBirthDate KnownBirthDate => PartialBirthDate.Of(BirthDate);
+
     /// <summary>The gender-encoding digit from the normalised ID (digit 11 of the 12-digit form).</summary>
     /// <remarks>
     ///     In Swedish personnummer / samordningsnummer, the 11th digit is odd for male, even for female,
@@ -88,9 +91,7 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     [Pure]
     public int GetAge(DateOnly today)
     {
-        var age = today.Year - BirthDate.Year;
-        if (today < BirthDate.AddYears(age)) age--;
-        return age;
+        return AgeRule.YearsOn(BirthDate, today);
     }
 
     /// <summary>
@@ -132,8 +133,73 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
         return GetAge(SwedenClock.Today(timeProvider));
     }
 
+    /// <summary>Gives the age in whole years on a date, when the number has the whole birth date.</summary>
+    /// <param name="today">The date to give the age on.</param>
+    /// <param name="age">The age in years, or 0 when there is none.</param>
+    /// <returns>False when a part of the birth date is unknown, or <paramref name="today" /> is before it.</returns>
+    [Pure]
+    public bool TryGetAge(DateOnly today, out int age)
+    {
+        return AgeRule.TryGetAnswer(AgeRule.AgeOn(KnownBirthDate, today), out age);
+    }
+
+    /// <summary>Gives the age in whole years today in Sweden, when the number has the whole birth date.</summary>
+    /// <param name="age">The age in years, or 0 when there is none.</param>
+    /// <returns>False when a part of the birth date is unknown, or the birth date is in the future.</returns>
+    public bool TryGetAge(out int age)
+    {
+        return TryGetAge(SwedenClock.Today(), out age);
+    }
+
+    /// <summary>
+    ///     Gives the age in whole years on the clock's date in Sweden, when the number has the whole birth date.
+    /// </summary>
+    /// <param name="timeProvider">The clock. Its local time zone is not used.</param>
+    /// <param name="age">The age in years, or 0 when there is none.</param>
+    /// <returns>False when a part of the birth date is unknown, or the birth date is in the future.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="timeProvider" /> is null.</exception>
+    public bool TryGetAge(TimeProvider timeProvider, out int age)
+    {
+        return TryGetAge(SwedenClock.Today(timeProvider), out age);
+    }
+
     /// <summary>Föräldrabalken 9 kap. 1 §: a person under 18 is a minor.</summary>
     private const int AdultAge = 18;
+
+    /// <summary>Tells whether the person is 18 or older on a date, when the number's date parts determine it.</summary>
+    /// <param name="today">The date to answer for.</param>
+    /// <param name="isAdult">The answer. False when there is none, which does not mean that the person is a minor.</param>
+    /// <returns>
+    ///     Whether there is an answer. There is none when the birth year is unknown, or when the unknown parts decide.
+    ///     With only the year known, that is from 1 January to 30 December of the year the person turns 18.
+    /// </returns>
+    /// <remarks>Before the birth date, the answer is that the person is not an adult.</remarks>
+    [Pure]
+    public bool TryIsAdult(DateOnly today, out bool isAdult)
+    {
+        return AgeRule.TryGetAnswer(AgeRule.IsAtLeast(KnownBirthDate, AdultAge, today), out isAdult);
+    }
+
+    /// <summary>Tells whether the person is 18 or older today in Sweden, when the number's date parts determine it.</summary>
+    /// <param name="isAdult">The answer. False when there is none, which does not mean that the person is a minor.</param>
+    /// <returns>Whether there is an answer; see <see cref="TryIsAdult(DateOnly, out bool)" />.</returns>
+    public bool TryIsAdult(out bool isAdult)
+    {
+        return TryIsAdult(SwedenClock.Today(), out isAdult);
+    }
+
+    /// <summary>
+    ///     Tells whether the person is 18 or older on the clock's date in Sweden, when the number's date parts determine
+    ///     it.
+    /// </summary>
+    /// <param name="timeProvider">The clock. Its local time zone is not used.</param>
+    /// <param name="isAdult">The answer. False when there is none, which does not mean that the person is a minor.</param>
+    /// <returns>Whether there is an answer; see <see cref="TryIsAdult(DateOnly, out bool)" />.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="timeProvider" /> is null.</exception>
+    public bool TryIsAdult(TimeProvider timeProvider, out bool isAdult)
+    {
+        return TryIsAdult(SwedenClock.Today(timeProvider), out isAdult);
+    }
 
     /// <summary>True if the person is 18 or older on the given date.</summary>
     /// <param name="today">The reference date for the age check.</param>
