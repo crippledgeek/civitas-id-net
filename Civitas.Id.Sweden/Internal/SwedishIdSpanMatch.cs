@@ -20,10 +20,10 @@ internal readonly ref struct SwedishIdSpanMatch
     /// <summary>The 2-digit short year as an int (0..99).</summary>
     public int Year { get; init; }
 
-    /// <summary>The 2-digit month as an int (1..12 person, ≥20 legal person).</summary>
+    /// <summary>The 2-digit month as an int (00..12 person, where only a samordningsnummer has 00; ≥20 legal person).</summary>
     public int Month { get; init; }
 
-    /// <summary>The 2-digit day as an int (1..31 personnummer, 61..91 samordningsnummer, any value for a legal person).</summary>
+    /// <summary>The 2-digit day as an int (1..31 personnummer, 60..91 samordningsnummer, any value for a legal person).</summary>
     public int Day { get; init; }
 
     /// <summary>'-' or '+' when a delimiter was present, otherwise default ('\0').</summary>

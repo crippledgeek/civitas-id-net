@@ -34,13 +34,15 @@ namespace Civitas.Id.Sweden.Json.Converters;
 /// <see cref="PnrFormat.ShortFormatWithSeparator"/> can express only the 200 birth years up to and including the
 /// year of writing: in 2026, 1827 to 2026. Writing a person born outside them or after the date of writing throws
 /// <see cref="System.Text.Json.JsonException"/>, because the text would not read back as the same person.
+/// So does writing a samordningsnummer with an unknown birth year that was read with century 18 or 19.
 /// The message names the type and the reason, never the number. The long formats carry the century and write every
 /// person.
 /// </para>
 /// <para>
 /// Reading still accepts such a number when it is sent with its century. An app that stores one then fails every
 /// time it writes JSON that contains it, lists with other people included. With this format, reject such birth
-/// dates on input, or use a long format.
+/// dates on input, or use a long format. A number with an unknown birth year is one of them when its
+/// <see cref="Core.PhysicalPersonId.KnownBirthDate"/> has no year and its long format does not start with 20.
 /// </para>
 /// </remarks>
 [PublicAPI]
@@ -97,8 +99,8 @@ public static class CivitasIdSwedenJsonConverters
     /// The clock that decides the date of writing and reading, or <see langword="null"/> for the system clock
     /// (read in Stockholm civil time). The inferred separator, and the century and the latest birth date accepted of a
     /// number without its century, depend on that date. A separated short form is accurate only for the calendar year it
-    /// was written in, and writing one throws for a birth year outside the 200 up to that year and for a
-    /// birth date after the date of writing.
+    /// was written in, and cannot be written for every person: see the remarks on
+    /// <see cref="CivitasIdSwedenJsonConverters"/>.
     /// </param>
     /// <exception cref="ArgumentNullException"><paramref name="converters"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentOutOfRangeException">

@@ -84,7 +84,7 @@ person and as the bearer's 12-digit number for a sole trader (Enskild firma).
 | `LongFormat` (default) | 12 | Reads back as the same person whenever it is read |
 | `LongFormatWithSeparator` | 13 | `+` instead of `-` from the calendar year the person turns 100 |
 | `LongFormatWithStandardSeparator` | 13 | Always `-` |
-| `ShortFormatWithSeparator` | 11 | `+` or `-` marks the century, which is right only in the calendar year it was written. Writing a birth year outside the 200 up to that year, or a birth date after the date of writing, throws `JsonException` |
+| `ShortFormatWithSeparator` | 11 | `+` or `-` marks the century, which is right only in the calendar year it was written. Writing a birth year outside the 200 up to that year, a birth date after the date of writing, or an unknown birth year read with century 18 or 19, throws `JsonException` |
 
 `ShortFormat` and `ShortFormatWithStandardSeparator` cannot be chosen for writing: a person aged 100 or more would read
 back as someone born a century later. Prefer a long format unless the receiver needs the short one.

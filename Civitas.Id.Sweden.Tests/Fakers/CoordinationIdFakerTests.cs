@@ -2,6 +2,7 @@ using System.Globalization;
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Fakers;
+using Civitas.Id.Sweden.Fakers.Internal;
 using Civitas.Id.Sweden.Tests.Helpers;
 using Microsoft.Extensions.Time.Testing;
 
@@ -359,6 +360,78 @@ public class CoordinationIdFakerTests
                 var parsed = CoordinationId.Parse(generated.LongFormat());
                 await UnprintedAssert.AreEqual(parsed, generated).ConfigureAwait(false);
             }
+        }
+    }
+
+    public class PartialBirthDates
+    {
+        private const int Samples = 2000;
+        private const string BirthDateParameter = "birthDate";
+
+        [Test]
+        [Arguments(1984, 7)]
+        [Arguments(1984, null)]
+        [Arguments(null, null)]
+        public async Task Generate_KeepsTheKnownPartsAndTheGender(int? year, int? month)
+        {
+            var faker = CoordinationIdFaker.WithSeed(1);
+            var birthDate = new PartialBirthDate(year, month, null);
+
+            foreach (var gender in Enum.GetValues<IdGender>())
+            {
+                var samples = Enumerable.Range(0, Samples).Select(_ => faker.Generate(birthDate, gender)).ToList();
+
+                await Assert.That(samples.IndexesWhere(id =>
+                    !CoordinationId.TryParse(id.LongFormat(), out var read) || read.KnownBirthDate != birthDate)).IsEmpty();
+                await Assert.That(samples.IndexesWhere(id => id.IsMale != (gender == IdGender.Male))).IsEmpty();
+            }
+        }
+
+        /// <summary>The day digits that go with an unknown month are all of 60 to 91.</summary>
+        [Test]
+        public async Task Generate_UnknownMonth_WritesEveryDay()
+        {
+            var faker = CoordinationIdFaker.WithSeed(1);
+            var days = Enumerable.Range(0, Samples)
+                .Select(_ => int.Parse(faker.Generate(PartialBirthDate.OfYear(1984)).LongFormat().AsSpan(6, 2), CultureInfo.InvariantCulture))
+                .Distinct().Order();
+
+            await Assert.That(days).IsEquivalentTo(Enumerable.Range(60, 32));
+        }
+
+        /// <summary>1900 and 2000 with month 00 are how an unknown year is written.</summary>
+        [Test]
+        [Arguments(1899, true)]
+        [Arguments(1900, false)]
+        [Arguments(1901, true)]
+        [Arguments(2000, false)]
+        public async Task Generate_YearThatReadsAsUnknown_Throws(int year, bool accepted)
+        {
+            var faker = CoordinationIdFaker.WithSeed(1);
+            var birthDate = PartialBirthDate.OfYear(year);
+
+            if (accepted)
+                await Assert.That(faker.Generate(birthDate).KnownBirthDate).IsEqualTo(birthDate);
+            else
+                await Assert.That(() => faker.Generate(birthDate)).ThrowsExactly<ArgumentException>()
+                    .WithParameterName(BirthDateParameter);
+        }
+
+        [Test]
+        [Arguments(1799, false)]
+        [Arguments(1800, true)]
+        [Arguments(2099, true)]
+        [Arguments(2100, false)]
+        public async Task Generate_YearOutsideTheAcceptedOnes_Throws(int year, bool accepted)
+        {
+            var faker = CoordinationIdFaker.WithSeed(1);
+            var birthDate = PartialBirthDate.OfYearMonth(year, 7);
+
+            if (accepted)
+                await Assert.That(faker.Generate(birthDate).KnownBirthDate).IsEqualTo(birthDate);
+            else
+                await Assert.That(() => faker.Generate(birthDate)).ThrowsExactly<ArgumentOutOfRangeException>()
+                    .WithParameterName(BirthDateParameter);
         }
     }
 }

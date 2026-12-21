@@ -61,6 +61,9 @@ public readonly record struct PartialBirthDate
     /// <summary>The day, or null when it is unknown.</summary>
     public int? Day { get; }
 
+    /// <summary>The first date that has the known parts, or null when the year is unknown.</summary>
+    internal DateOnly? Earliest => Year is { } year ? new DateOnly(year, Month ?? 1, Day ?? 1) : null;
+
     /// <summary>A birth date of which only the year is known.</summary>
     /// <param name="year">The year.</param>
     /// <exception cref="ArgumentOutOfRangeException">No calendar date has the year.</exception>

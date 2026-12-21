@@ -14,23 +14,29 @@ public class RejectPersonShapedBodyTests
     private static readonly string ValidLong12 = OfficialNumbers.Modern.Long;
     private static readonly string LeapDay = OfficialNumbers.Personnummer(new DateOnly(2000, 2, 29)).Long;
 
+    /// <summary>A personnummer with other day digits and a check digit that holds.</summary>
+    private static string WithDay(int day)
+    {
+        return (BirthYearCases.Personnummer.Draft with { Day = day }).Render();
+    }
+
     /// <summary>
     ///     Runs the structural parse + the leaf validation entirely synchronously
     ///     and returns whether it matched and the reason. The match itself is a <c>ref struct</c>
     ///     that cannot survive an <see langword="await"/> (CS4007), so the test
     ///     methods only ever assert on the captured primitives.
     /// </summary>
-    private static (bool Matched, InvalidIdNumberReason? Reason) Run(string input, int fullYear, int realDay)
+    private static (bool Matched, InvalidIdNumberReason? Reason) Run(string input, int fullYear)
     {
         return SwedishIdParsing.TryMatchSpan(input.AsSpan(), out var match)
-            ? (true, SwedishIdParsing.RejectPersonShapedBody(in match, fullYear, realDay, latestBirthDate: null))
+            ? (true, SwedishIdParsing.RejectPersonShapedBody(in match, fullYear, latestBirthDate: null))
             : (false, null);
     }
 
     [Test]
     public async Task ValidInput_BreaksNoRule()
     {
-        var (matched, reason) = Run(ValidLong12, 2000, 1);
+        var (matched, reason) = Run(ValidLong12, 2000);
         await Assert.That(matched).IsTrue();
         await Assert.That(reason).IsNull();
     }
@@ -38,8 +44,8 @@ public class RejectPersonShapedBodyTests
     [Test]
     public async Task DayBeyondMonthLength_IsInvalidDate()
     {
-        // 32 January. The check digit holds, so only the day stands in the way.
-        var (matched, reason) = Run(ValidLong12, 2000, 32);
+        // The 32nd. The check digit holds, so only the day stands in the way.
+        var (matched, reason) = Run(WithDay(32), 2000);
         await Assert.That(matched).IsTrue();
         await Assert.That(reason).IsEqualTo(InvalidIdNumberReason.InvalidDate);
     }
@@ -48,7 +54,7 @@ public class RejectPersonShapedBodyTests
     public async Task LeapDayInNonLeapYear_IsInvalidDate()
     {
         // 29 February with a check digit that holds, in a year that is no leap year.
-        var (matched, reason) = Run(LeapDay, 2001, 29);
+        var (matched, reason) = Run(LeapDay, 2001);
         await Assert.That(matched).IsTrue();
         await Assert.That(reason).IsEqualTo(InvalidIdNumberReason.InvalidDate);
     }
@@ -56,7 +62,7 @@ public class RejectPersonShapedBodyTests
     [Test]
     public async Task LeapDayInLeapYear_BreaksNoRuleIfLuhnValid()
     {
-        var (matched, reason) = Run(LeapDay, 2000, 29);
+        var (matched, reason) = Run(LeapDay, 2000);
         await Assert.That(matched).IsTrue();
         await Assert.That(reason).IsNull();
     }
@@ -64,7 +70,7 @@ public class RejectPersonShapedBodyTests
     [Test]
     public async Task InvalidLuhn_IsInvalidChecksum()
     {
-        var (matched, reason) = Run(OfficialNumbers.Modern.WithWrongCheckDigit, 2000, 1);
+        var (matched, reason) = Run(OfficialNumbers.Modern.WithWrongCheckDigit, 2000);
         await Assert.That(matched).IsTrue();
         await Assert.That(reason).IsEqualTo(InvalidIdNumberReason.InvalidChecksum);
     }
@@ -82,7 +88,7 @@ public class RejectPersonShapedBodyTests
     [Arguments(int.MaxValue, false)]
     public async Task BirthYear_IsAcceptedFrom1800To2099(int fullYear, bool expected)
     {
-        var (matched, reason) = Run(ValidLong12, fullYear, 1);
+        var (matched, reason) = Run(ValidLong12, fullYear);
         await Assert.That(matched).IsTrue();
         await Assert.That(reason).IsEqualTo(expected ? null : InvalidIdNumberReason.InvalidDate);
     }
@@ -90,10 +96,8 @@ public class RejectPersonShapedBodyTests
     [Test]
     public async Task DayZero_IsInvalidDate()
     {
-        // realDay = 0 is not a valid calendar day; leaf must reject it.
-        // (No production caller passes realDay = 0 — TSelf.IsDayValid pre-screens —
-        // but the leaf must be safe by construction.)
-        var (matched, reason) = Run(ValidLong12, 2000, 0);
+        // The callers check the day digits first, but the leaf must be safe by construction.
+        var (matched, reason) = Run(WithDay(0), 2000);
         await Assert.That(matched).IsTrue();
         await Assert.That(reason).IsEqualTo(InvalidIdNumberReason.InvalidDate);
     }

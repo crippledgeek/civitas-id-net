@@ -41,6 +41,26 @@ public class RouteBindingTests
             await Assert.That(body["series"]?.GetValue<string>()).IsEqualTo("LimitedCompany");
         }
 
+        /// <summary>A person and a sole trader whose birth date lacks a part bind, and come back in the body.</summary>
+        [Test]
+        public async Task UnknownBirthDateParts_ComeBackInTheBody()
+        {
+            await using var fx = await IntegrationTestFixture.CreateAsync();
+            var client = fx.Client;
+            var people = UnknownBirthDateParts.People.Select(id => (Path: "/any/", Number: id.ToRoundTripString()));
+            var soleTraders = UnknownBirthDateParts.SoleTraders
+                .Select(id => (Path: "/orgs/", Number: id.ToRoundTripString()));
+
+            var comeBack = await Task.WhenAll(people.Concat(soleTraders).Select(async request =>
+            {
+                var res = await client.GetAsync(new Uri(request.Path + request.Number, UriKind.Relative));
+                var body = await res.Content.ReadAsStringAsync();
+                return res.StatusCode == HttpStatusCode.OK && body.Contains(request.Number, StringComparison.Ordinal);
+            }));
+
+            await Assert.That(comeBack.IndexesWhere(same => !same)).IsEmpty();
+        }
+
         [Test]
         public async Task PolymorphicId_DispatchesToPersonalId()
         {

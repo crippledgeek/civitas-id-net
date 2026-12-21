@@ -21,6 +21,7 @@ public class LazyClockTests
     private const int NoRead = 0;
     private const int OneRead = 1;
     private const int Seed = 1;
+    private const int BirthYear = 1981;
     private const string ClockParameter = "timeProvider";
 
     /// <summary>One call of an overload that takes a clock, and how often it reads the clock.</summary>
@@ -63,6 +64,12 @@ public class LazyClockTests
     private static Action<TimeProvider> TryAny(string? text)
     {
         return clock => _ = SwedishOfficialId.TryParseAny(text, clock, out _);
+    }
+
+    /// <summary>The ten digits of a samordningsnummer that lacks a part of the birth date.</summary>
+    private static string ShortOf(PartialBirthDate birthDate)
+    {
+        return GeneratedNumbers.CoordinationPerson(birthDate).ShortFormat();
     }
 
     /// <summary>A ten-digit number like <paramref name="drafts" /> with a wrong check digit, from the Fakers.</summary>
@@ -114,6 +121,10 @@ public class LazyClockTests
                 TryCoordination(OfficialNumbers.Modern.Short), NoRead);
             yield return Row("CoordinationId.Parse, long form",
                 clock => _ = CoordinationId.Parse(number.Long, clock), NoRead);
+            yield return Row("CoordinationId.TryParse, short form of an unknown year",
+                TryCoordination(ShortOf(PartialBirthDate.Unknown)), NoRead);
+            yield return Row("CoordinationId.TryParse, short form of an unknown month",
+                TryCoordination(ShortOf(PartialBirthDate.OfYear(BirthYear))), OneRead);
             yield return Row("CoordinationId.TryParse, short form", TryCoordination(number.Short), OneRead);
             yield return Row("CoordinationId.TryParse, short form with wrong check digit",
                 TryCoordination(TenDigitsWithWrongCheckDigit(OfficialDrafts.Samordningsnummer)), OneRead);
@@ -134,6 +145,8 @@ public class LazyClockTests
             yield return Row("TryParseAny, long personnummer", TryAny(person.Long), NoRead);
             yield return Row("TryParseAny, long samordningsnummer", TryAny(coordination.Long), NoRead);
             yield return Row("TryParseAny, null", TryAny(null), NoRead);
+            yield return Row("TryParseAny, short form of an unknown year",
+                TryAny(ShortOf(PartialBirthDate.Unknown)), NoRead);
             yield return Row("TryParseAny, aktiebolag", TryAny(legalPerson.Digits), NoRead);
             yield return Row("ParseAny, aktiebolag",
                 clock => _ = SwedishOfficialId.ParseAny(legalPerson.Digits, clock), NoRead);
@@ -173,6 +186,19 @@ public class LazyClockTests
             _ = FormsOf(bearer).Clocked(format, clock);
 
             await Assert.That(clock.Reads).IsEqualTo(InferredSeparator.Contains(format) ? OneRead : NoRead);
+        }
+
+        [Test]
+        [MatrixDataSource]
+        public async Task Format_UnknownYear_NeverReadsTheClock([Matrix] PnrFormat format)
+        {
+            var clock = new CountingClock();
+            var person = GeneratedNumbers.CoordinationPerson(PartialBirthDate.Unknown);
+
+            _ = DatedForms.Of(person).Clocked(format, clock);
+            _ = DatedForms.Of(person.ToOrganisationId()).Clocked(format, clock);
+
+            await Assert.That(clock.Reads).IsEqualTo(NoRead);
         }
 
         [Test]

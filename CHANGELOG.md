@@ -9,6 +9,12 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
 `## [Unreleased]` above it (Keep a Changelog convention)._
 
 ### BREAKING CHANGES
+- **Civitas.Id.Sweden**: samordningsnummer with unknown birth date parts are accepted by every entry point, also as a
+  sole trader's organisation number: day 60 for an unknown day, and month 00 with a day from 60 to 91 for an unknown
+  month. Year 00 with month 00 is an unknown year. A person's number of that kind is given century 20 when it has none,
+  and the century says nothing about the birth year. Version 1 rejected all of these, with `InvalidFormat`, or
+  `UnsupportedIdType` from `SwedishOfficialId.ParseAny`. If your code takes the birth date from the digits of an
+  accepted number, use `KnownBirthDate` instead. (#31)
 - **Civitas.Id.Sweden**: `BirthDate`, `GetAge`, `IsAdult` and `IsChild` are no longer on `PhysicalPersonId`, the common
   type of `PersonalId` and `CoordinationId`. A samordningsnummer can lack parts of the birth date, and then these
   members have no right answer. `PersonalId` keeps all four. On the other two types, use `TryGetAge`, `TryIsAdult` and
@@ -164,10 +170,11 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   century later, so a centenarian read back as someone else, with no error. Version 1.x accepted `ShortFormat`; an
   app that sets it must choose one of the four accepted formats: `LongFormat`, `LongFormatWithSeparator`,
   `LongFormatWithStandardSeparator` or `ShortFormatWithSeparator`. The last marks the century with a `+` or `-`, is
-  right only in the year it was written, and cannot write a birth year outside the 200 up to that year, nor a birth
-  date after the date of writing: the converter throws `JsonException`. The written value grows from 10 characters to
-  11 with `ShortFormatWithSeparator`, to 12 with `LongFormat` and to 13 with `LongFormatWithSeparator` or
-  `LongFormatWithStandardSeparator`, so a column or check sized for 10 must change. (#98)
+  right only in the year it was written, and cannot write a birth year outside the 200 up to that year, a birth date
+  after the date of writing, or an unknown birth year read with century 18 or 19: the converter throws `JsonException`.
+  The written value grows from 10 characters to 11 with `ShortFormatWithSeparator`, to 12 with `LongFormat` and to 13
+  with `LongFormatWithSeparator` or `LongFormatWithStandardSeparator`, so a column or check sized for 10 must change.
+  (#98)
 - **Civitas.Id.Sweden.Json**, **Civitas.Id.Sweden.AspNetCore**: `CivitasIdSwedenJsonOptions.PersonnummerFormat` and
   `CivitasIdSwedenAspNetCoreOptions.JsonFormat` no longer carry `[EnumDataType]`. An undefined value now fails with
   one validation failure per options type instead of two, with the message that names the format and the reason
@@ -244,11 +251,12 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   in the year it was written: read in a later year, a person who has turned 100 since comes back as someone born a
   century later, so a long format is the safer choice for stored data. A separated short form can express
   only the 200 birth years up to and including the year of writing, 1827 to 2026 in 2026, and the library accepts
-  others. Writing a person born outside them, or after the date of writing, as `ShortFormatWithSeparator` throws
-  `JsonException`, because the text would not read back as the same person. The message names the type and the
-  reason, not the number. The long formats write every person. Reading still accepts such a number when it has its
-  century, so an app that stores one then fails every time it writes JSON that contains it, lists with other people
-  included. With this format, reject such birth dates on input, or use a long format. (#96, #98)
+  others. Writing a person born outside them or after the date of writing, or one whose unknown birth year was read
+  with century 18 or 19, as `ShortFormatWithSeparator` throws `JsonException`, because the text would not read back as
+  the same person. The message names the type and the reason, not the number. The long formats write every person.
+  Reading still accepts such a number when it has its century, so an app that stores one then fails every time it writes
+  JSON that contains it, lists with other people included. With this format, reject such birth dates on input, or use a
+  long format. (#96, #98)
 - **Civitas.Id.Sweden.Json**, **Civitas.Id.Sweden.AspNetCore**: `PersonnummerFormat` and `JsonFormat` can now be
   `LongFormatWithSeparator`, `LongFormatWithStandardSeparator` and `ShortFormatWithSeparator`, which 1.x refused.
   (#96)
@@ -274,9 +282,10 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   year it was written. JSON no longer writes the short form without a separator, which caused it: registration
   refuses it when the app starts and the converters refuse it in their constructors. Every format that remains writes
   the century, or a separator that marks it in the year of writing; where the separator cannot mark it, because the
-  birth year is not among the 200 up to the year of writing or the birth date is after the date of writing, the
-  converter throws `JsonException` instead of writing a number that does not read back as the same person. Values
-  that 1.x wrote, and 10-digit input, are covered under BREAKING CHANGES and Added. (#98)
+  birth year is not among the 200 up to the year of writing, the birth date is after the date of writing, or the
+  birth year is unknown and was read with century 18 or 19, the converter throws `JsonException` instead of writing a
+  number that does not read back as the same person. Values that 1.x wrote, and 10-digit input, are covered under
+  BREAKING CHANGES and Added. (#98)
 - **Civitas.Id.Sweden**: an ID no longer loses its number in JSON when the converters are missing. It was then written
   as an object with the birth date and sex, or the organisation form, with no error. This happened with plain
   `JsonSerializer`, with `CivitasIdSwedenJsonContext` or a context of your own, and always for a property declared as

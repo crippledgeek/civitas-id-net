@@ -43,17 +43,12 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
         _normalised = normalised12;
     }
 
+    /// <summary>The century of the number, which says nothing about the birth year when that is unknown.</summary>
+    private protected int Century =>
+        int.Parse(_normalised.AsSpan(0, 2), NumberStyles.None, CultureInfo.InvariantCulture);
+
     /// <summary>The parts of the birth date that the number contains.</summary>
-    public PartialBirthDate KnownBirthDate
-    {
-        get
-        {
-            var year = int.Parse(_normalised.AsSpan(0, 4), CultureInfo.InvariantCulture);
-            var month = int.Parse(_normalised.AsSpan(4, 2), CultureInfo.InvariantCulture);
-            var encodedDay = int.Parse(_normalised.AsSpan(6, 2), CultureInfo.InvariantCulture);
-            return new PartialBirthDate(year, month, SwedishIdParsing.CalendarDay(encodedDay));
-        }
-    }
+    public PartialBirthDate KnownBirthDate => SwedishIdParsing.KnownBirthDate(Century, _normalised.AsSpan(2));
 
     /// <summary>The gender-encoding digit from the normalised ID (digit 11 of the 12-digit form).</summary>
     /// <remarks>
@@ -149,7 +144,8 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     /// </summary>
     /// <param name="s">The candidate input, or null.</param>
     /// <param name="reference">
-    ///     The date that decides the century and the latest birth date, resolved only when the input has no century.
+    ///     The date that decides the century and the latest birth date, resolved only when the input has a birth year and
+    ///     no century.
     /// </param>
     /// <returns>The parsed ID, or the first rule that the input breaks.</returns>
     internal static ParseOutcome<TSelf> ParseCore<TSelf>(string? s, ReferenceDate reference)
@@ -157,17 +153,22 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     {
         if (s is null || !SwedishIdParsing.TryMatchSpan(s, out var match))
             return ParseOutcome<TSelf>.Failure(SwedishIdParsing.MismatchReason(s));
-        if (match.Month is < 1 or > 12 || !TSelf.IsDayValid(match.Day))
+        if (!TSelf.HasDateDigits(match.Month, match.Day))
             return ParseOutcome<TSelf>.Failure(InvalidIdNumberReason.InvalidDate);
 
-        // Resolved once: the century and the latest birth date must come from the same date.
-        DateOnly? inferredOn = match.HasCentury ? null : reference.Resolve();
-        var fullYear = inferredOn is { } today
-            ? SwedishIdParsing.InferBirthYear(match.Year, match.Delimiter == '+', today)
-            : SwedishIdParsing.ComposeYear(match.CenturyValue, match.Year);
-        var realDay = SwedishIdParsing.CalendarDay(match.Day);
+        var plus = match.Delimiter == '+';
+        var hasNeitherYearNorCentury = !match.HasCentury && SwedishIdParsing.IsYearUnknown(match.Year, match.Month);
+        // A plus tells the century of a birth year, and here there is none.
+        if (hasNeitherYearNorCentury && plus) return ParseOutcome<TSelf>.Failure(InvalidIdNumberReason.InvalidFormat);
 
-        if (SwedishIdParsing.RejectPersonShapedBody(in match, fullYear, realDay, inferredOn) is { } reason)
+        // Resolved once: the century and the latest birth date must come from the same date.
+        DateOnly? inferredOn = match.HasCentury || hasNeitherYearNorCentury ? null : reference.Resolve();
+        var fullYear = inferredOn is { } today
+            ? SwedishIdParsing.InferBirthYear(match.Year, plus, today)
+            : SwedishIdParsing.ComposeYear(
+                hasNeitherYearNorCentury ? SwedishIdParsing.UnknownYearCentury : match.CenturyValue, match.Year);
+
+        if (SwedishIdParsing.RejectPersonShapedBody(in match, fullYear, inferredOn) is { } reason)
             return ParseOutcome<TSelf>.Failure(reason);
 
         var normalised = SwedishIdParsing.CanonicalText(s, in match, fullYear / SwedishIdParsing.YearsPerCentury);

@@ -17,12 +17,10 @@ internal interface ISwedishPersonIdHooks<TSelf>
     where TSelf : PhysicalPersonId, ISwedishPersonIdHooks<TSelf>
 {
     /// <summary>
-    ///     Validates the ENCODED day component (the on-the-card form, not the
-    ///     calendar day). For personnummer the encoded day equals the calendar
-    ///     day (range 1..31). For samordningsnummer the encoded day is the
-    ///     calendar day plus 60 (range 61..91; e.g. calendar day 15 → encoded 75).
+    ///     Whether this kind of number can have the month and the day as written, with the day of a samordningsnummer
+    ///     60 higher than the calendar day. It does not check that the month has the day.
     /// </summary>
-    static abstract bool IsDayValid(int encodedDay);
+    static abstract bool HasDateDigits(int month, int encodedDay);
 
     /// <summary>
     ///     Constructs the sealed subtype from a validated 12-digit normalised string.

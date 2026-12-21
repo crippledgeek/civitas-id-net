@@ -22,10 +22,11 @@ public class RowSourcesTests
         [Test]
         public async Task SourcesOfAFile_OneSourceLeftOut_NameTheFile()
         {
-            var withoutDated = RowSources.All.Where(source => source.File != Fixtures.SamordningsnummerOfficial)
-                .Append(ListedRowSource.Of<OfficialSamordningsnummerRows.Of2019WithoutDate, UnsupportedRow>());
+            var withoutWholeDates = RowSources.All.Where(source => source.File != Fixtures.SamordningsnummerOfficial)
+                .Append(ListedRowSource.Of<OfficialSamordningsnummerRows.Of2019WithPartialDate, NumberRow>())
+                .Append(ListedRowSource.Of<OfficialSamordningsnummerRows.Of2019WithImpossibleDate, NumberRow>());
 
-            await Assert.That(ListedRowSource.FilesNotSuppliedExactlyOnce(withoutDated))
+            await Assert.That(ListedRowSource.FilesNotSuppliedExactlyOnce(withoutWholeDates))
                 .IsEquivalentTo([Fixtures.SamordningsnummerOfficial]);
         }
 

@@ -1,3 +1,4 @@
+using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Internal;
 
@@ -170,6 +171,26 @@ internal static class Generation
         return DraftPersonnummer(birth, serial, genderDigit) with
         {
             Day = birth.Day + SwedishIdParsing.CoordinationDayOffset
+        };
+    }
+
+    /// <summary>Replaces the parts of a samordningsnummer that <paramref name="birthDate" /> does not have.</summary>
+    /// <param name="draft">The parts, with the year of the birth date.</param>
+    /// <param name="birthDate">The birth date.</param>
+    /// <param name="next">The random source, for the day digits that go with an unknown month.</param>
+    /// <returns>The parts.</returns>
+    public static IdDraft WithoutUnknownParts(
+        IdDraft draft, PartialBirthDate birthDate, Func<int, int, int> next)
+    {
+        return birthDate.Precision switch
+        {
+            BirthDatePrecision.Day => draft,
+            BirthDatePrecision.YearMonth => draft with { Day = SwedishIdParsing.CoordinationDayOffset },
+            _ => draft with
+            {
+                Month = SwedishIdParsing.UnknownMonth,
+                Day = next(SwedishIdParsing.CoordinationDayOffset, SwedishIdParsing.MaximumCoordinationDay + 1)
+            }
         };
     }
 }

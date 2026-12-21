@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
 using Civitas.Id.Sweden.Errors;
@@ -17,12 +16,27 @@ namespace Civitas.Id.Sweden.Core;
 ///     Issued to individuals without a Swedish personnummer; the day field is offset by +60.
 /// </summary>
 /// <remarks>
+///     <para>
+///     Parts of the birth date can be unknown, and <see cref="PhysicalPersonId.KnownBirthDate" /> has the others. Day 60
+///     is an unknown day, and month 00 an unknown month and day, whatever day from 60 to 91 is written with it. Year 00
+///     with month 00 is an unknown year. It is also what a person born in 1800, 1900 or 2000 has when only the year is
+///     known, and the number does not tell the two apart.
+///     </para>
+///     <para>
+///     With an unknown year, a number without its century is given century 20. That is how the library stores it, and
+///     says nothing about the birth year. Reading it needs no date and no time zone data. A century that is written
+///     out, 18, 19 or 20, is kept, so the short form of a number with 18 or 19 does not read back as the same number.
+///     The separator is always a hyphen, and a <c>+</c> without a century is not accepted.
+///     </para>
+///     <para>
 ///     A birth year before 1800 or after 2099 is not accepted, whether the century is written out or inferred. This
 ///     is library policy, not law: Skatteverket's SKV 704 and the KU schema 12.0 give a person's number the
 ///     centuries 18, 19 and 20. The serial 000 is not accepted either: SKV 707 gives the series 001-999.
 ///     Without its century, a number whose birth date would be after the date it is read on is not accepted either.
 ///     With its century it is accepted, because reading it does not involve the current date.
+///     When the day of birth is unknown, a number without its century is accepted from the first day of the month.
 ///     A number without its century and without a separator is read as if it had a hyphen, which is library policy.
+///     </para>
 /// </remarks>
 [TypeConverter(typeof(CoordinationIdTypeConverter))]
 [JsonConverter(typeof(CoordinationIdJsonConverter))]
@@ -39,8 +53,8 @@ public sealed record CoordinationId : PhysicalPersonId,
     //     Explicit form keeps these off the public API surface; accessible only through
     //     the generic CRTP constraint on PhysicalPersonId.ParseCore<TSelf>. ───
 
-    static bool ISwedishPersonIdHooks<CoordinationId>.IsDayValid(int encodedDay)
-        => encodedDay is >= 61 and <= 91;
+    static bool ISwedishPersonIdHooks<CoordinationId>.HasDateDigits(int month, int encodedDay)
+        => SwedishIdParsing.IsSamordningsnummerDate(month, encodedDay);
 
     static CoordinationId ISwedishPersonIdHooks<CoordinationId>.FromValidated(string normalised12)
         => new(normalised12);
@@ -101,7 +115,8 @@ public sealed record CoordinationId : PhysicalPersonId,
     /// <summary>
     ///     Internal factory: constructs a <see cref="CoordinationId" /> from an already-validated
     ///     12-digit normalised string. Skips re-parsing — caller MUST guarantee validity
-    ///     (correct length, valid Luhn, valid calendar date with day +60-offset, accepted birth year).
+    ///     (correct length, valid Luhn, date digits with a <see cref="PhysicalPersonId.KnownBirthDate" />,
+    ///     which need not be a calendar date, accepted birth year).
     /// </summary>
     /// <param name="normalised12">A canonical 12-digit normalised samordningsnummer (YYYYMMDDXXXX, day still +60-offset).</param>
     /// <returns>A <see cref="CoordinationId" /> wrapping the provided digits.</returns>
@@ -118,9 +133,7 @@ public sealed record CoordinationId : PhysicalPersonId,
     [Pure]
     public OrganisationId ToOrganisationId()
     {
-        return OrganisationId.FromPhysicalPersonId(
-            ShortFormat(),
-            int.Parse(_normalised.AsSpan(0, 2), CultureInfo.InvariantCulture));
+        return OrganisationId.FromPhysicalPersonId(ShortFormat(), Century);
     }
 
     /// <summary>Parses a samordningsnummer string. Throws <see cref="InvalidIdNumberException" /> on failure.</summary>

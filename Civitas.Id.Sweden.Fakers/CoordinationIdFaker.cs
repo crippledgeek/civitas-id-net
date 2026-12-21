@@ -16,6 +16,10 @@ namespace Civitas.Id.Sweden.Fakers;
 [PublicAPI]
 public sealed class CoordinationIdFaker : IPersonIdFaker<CoordinationId>
 {
+    /// <summary>A date with the year digits and the century that a number of an unknown year has.</summary>
+    private static readonly DateOnly StoredForUnknownYear =
+        new(SwedishIdParsing.ComposeYear(SwedishIdParsing.UnknownYearCentury, 0), 1, 1);
+
     private readonly PersonIdGenerator _generator;
     private readonly Func<int, int, int> _next;
 
@@ -143,6 +147,25 @@ public sealed class CoordinationIdFaker : IPersonIdFaker<CoordinationId>
     internal InvalidGeneratedId Generate(IdDefect defect, DateOnly? birthDate = null, IdGender? gender = null)
     {
         return _generator.Generate(defect, birthDate, gender);
+    }
+
+    /// <summary>Generates a number with the known parts of a birth date. No other method leaves a part out.</summary>
+    /// <param name="birthDate">The birth date.</param>
+    /// <param name="gender">The gender, or <see langword="null" /> for a random one.</param>
+    /// <returns>The number.</returns>
+    /// <exception cref="ArgumentException">
+    ///     Only the year is known and it ends in 00, which a number has for an unknown year.
+    /// </exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     <paramref name="gender" /> is not defined, or the year is one that the library does not accept.
+    /// </exception>
+    internal CoordinationId Generate(PartialBirthDate birthDate, IdGender? gender = null)
+    {
+        if (birthDate.Precision == BirthDatePrecision.Year && birthDate.Year % SwedishIdParsing.YearsPerCentury == 0)
+            throw new ArgumentException("A number cannot tell this year from an unknown one.", nameof(birthDate));
+
+        var draft = _generator.Draw(birthDate.Earliest ?? StoredForUnknownYear, gender);
+        return CoordinationId.FromValidated(Generation.WithoutUnknownParts(draft, birthDate, _next).Render());
     }
 
     private CoordinationId GenerateFor(DateOnly birthDate, IdGender? gender)

@@ -49,7 +49,8 @@ Whitespace around a number is ignored. Input over 100 characters, that whitespac
 
 A person's number without its century is read against today's date in Sweden, which needs time zone data for
 `Europe/Stockholm`. On a host without it, such as a minimal container, `Parse`, `TryParse` and `IsValid` throw
-`InvalidOperationException` for such a number. Install the data: on Alpine, `apk add --no-cache tzdata`.
+`InvalidOperationException` for such a number. Install the data: on Alpine, `apk add --no-cache tzdata`. A
+samordningsnummer with an unknown birth year is the exception: it is read without the date.
 
 Two readings are library policy, because no official source settles them. A person's number without its century and
 without a separator is read as if it had a hyphen. From the year a person turns 100, their number without the `+` is
@@ -64,7 +65,18 @@ KU schema 12.0 give a person's number the centuries 18, 19 and 20.
 
 A number without its century is not accepted when its birth date is after the date it is read on. With its century it is
 accepted, because reading it does not involve the current date. Until the birth date, `TryGetAge` returns false and
-`PersonalId.GetAge` throws.
+`PersonalId.GetAge` throws. When the day of birth is unknown, a number without its century is accepted from the first
+day of the month.
+
+## Unknown birth dates
+
+A samordningsnummer can lack the day, the month or the year of birth. `KnownBirthDate` has the parts it contains, and
+the others are null. Day 60 is an unknown day, and month 00 an unknown month and day. Year 00 with month 00 is an
+unknown year, and also what a person born in 1800, 1900 or 2000 has when only the year is known: the two look the same.
+
+With an unknown year, a number without its century is given century 20, which says nothing about when the person was
+born. A century that is written out is kept, so store the 12 digits: the short form of a number with century 18 or 19
+reads back with century 20. The separator is always a hyphen, and a `+` without a century is not accepted.
 
 ## Numbers that are not accepted
 

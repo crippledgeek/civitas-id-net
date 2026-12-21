@@ -1,4 +1,5 @@
 using System.Globalization;
+using Civitas.Id.Sweden.Core;
 
 namespace Civitas.Id.Sweden.Tests.Helpers;
 
@@ -53,11 +54,14 @@ internal abstract record OfficialNumber
     /// <summary>Whether the number's gender digit, the one before the check digit, is even.</summary>
     public bool IsFemale => (Long[^2] - '0') % 2 == 0;
 
+    /// <summary>The published year without its century, YY.</summary>
+    private protected int EncodedYear => Number(Long[2..4]);
+
     /// <summary>The published month part, MM, which is not necessarily a calendar month.</summary>
-    public int EncodedMonth => Number(Long[4..6]);
+    private protected int EncodedMonth => Number(Long[4..6]);
 
     /// <summary>The published day part, DD, which for a samordningsnummer is the calendar day plus 60.</summary>
-    public int EncodedDay => Number(Long[6..8]);
+    private protected int EncodedDay => Number(Long[6..8]);
 
     /// <summary>The date of birth the number encodes, or null when it encodes no calendar date.</summary>
     public DateOnly? CalendarDate =>
@@ -70,6 +74,12 @@ internal abstract record OfficialNumber
     /// <summary>The date of birth the number encodes.</summary>
     /// <exception cref="InvalidOperationException">The number encodes no calendar date.</exception>
     public DateOnly BirthDate => CalendarDate ?? throw new InvalidOperationException("The number has no calendar date.");
+
+    /// <summary>The parts of the birth date that the number contains, or null when no date has them.</summary>
+    public PartialBirthDate? KnownBirthDate => CalendarDate is { } date ? PartialBirthDate.Of(date) : IncompleteBirthDate;
+
+    /// <summary>The birth date of a number that has unknown parts, or null for any other number.</summary>
+    private protected virtual PartialBirthDate? IncompleteBirthDate => null;
 
     /// <summary>The published form.</summary>
     public sealed override string ToString()
@@ -86,7 +96,7 @@ internal abstract record OfficialNumber
         return digits[..^SerialLength] + separator + digits[^SerialLength..];
     }
 
-    private static int Number(string digits)
+    private protected static int Number(string digits)
     {
         return int.Parse(digits, NumberStyles.None, CultureInfo.InvariantCulture);
     }

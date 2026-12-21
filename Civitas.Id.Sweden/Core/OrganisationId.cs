@@ -17,12 +17,13 @@ namespace Civitas.Id.Sweden.Core;
 ///     serialisers write <see cref="ToRoundTripString" />, which for a sole trader is the bearer's 12-digit number.
 /// </summary>
 /// <remarks>
-///     A sole trader's number (Enskild firma) with a birth year before 1800 or after 2099 is not accepted. This is
-///     library policy, not law: Skatteverket's SKV 704 and the KU schema 12.0 give a person's number the centuries
-///     18, 19 and 20. A legal person's number has no birth year. A sole trader's number with the serial 000
-///     is not accepted either, because it is never issued. Nor is a legal person's that starts with 0, which is library
-///     policy: the schema of Skatteverket's employer declaration leaves it out. A <c>+</c> in a legal person's number is
-///     read as a hyphen, which is library policy too.
+///     A sole trader's number (Enskild firma) that is a samordningsnummer can lack parts of the birth date, as
+///     <see cref="CoordinationId" /> describes. A sole trader's number with a birth year before 1800 or after 2099 is
+///     not accepted. This is library policy, not law: Skatteverket's SKV 704 and the KU schema 12.0 give a person's
+///     number the centuries 18, 19 and 20. A legal person's number has no birth year. A sole trader's number with the
+///     serial 000 is not accepted either, because it is never issued. Nor is a legal person's that starts with 0, which
+///     is library policy: the schema of Skatteverket's employer declaration leaves it out. A <c>+</c> in a legal
+///     person's number is read as a hyphen, which is library policy too.
 /// </remarks>
 [TypeConverter(typeof(OrganisationIdTypeConverter))]
 [JsonConverter(typeof(OrganisationIdJsonConverter))]
@@ -191,12 +192,12 @@ public sealed record OrganisationId : SwedishOfficialId,
     {
         if (BearerTwelveDigits is not { } normalised) return null;
 
-        // The digits are already validated (Luhn + calendar date) by the OrganisationId.TryParse
+        // The digits are already validated (Luhn + birth date) by the OrganisationId.TryParse
         // code path, so we skip re-parsing entirely and dispatch by the day-digit range.
         // Day digits live at positions 6-7 of the 12-digit form (CCYYMMDDXXXX).
-        // 01-31 → personnummer; 61-91 → samordningsnummer (day +60-offset).
+        // 01-31 → personnummer; 60-91 → samordningsnummer.
         var dayDigits = (normalised[6] - '0') * 10 + (normalised[7] - '0');
-        return dayDigits >= 61
+        return dayDigits >= SwedishIdParsing.CoordinationDayOffset
             ? CoordinationId.FromValidated(normalised)
             : PersonalId.FromValidated(normalised);
     }
@@ -476,10 +477,9 @@ public sealed record OrganisationId : SwedishOfficialId,
         return PnrFormatter.TryWrite(destination, RequestFor(format, ReferenceDate.At(today)), out charsWritten);
     }
 
-    /// <summary>A sole trader's year of birth, from the century and the first two digits; null for a legal person.</summary>
+    /// <summary>A sole trader's year of birth; null when it is unknown, and for a legal person.</summary>
     private int? BearerBirthYear => _personCentury is { } century
-        ? SwedishIdParsing.ComposeYear(century,
-            int.Parse(_tenDigits.AsSpan(0, 2), NumberStyles.None, CultureInfo.InvariantCulture))
+        ? SwedishIdParsing.KnownBirthDate(century, _tenDigits).Year
         : null;
 
     /// <summary>

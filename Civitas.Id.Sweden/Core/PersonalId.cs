@@ -38,8 +38,8 @@ public sealed record PersonalId : PhysicalPersonId,
     //     Explicit form keeps these off the public API surface; accessible only through
     //     the generic CRTP constraint on PhysicalPersonId.ParseCore<TSelf>. ───
 
-    static bool ISwedishPersonIdHooks<PersonalId>.IsDayValid(int encodedDay)
-        => encodedDay is >= 1 and <= 31;
+    static bool ISwedishPersonIdHooks<PersonalId>.HasDateDigits(int month, int encodedDay)
+        => SwedishIdParsing.IsPersonnummerDate(month, encodedDay);
 
     static PersonalId ISwedishPersonIdHooks<PersonalId>.FromValidated(string normalised12)
         => new(normalised12);
@@ -227,9 +227,7 @@ public sealed record PersonalId : PhysicalPersonId,
     [Pure]
     public OrganisationId ToOrganisationId()
     {
-        return OrganisationId.FromPhysicalPersonId(
-            ShortFormat(),
-            int.Parse(_normalised.AsSpan(0, 2), CultureInfo.InvariantCulture));
+        return OrganisationId.FromPhysicalPersonId(ShortFormat(), Century);
     }
 
     /// <summary>Parses a personnummer string. Throws <see cref="InvalidIdNumberException" /> on failure.</summary>
