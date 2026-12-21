@@ -27,6 +27,10 @@ namespace Civitas.Id.Sweden.Json.Converters;
 /// the one given, or the system clock in Stockholm civil time.
 /// </para>
 /// <para>
+/// Writing an inferred separator, and reading a person's number without its century, throw
+/// <see cref="InvalidOperationException"/> on a host without data for the time zone <c>Europe/Stockholm</c>.
+/// </para>
+/// <para>
 /// <see cref="PnrFormat.ShortFormatWithSeparator"/> can express only the 200 birth years up to and including the
 /// year of writing: in 2026, 1827 to 2026. Writing a person born outside them or after the date of writing throws
 /// <see cref="System.Text.Json.JsonException"/>, because the text would not read back as the same person.

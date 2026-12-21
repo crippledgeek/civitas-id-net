@@ -17,10 +17,6 @@ public class HookContractTests
         where TSelf : PhysicalPersonId, ISwedishPersonIdHooks<TSelf>
         => TSelf.IsDayValid(d);
 
-    private static int CalendarDay<TSelf>(int d)
-        where TSelf : PhysicalPersonId, ISwedishPersonIdHooks<TSelf>
-        => TSelf.CalendarDay(d);
-
     private static TSelf FromValidated<TSelf>(string n)
         where TSelf : PhysicalPersonId, ISwedishPersonIdHooks<TSelf>
         => TSelf.FromValidated(n);
@@ -37,14 +33,6 @@ public class HookContractTests
         public async Task IsDayValid_AcceptsCalendarRange(int day, bool expected)
         {
             await Assert.That(IsDayValid<PersonalId>(day)).IsEqualTo(expected);
-        }
-
-        [Test]
-        public async Task CalendarDay_IsIdentity()
-        {
-            await Assert.That(CalendarDay<PersonalId>(1)).IsEqualTo(1);
-            await Assert.That(CalendarDay<PersonalId>(15)).IsEqualTo(15);
-            await Assert.That(CalendarDay<PersonalId>(31)).IsEqualTo(31);
         }
 
         [Test]
@@ -67,14 +55,6 @@ public class HookContractTests
         public async Task IsDayValid_AcceptsCoordinationRange(int day, bool expected)
         {
             await Assert.That(IsDayValid<CoordinationId>(day)).IsEqualTo(expected);
-        }
-
-        [Test]
-        public async Task CalendarDay_OffsetsByMinus60()
-        {
-            await Assert.That(CalendarDay<CoordinationId>(61)).IsEqualTo(1);
-            await Assert.That(CalendarDay<CoordinationId>(75)).IsEqualTo(15);
-            await Assert.That(CalendarDay<CoordinationId>(91)).IsEqualTo(31);
         }
 
         [Test]

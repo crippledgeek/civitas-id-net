@@ -302,6 +302,10 @@ public sealed record OrganisationId : SwedishOfficialId,
     /// <exception cref="ArgumentNullException">
     ///     Thrown when <paramref name="timeProvider" /> is <see langword="null" />.
     /// </exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The format infers the separator of a sole trader's number, and the host has no data for the time zone
+    ///     <c>Europe/Stockholm</c>.
+    /// </exception>
     public string Format(PnrFormat format, TimeProvider timeProvider)
     {
         return PnrFormatter.Write(RequestFor(format, ReferenceDate.From(timeProvider)));
@@ -415,6 +419,10 @@ public sealed record OrganisationId : SwedishOfficialId,
     /// <param name="formatProvider">Accepted and ignored — Swedish IDs are culture-invariant.</param>
     /// <returns>The formatted organisation number.</returns>
     /// <exception cref="FormatException">When <paramref name="format"/> is not recognised.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The format infers the separator of a sole trader's number, and the host has no data for the time zone
+    ///     <c>Europe/Stockholm</c>.
+    /// </exception>
     public string ToString(string? format, IFormatProvider? formatProvider)
     {
         return Format(PnrFormatter.FormatOf(format));
@@ -433,6 +441,10 @@ public sealed record OrganisationId : SwedishOfficialId,
     ///     <see langword="true"/> if the formatted value fit in
     ///     <paramref name="destination"/>; otherwise <see langword="false"/>.
     /// </returns>
+    /// <exception cref="InvalidOperationException">
+    ///     The format infers the separator of a sole trader's number, and the host has no data for the time zone
+    ///     <c>Europe/Stockholm</c>.
+    /// </exception>
     public bool TryFormat(
         Span<char> destination,
         out int charsWritten,
@@ -494,6 +506,10 @@ public sealed record OrganisationId : SwedishOfficialId,
     ///     <see langword="true"/> if the formatted value fit; otherwise
     ///     <see langword="false"/>.
     /// </returns>
+    /// <exception cref="InvalidOperationException">
+    ///     The format infers the separator of a sole trader's number, and the host has no data for the time zone
+    ///     <c>Europe/Stockholm</c>.
+    /// </exception>
     public bool TryFormat(
         Span<byte> utf8Destination,
         out int bytesWritten,

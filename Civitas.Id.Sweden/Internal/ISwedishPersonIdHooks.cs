@@ -25,12 +25,6 @@ internal interface ISwedishPersonIdHooks<TSelf>
     static abstract bool IsDayValid(int encodedDay);
 
     /// <summary>
-    ///     Maps encoded day → calendar day
-    ///     (identity for personnummer, <c>day - 60</c> for samordningsnummer).
-    /// </summary>
-    static abstract int CalendarDay(int encodedDay);
-
-    /// <summary>
     ///     Constructs the sealed subtype from a validated 12-digit normalised string.
     /// </summary>
     /// <param name="normalised12">A canonical 12-digit normalised body (YYYYMMDDXXXX).</param>

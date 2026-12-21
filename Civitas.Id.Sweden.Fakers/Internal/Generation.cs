@@ -169,7 +169,7 @@ internal static class Generation
     {
         return DraftPersonnummer(birth, serial, genderDigit) with
         {
-            Day = birth.Day + IdDraft.CoordinationDayOffset
+            Day = birth.Day + SwedishIdParsing.CoordinationDayOffset
         };
     }
 }

@@ -16,7 +16,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <OfficialTestDataSource Include="BirthYearLimitsAssert;CentenaryYears;HostStart;JsonFormats;RegistrationOverload;Rejections;SoleTrader;SoleTraders;UndefinedFormat;UnprintedAssert;MidYear" />
+    <OfficialTestDataSource Include="BirthYearLimitsAssert;CentenaryYears;HostStart;JsonFormats;RegistrationOverload;Rejections;SoleTrader;SoleTraders;UndefinedFormat;UnprintedAssert;WholeBirthDates;MidYear" />
   </ItemGroup>
 
   <Import Project="..\Civitas.Id.Sweden.Tests\OfficialTestData.props" />

@@ -20,7 +20,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <OfficialTestDataSource Include="CentenaryYears;HostStart;JsonFormats;MidYear;RegistrationOverload;RepositoryRoot;SoleTrader;SoleTraders;UndefinedFormat;UnprintedAssert" />
+    <OfficialTestDataSource Include="CentenaryYears;HostStart;JsonFormats;MidYear;RegistrationOverload;RepositoryRoot;SoleTrader;SoleTraders;UndefinedFormat;UnprintedAssert;WholeBirthDates" />
   </ItemGroup>
 
   <Import Project="..\Civitas.Id.Sweden.Tests\OfficialTestData.props" />

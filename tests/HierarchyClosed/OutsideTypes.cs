@@ -1,4 +1,3 @@
-using System;
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Format;
 
@@ -16,8 +15,6 @@ internal sealed record OutsideOfficialId(SwedishOfficialId Source) : SwedishOffi
 
 internal sealed record OutsidePersonId(PhysicalPersonId Source) : PhysicalPersonId(Source)
 {
-    public override DateOnly BirthDate => default;
-
     // Out of reach, so this line is an error too. It would compile if the member became protected again.
     protected override char GenderDigit => '0';
 }

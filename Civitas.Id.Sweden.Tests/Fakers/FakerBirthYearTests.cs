@@ -90,7 +90,7 @@ public class FakerBirthYearTests
             {
                 var id = method.Generate(create(Seed), date);
 
-                await Assert.That(id.BirthDate).IsEqualTo(date);
+                await Assert.That(id.WholeBirthDate()).IsEqualTo(date);
                 await UnprintedAssert.AreEqual(SwedishOfficialId.ParseAny(id.LongFormat()), id).ConfigureAwait(false);
             }
         }
@@ -104,7 +104,7 @@ public class FakerBirthYearTests
                 var bearers = Enumerable.Range(0, Seeds)
                     .Select(seed => method.Generate(new OrganisationIdFaker(seed), date).ToPhysicalPersonId()).ToList();
 
-                await Assert.That(bearers.IndexesWhere(bearer => bearer?.BirthDate != date)).IsEmpty();
+                await Assert.That(bearers.IndexesWhere(bearer => bearer?.WholeBirthDate() != date)).IsEmpty();
                 await Assert.That(bearers.Select(bearer => bearer?.GetType()).Distinct().Count()).IsEqualTo(2);
             }
         }
@@ -134,7 +134,7 @@ public class FakerBirthYearTests
                     .Select(seed => new SwedishOfficialIdFaker(seed).Generate(date)).ToList();
                 await Assert.That(generated.Select(id => id.GetType()).Distinct().Count()).IsEqualTo(3);
                 await Assert.That(generated.IndexesWhere(id =>
-                    (id as PhysicalPersonId ?? (id as OrganisationId)?.ToPhysicalPersonId())?.BirthDate != date)).IsEmpty();
+                    (id as PhysicalPersonId ?? (id as OrganisationId)?.ToPhysicalPersonId())?.WholeBirthDate() != date)).IsEmpty();
             }
 
             foreach (var (seed, date) in Enumerable.Range(0, Seeds).SelectMany(_ => Rejected, (seed, date) => (seed, date)))
@@ -184,10 +184,10 @@ public class FakerBirthYearTests
             foreach (var create in PersonFakers)
             {
                 var ages = Enumerable.Range(0, Seeds)
-                    .Select(seed => year - create(seed).GenerateCentenarian(MidYear.ClockIn(year)).BirthDate.Year).ToList();
+                    .Select(seed => year - create(seed).GenerateCentenarian(MidYear.ClockIn(year)).WholeBirthDate().Year).ToList();
                 var drawn = Enumerable.Range(0, Seeds)
                     .Select(seed => ordinaryYear -
-                                    create(seed).GenerateCentenarian(MidYear.ClockIn(ordinaryYear)).BirthDate.Year);
+                                    create(seed).GenerateCentenarian(MidYear.ClockIn(ordinaryYear)).WholeBirthDate().Year);
 
                 await Assert.That(ages.Min()).IsEqualTo(youngest);
                 await Assert.That(ages.Max()).IsEqualTo(oldest);

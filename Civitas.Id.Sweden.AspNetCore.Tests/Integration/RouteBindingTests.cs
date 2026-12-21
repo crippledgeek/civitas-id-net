@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json.Nodes;
+using Civitas.Id.Sweden.Internal;
 
 namespace Civitas.Id.Sweden.AspNetCore.Tests.Integration;
 
@@ -13,6 +14,18 @@ public class RouteBindingTests
             await using var fx = await IntegrationTestFixture.CreateAsync();
             var res = await fx.Client.GetAsync(new Uri($"/customers/{OfficialNumbers.Modern.Long}", UriKind.Relative));
             await Assert.That(res.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        }
+
+        /// <summary>The number is valid and binds, but there is no age before the birth date.</summary>
+        [Test]
+        public async Task FutureBirthDate_Returns400()
+        {
+            await using var fx = await IntegrationTestFixture.CreateAsync();
+            var unborn = GeneratedNumbers.Person(SwedenClock.Today().AddYears(1));
+            var bound = await fx.Client.GetAsync(new Uri($"/lookup?id={unborn}", UriKind.Relative));
+            await Assert.That(bound.StatusCode).IsEqualTo(HttpStatusCode.OK);
+            var res = await fx.Client.GetAsync(new Uri($"/customers/{unborn}", UriKind.Relative));
+            await Assert.That(res.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         }
 
         [Test]

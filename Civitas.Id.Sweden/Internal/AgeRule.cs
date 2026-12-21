@@ -9,7 +9,7 @@ internal static class AgeRule
     /// <remarks>
     ///     A person born on 29 February reaches an age on 28 February in a common year, as Skatteverket says.
     /// </remarks>
-    public static int YearsOn(DateOnly birthDate, DateOnly today)
+    private static int YearsOn(DateOnly birthDate, DateOnly today)
     {
         var age = today.Year - birthDate.Year;
         return today < birthDate.AddYears(age) ? age - 1 : age;

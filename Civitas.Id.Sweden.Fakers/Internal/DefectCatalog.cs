@@ -59,7 +59,7 @@ internal sealed class DefectCatalog
 
     /// <summary>The defects of a samordningsnummer.</summary>
     public static DefectCatalog Samordningsnummer { get; } =
-        ForPersons(new InclusiveRange(92, 99), IdDraft.CoordinationDayOffset);
+        ForPersons(new InclusiveRange(92, 99), SwedishIdParsing.CoordinationDayOffset);
 
     /// <summary>The defects of a legal person's number, which has no date to break.</summary>
     public static DefectCatalog LegalPerson { get; } = new(

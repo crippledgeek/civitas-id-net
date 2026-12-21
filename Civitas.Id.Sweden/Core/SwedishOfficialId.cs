@@ -52,6 +52,10 @@ public abstract record SwedishOfficialId
 
     /// <summary>Returns the ID formatted according to <paramref name="format" />.</summary>
     /// <param name="format">The desired output format.</param>
+    /// <exception cref="InvalidOperationException">
+    ///     The format infers the separator of a person's number, and the host has no data for the time zone
+    ///     <c>Europe/Stockholm</c>.
+    /// </exception>
     public abstract string Format(PnrFormat format);
 
     /// <summary>

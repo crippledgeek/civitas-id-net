@@ -11,9 +11,6 @@ namespace Civitas.Id.Sweden.Fakers.Internal;
 /// </summary>
 internal readonly record struct IdDraft
 {
-    /// <summary>What a samordningsnummer adds to the day of birth.</summary>
-    public const int CoordinationDayOffset = 60;
-
     /// <summary>Digits after the separator in its legal position.</summary>
     public const int DigitsAfterSeparator = 4;
 

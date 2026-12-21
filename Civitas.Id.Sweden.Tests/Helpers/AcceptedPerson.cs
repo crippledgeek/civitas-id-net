@@ -47,7 +47,7 @@ internal static class AcceptedPerson
     {
         await UnprintedAssert.AreEqual(id.LongFormat(), number.Long).ConfigureAwait(false);
         await UnprintedAssert.AreEqual(id.ShortFormat(), number.Short).ConfigureAwait(false);
-        await UnprintedAssert.AreEqual(id.BirthDate, number.BirthDate).ConfigureAwait(false);
+        await UnprintedAssert.AreEqual(id.WholeBirthDate(), number.BirthDate).ConfigureAwait(false);
         await Assert.That(id.IsFemale).IsEqualTo(number.IsFemale);
         await Assert.That(id.IsMale).IsEqualTo(!number.IsFemale);
     }
