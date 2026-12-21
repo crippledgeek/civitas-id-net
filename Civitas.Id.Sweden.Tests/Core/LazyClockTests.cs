@@ -404,6 +404,8 @@ public class LazyClockTests
             yield return Call("OrganisationId.Format",
                 clock => _ = GeneratedNumbers.LegalPerson().Format(PnrFormat.LongFormat, clock));
             yield return Call("PhysicalPersonId.GetAge", clock => _ = id.GetAge(clock));
+            yield return Call("PhysicalPersonId.TryGetAge", clock => _ = id.TryGetAge(clock, out _));
+            yield return Call("PhysicalPersonId.TryIsAdult", clock => _ = id.TryIsAdult(clock, out _));
             yield return Call("PhysicalPersonId.IsAdult", clock => _ = id.IsAdult(clock));
             yield return Call("PhysicalPersonId.IsChild", clock => _ = id.IsChild(clock));
         }

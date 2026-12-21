@@ -203,6 +203,10 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
 - **Civitas.Id.Sweden**: `PartialBirthDate`, a birth date whose day, month or year may be unknown, and
   `BirthDatePrecision`, which says what is known. An unknown part is null and is never filled in. In JSON it is
   `"1984-07-05"`, `"1984-07"`, `"1984"` or null, through `PartialBirthDateJsonConverter`. (#31)
+- **Civitas.Id.Sweden**: `PhysicalPersonId.KnownBirthDate`, `TryGetAge` and `TryIsAdult`. Both methods take a date, a
+  `TimeProvider` or neither, and return whether there is an answer. `TryGetAge` has one when the number has the whole
+  birth date, but not before that date, where `GetAge` is negative. `TryIsAdult` has one when every birth date that the
+  number allows gives the same. (#31)
 - **Civitas.Id.Sweden**: `OrganisationId.Series`, the kind of organisation that the first three digits suggest:
   `LimitedCompany`, `Partnership`, `CooperativeOrHousing`, `PublicBody` or `Unknown`. It is observed in the open
   registers of Bolagsverket and SCB, not guaranteed. (#42)
