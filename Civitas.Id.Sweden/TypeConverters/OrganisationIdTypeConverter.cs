@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Globalization;
 using Civitas.Id.Sweden.Core;
 using JetBrains.Annotations;
 
@@ -16,29 +15,4 @@ namespace Civitas.Id.Sweden.TypeConverters;
 ///     and cannot be read back.
 /// </remarks>
 [PublicAPI]
-public sealed class OrganisationIdTypeConverter : TypeConverter
-{
-    /// <inheritdoc />
-    public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType)
-        => sourceType == typeof(string) || base.CanConvertFrom(context, sourceType);
-
-    /// <inheritdoc />
-    public override bool CanConvertTo(ITypeDescriptorContext? context, Type? destinationType)
-        => destinationType == typeof(string) || base.CanConvertTo(context, destinationType);
-
-    /// <inheritdoc />
-    public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
-        => value switch
-        {
-            string s => OrganisationId.Parse(s),
-            _ => base.ConvertFrom(context, culture, value)
-        };
-
-    /// <inheritdoc />
-    public override object? ConvertTo(
-        ITypeDescriptorContext? context, CultureInfo? culture,
-        object? value, Type destinationType)
-        => destinationType == typeof(string) && value is OrganisationId id
-            ? id.ToRoundTripString()
-            : base.ConvertTo(context, culture, value, destinationType);
-}
+public sealed class OrganisationIdTypeConverter() : SwedishIdTypeConverter<OrganisationId>(OrganisationId.Parse);
