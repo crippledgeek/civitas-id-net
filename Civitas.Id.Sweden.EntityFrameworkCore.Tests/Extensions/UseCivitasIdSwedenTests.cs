@@ -26,54 +26,30 @@ public class UseCivitasIdSwedenTests
 
     public class ModelMapping
     {
-        [Test]
-        public async Task ConfigureConventions_RegistersConverterForPersonalId()
+        // OptionalPersonalId: NRT is compile-time metadata only, so Properties<PersonalId>() matches PersonalId? too.
+        public static IEnumerable<Func<MappedProperty>> PropertiesWithTheirConverter()
         {
-            await using var ctx = new RegistrationProbeContext();
-            var entityType = ctx.Model.FindEntityType(typeof(ProbeEntity))!;
-            var personalIdProp = entityType.FindProperty(nameof(ProbeEntity.PersonalId))!;
-
-            var converter = personalIdProp.GetValueConverter();
-            await Assert.That(converter).IsNotNull();
-            await Assert.That(converter!.GetType()).IsEqualTo(typeof(PersonalIdConverter));
+            yield return static () => new MappedProperty(nameof(ProbeEntity.PersonalId), typeof(PersonalIdConverter));
+            yield return static () =>
+                new MappedProperty(nameof(ProbeEntity.OptionalPersonalId), typeof(PersonalIdConverter));
+            yield return static () =>
+                new MappedProperty(nameof(ProbeEntity.CoordinationId), typeof(CoordinationIdConverter));
+            yield return static () =>
+                new MappedProperty(nameof(ProbeEntity.OrganisationId), typeof(OrganisationIdConverter));
         }
 
-        [Test]
-        public async Task ConfigureConventions_RegistersConverterForCoordinationId()
-        {
-            await using var ctx = new RegistrationProbeContext();
-            var entityType = ctx.Model.FindEntityType(typeof(ProbeEntity))!;
-            var coordIdProp = entityType.FindProperty(nameof(ProbeEntity.CoordinationId))!;
-
-            var converter = coordIdProp.GetValueConverter();
-            await Assert.That(converter).IsNotNull();
-            await Assert.That(converter!.GetType()).IsEqualTo(typeof(CoordinationIdConverter));
-        }
+        /// <summary>A property of <see cref="ProbeEntity" /> and the converter it should get.</summary>
+        public sealed record MappedProperty(string Property, Type Converter);
 
         [Test]
-        public async Task ConfigureConventions_RegistersConverterForOrganisationId()
+        [MethodDataSource(nameof(PropertiesWithTheirConverter))]
+        public async Task ConfigureConventions_RegistersTheConverterOfThePropertysType(MappedProperty mapped)
         {
+            ArgumentNullException.ThrowIfNull(mapped);
             await using var ctx = new RegistrationProbeContext();
-            var entityType = ctx.Model.FindEntityType(typeof(ProbeEntity))!;
-            var orgIdProp = entityType.FindProperty(nameof(ProbeEntity.OrganisationId))!;
+            var property = ctx.Model.FindEntityType(typeof(ProbeEntity))!.FindProperty(mapped.Property)!;
 
-            var converter = orgIdProp.GetValueConverter();
-            await Assert.That(converter).IsNotNull();
-            await Assert.That(converter!.GetType()).IsEqualTo(typeof(OrganisationIdConverter));
-        }
-
-        [Test]
-        public async Task ConfigureConventions_RegistersConverterForNullablePersonalId()
-        {
-            // NRT is compile-time metadata only. EF Core's Properties<PersonalId>()
-            // matches the CLR type, so both PersonalId and PersonalId? are caught.
-            await using var ctx = new RegistrationProbeContext();
-            var entityType = ctx.Model.FindEntityType(typeof(ProbeEntity))!;
-            var nullableProp = entityType.FindProperty(nameof(ProbeEntity.OptionalPersonalId))!;
-
-            var converter = nullableProp.GetValueConverter();
-            await Assert.That(converter).IsNotNull();
-            await Assert.That(converter!.GetType()).IsEqualTo(typeof(PersonalIdConverter));
+            await Assert.That(property.GetValueConverter()?.GetType()).IsEqualTo(mapped.Converter);
         }
     }
 

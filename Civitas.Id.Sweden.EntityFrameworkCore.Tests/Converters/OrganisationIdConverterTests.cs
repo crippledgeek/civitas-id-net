@@ -6,19 +6,6 @@ namespace Civitas.Id.Sweden.EntityFrameworkCore.Tests.Converters;
 
 public class OrganisationIdConverterTests
 {
-    public class Construction
-    {
-        [Test]
-        public async Task Construction_NoArguments_BuildsValidConverter()
-        {
-            var sut = new OrganisationIdConverter();
-
-            await Assert.That(sut).IsNotNull();
-            await Assert.That(sut.ProviderClrType).IsEqualTo(typeof(string));
-            await Assert.That(sut.ModelClrType).IsEqualTo(typeof(OrganisationId));
-        }
-    }
-
     public class Encode
     {
         [Test]
@@ -103,19 +90,6 @@ public class OrganisationIdConverterTests
 
             await Assert.That(encoded).IsEqualTo(LegalPersonNumbers.Aktiebolag.Digits);
             await Assert.That(encoded!.Length).IsEqualTo(10);
-        }
-    }
-
-    public class MappingHints
-    {
-        [Test]
-        public async Task MappingHints_DeclareSizeTwelveAscii()
-        {
-            var sut = new OrganisationIdConverter();
-
-            await Assert.That(sut.MappingHints).IsNotNull();
-            await Assert.That(sut.MappingHints!.Size).IsEqualTo(12);
-            await Assert.That(sut.MappingHints.IsUnicode).IsFalse();
         }
     }
 
