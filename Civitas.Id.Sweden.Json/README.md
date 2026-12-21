@@ -56,7 +56,9 @@ With plain options, a property sent as `id` does not match `Id` and stays `null`
 ### ASP.NET Core
 
 Use [`Civitas.Id.Sweden.AspNetCore`](https://www.nuget.org/packages/Civitas.Id.Sweden.AspNetCore) and call
-`AddCivitasIdSwedenAspNetCore()`. Set the format for minimal APIs and MVC with its `JsonFormat` option.
+`AddCivitasIdSwedenAspNetCore()`. Set the format for minimal APIs and MVC with its `JsonFormat` option, or with
+`PersonnummerFormat` through `AddCivitasIdSwedenJson`. When both are set, `JsonFormat` wins, in either order, but a
+`PersonnummerFormat` that JSON cannot write still stops the app.
 
 `AddCivitasIdSwedenJson()` in this package does not change any serializer options. It registers
 `CivitasIdSwedenJsonOptions` and validates the format when the host starts.

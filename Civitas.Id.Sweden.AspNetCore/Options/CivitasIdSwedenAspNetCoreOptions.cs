@@ -10,8 +10,11 @@ namespace Civitas.Id.Sweden.AspNetCore.Options;
 public sealed class CivitasIdSwedenAspNetCoreOptions
 {
     /// <summary>
-    /// The format used when serializing Swedish ID numbers to JSON.
-    /// Defaults to <see cref="PnrFormat.LongFormat"/>.
+    /// The format used when serializing Swedish ID numbers to JSON. When set, it replaces the
+    /// <c>PersonnummerFormat</c> set through <c>AddCivitasIdSwedenJson</c>, whatever the order of the two calls; a
+    /// <c>PersonnummerFormat</c> that JSON cannot write still stops the app. Defaults to <see langword="null"/>: that
+    /// format decides, and it defaults to <see cref="PnrFormat.LongFormat"/>. Named instances of the Json options are
+    /// left alone.
     /// The app fails to start with a format JSON cannot write, with a message naming the format and the reason
     /// <see cref="CivitasIdSwedenJsonConverters.RejectionReason"/> gives.
     /// </summary>
@@ -34,7 +37,7 @@ public sealed class CivitasIdSwedenAspNetCoreOptions
     /// unknown birth year that cannot be written.
     /// </para>
     /// </remarks>
-    public PnrFormat JsonFormat { get; set; } = PnrFormat.LongFormat;
+    public PnrFormat? JsonFormat { get; set; }
 
     /// <summary>
     /// Base URI prepended to per-reason error-type fragments in RFC 9457

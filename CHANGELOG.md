@@ -213,6 +213,13 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   (#91)
 - **Civitas.Id.Sweden.Json**, **Civitas.Id.Sweden.AspNetCore**: a named instance of the packages' options, which an
   app configures and reads itself, is now validated like the default one. (#93)
+- **Civitas.Id.Sweden.AspNetCore**: `CivitasIdSwedenAspNetCoreOptions.JsonFormat` is now a `PnrFormat?` that defaults
+  to null, also when configuration gives it an empty value. Unset, it leaves the format to `PersonnummerFormat` of
+  `AddCivitasIdSwedenJson`, which defaults to `LongFormat` as before. Set, it replaces that format, whatever the order
+  of the two calls, and a `PersonnummerFormat` that JSON cannot write still stops the app. In 1.x the later of the two
+  calls decided: called before `AddCivitasIdSwedenAspNetCore()`, `AddCivitasIdSwedenJson` set a format that the API
+  did not write, with no error; called after, it replaced a `JsonFormat` that the app had set. Code that reads
+  `JsonFormat` gets null where it got `LongFormat`. (#126)
 
 ### Added
 - **Civitas.Id.Sweden**: `PartialBirthDate`, a birth date whose day, month or year may be unknown, and

@@ -8,7 +8,7 @@ namespace Civitas.Id.Sweden.AspNetCore.Options;
 /// a fixed failure message and registers its rule again on every call.
 /// </summary>
 /// <remarks>
-/// <see cref="CivitasIdSwedenAspNetCoreOptions.JsonFormat"/> must be a format JSON can write. The message is
+/// <see cref="CivitasIdSwedenAspNetCoreOptions.JsonFormat"/>, when set, must be a format JSON can write. The message is
 /// <c>"JsonFormat {format}: {reason}"</c>, the reason being <see cref="CivitasIdSwedenJsonConverters.RejectionReason"/>:
 /// which formats are rejected, and why, is the converters'. It is the message a user sees for a rejected format: the
 /// setup that copies this format into the Json package's <c>PersonnummerFormat</c> reads these options first, so this
@@ -29,8 +29,8 @@ internal sealed class AspNetCoreOptionsRules : IValidateOptions<CivitasIdSwedenA
         ArgumentNullException.ThrowIfNull(options);
 
         var result = new ValidateOptionsResultBuilder();
-        if (CivitasIdSwedenJsonConverters.RejectionReason(options.JsonFormat) is { } reason)
-            result.AddError($"{nameof(CivitasIdSwedenAspNetCoreOptions.JsonFormat)} {options.JsonFormat}: {reason}");
+        if (options.JsonFormat is { } format && CivitasIdSwedenJsonConverters.RejectionReason(format) is { } reason)
+            result.AddError($"{nameof(CivitasIdSwedenAspNetCoreOptions.JsonFormat)} {format}: {reason}");
         if (!IsTypeBaseUri(options.ProblemDetailsTypeBaseUri))
             result.AddError(ProblemDetailsTypeBaseUriMessage);
         return result.Build();

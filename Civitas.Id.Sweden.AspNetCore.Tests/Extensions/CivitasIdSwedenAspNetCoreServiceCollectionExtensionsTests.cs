@@ -20,7 +20,7 @@ public class CivitasIdSwedenAspNetCoreServiceCollectionExtensionsTests
                 .AddCivitasIdSwedenAspNetCore()
                 .BuildServiceProvider();
             var opts = sp.GetRequiredService<IOptions<CivitasIdSwedenAspNetCoreOptions>>().Value;
-            await Assert.That(opts.JsonFormat).IsEqualTo(PnrFormat.LongFormat);
+            await Assert.That(opts.JsonFormat).IsNull();
             await Assert.That(opts.RedactInput).IsNull();
             await Assert.That(opts.ProblemDetailsTypeBaseUri).IsEqualTo("https://civitas-id.dev/errors/");
         }
@@ -232,7 +232,7 @@ public class CivitasIdSwedenAspNetCoreServiceCollectionExtensionsTests
                 .Build();
             var opts = new ServiceCollection().AddCivitasIdSwedenAspNetCore(configuration).BuildServiceProvider()
                 .GetRequiredService<IOptions<CivitasIdSwedenAspNetCoreOptions>>().Value;
-            await Assert.That(opts.JsonFormat).IsEqualTo(PnrFormat.LongFormat);
+            await Assert.That(opts.JsonFormat).IsNull();
         }
 
         // What a user sees when a host starts with a rejected format: JsonFormatSetup reads these options
@@ -275,20 +275,78 @@ public class CivitasIdSwedenAspNetCoreServiceCollectionExtensionsTests
             await Assert.That(jsonOpts.PersonnummerFormat).IsEqualTo(format);
         }
 
+        // Whichever package is registered first, an unset JsonFormat leaves the Json package's format alone.
         [Test]
-        public async Task SecondCall_KeepsFormatSetOnJsonOptionsInBetween()
+        [Arguments(true)]
+        [Arguments(false)]
+        public async Task UnsetJsonFormat_KeepsTheJsonPackagesFormat(bool jsonPackageFirst)
         {
-            var sp = new ServiceCollection()
-                .AddCivitasIdSwedenAspNetCore()
-                .AddCivitasIdSwedenJson(static o => o.PersonnummerFormat = PnrFormat.LongFormatWithSeparator)
-                .AddCivitasIdSwedenAspNetCore()
-                .BuildServiceProvider();
-            var jsonOpts = sp.GetRequiredService<IOptions<CivitasIdSwedenJsonOptions>>().Value;
-            await Assert.That(jsonOpts.PersonnummerFormat).IsEqualTo(PnrFormat.LongFormatWithSeparator);
+            var format = JsonPackageFormatAfter(jsonPackageFirst, static s => s.AddCivitasIdSwedenAspNetCore());
+            await Assert.That(format).IsEqualTo(JsonPackageFormat);
         }
 
         [Test]
-        public async Task DefaultJsonFormat_PropagatesTo_CivitasIdSwedenJsonOptions()
+        [Arguments(true)]
+        [Arguments(false)]
+        public async Task SetJsonFormat_ReplacesTheJsonPackagesFormat(bool jsonPackageFirst)
+        {
+            const PnrFormat set = PnrFormat.ShortFormatWithSeparator;
+            var format = JsonPackageFormatAfter(
+                jsonPackageFirst, static s => s.AddCivitasIdSwedenAspNetCore(static o => o.JsonFormat = set));
+            await Assert.That(format).IsEqualTo(set);
+        }
+
+        // A set JsonFormat does not hide a PersonnummerFormat that JSON cannot write.
+        [Test]
+        [Arguments(true)]
+        [Arguments(false)]
+        public async Task SetJsonFormat_KeepsARejectedJsonPackageFormat_ThatStopsTheApp(bool jsonPackageFirst)
+        {
+            const PnrFormat rejected = PnrFormat.ShortFormat;
+            await HostStart.AssertFailsValidation(
+                InOrder(
+                    jsonPackageFirst,
+                    static s => s.AddCivitasIdSwedenAspNetCore(static o => o.JsonFormat = PnrFormat.LongFormat),
+                    static s => s.AddCivitasIdSwedenJson(static o => o.PersonnummerFormat = rejected)),
+                JsonFormats.FailureFor(nameof(CivitasIdSwedenJsonOptions.PersonnummerFormat), rejected));
+        }
+
+        // A named instance is one the app configures and reads itself.
+        [Test]
+        public async Task SetJsonFormat_LeavesNamedJsonOptionsAlone()
+        {
+            const string name = "export";
+            var sp = new ServiceCollection()
+                .AddCivitasIdSwedenAspNetCore(static o => o.JsonFormat = PnrFormat.ShortFormatWithSeparator)
+                .Configure<CivitasIdSwedenJsonOptions>(name, static o => o.PersonnummerFormat = JsonPackageFormat)
+                .BuildServiceProvider();
+            var named = sp.GetRequiredService<IOptionsMonitor<CivitasIdSwedenJsonOptions>>().Get(name);
+            await Assert.That(named.PersonnummerFormat).IsEqualTo(JsonPackageFormat);
+        }
+
+        private const PnrFormat JsonPackageFormat = PnrFormat.LongFormatWithSeparator;
+
+        private static PnrFormat JsonPackageFormatAfter(
+            bool jsonPackageFirst, Func<IServiceCollection, IServiceCollection> addAspNetCore)
+        {
+            var services = new ServiceCollection();
+            InOrder(
+                jsonPackageFirst,
+                addAspNetCore,
+                static s => s.AddCivitasIdSwedenJson(static o => o.PersonnummerFormat = JsonPackageFormat))(services);
+            return services.BuildServiceProvider()
+                .GetRequiredService<IOptions<CivitasIdSwedenJsonOptions>>().Value.PersonnummerFormat;
+        }
+
+        // Registers both packages, the Json package's first or last.
+        private static Action<IServiceCollection> InOrder(
+            bool jsonPackageFirst,
+            Func<IServiceCollection, IServiceCollection> addAspNetCore,
+            Func<IServiceCollection, IServiceCollection> addJson) =>
+            services => _ = jsonPackageFirst ? addAspNetCore(addJson(services)) : addJson(addAspNetCore(services));
+
+        [Test]
+        public async Task NoFormatSet_JsonOptionsWriteLongFormat()
         {
             var sp = new ServiceCollection()
                 .AddCivitasIdSwedenAspNetCore()
