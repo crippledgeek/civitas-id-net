@@ -39,10 +39,34 @@ public sealed class BindingProbeController : ControllerBase
     [HttpPost("form")]
     public IActionResult FromFormField([FromForm] PersonalId id) => Ok(id);
 
+    /// <summary>Binds a birth date from the query.</summary>
+    [HttpGet("born")]
+    public IActionResult BornFromQueryString([FromQuery] PartialBirthDate born) => Ok(born);
+
+    /// <summary>Binds a birth date that can be missing from the query.</summary>
+    [HttpGet("born-optional")]
+    public IActionResult OptionalBornFromQueryString([FromQuery] PartialBirthDate? born) => Ok(born);
+
+    /// <summary>Binds a birth date from a form field.</summary>
+    [HttpPost("born")]
+    public IActionResult BornFromFormField([FromForm] PartialBirthDate born) => Ok(born);
+
+    /// <summary>Binds a birth date that is a property of a model from a form.</summary>
+    [HttpPost("born-model")]
+    public IActionResult BornModelFromForm([FromForm] BirthDateProbeModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        return Ok(model.Born);
+    }
+
     /// <summary>Binds from a header.</summary>
     [HttpGet("header")]
     public IActionResult FromRequestHeader([FromHeader(Name = "id")] PersonalId id) => Ok(id);
 }
+
+/// <summary>A model with a birth date property.</summary>
+/// <param name="Born">The bound birth date.</param>
+public sealed record BirthDateProbeModel(PartialBirthDate Born);
 
 /// <summary>A model with an ID property.</summary>
 public sealed class BindingProbeModel

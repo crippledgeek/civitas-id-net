@@ -9,7 +9,7 @@ using static Civitas.Id.Sweden.AspNetCore.Tests.Integration.TestApp.ProblemTestC
 
 namespace Civitas.Id.Sweden.AspNetCore.Tests.Integration;
 
-/// <summary>A value MVC cannot bind to an ID is not repeated in the 400 response.</summary>
+/// <summary>A value MVC cannot bind to an ID or a birth date is not repeated in the 400 response.</summary>
 public sealed class MvcBindingMessageTests
 {
     private const string Probe = "/" + BindingProbeController.Route + "/";
@@ -23,6 +23,8 @@ public sealed class MvcBindingMessageTests
     [Arguments("query?id=" + NotAnId, WithoutName)]
     [Arguments("list?id=" + NotAnId, WithoutName)]
     [Arguments("model?id=" + NotAnId, WithName)]
+    [Arguments("born?born=" + NotAnId, WithoutName)]
+    [Arguments("born-optional?born=" + NotAnId, WithoutName)]
     public async Task RejectedId_IsNotRepeated(string path, string message)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(Probe + path, UriKind.Relative));

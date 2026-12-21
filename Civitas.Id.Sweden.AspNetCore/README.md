@@ -2,11 +2,11 @@
 
 ASP.NET Core integration for `Civitas.Id.Sweden`:
 
-- Minimal-API route-binding via `IParsable<T>` for `PersonalId`, `CoordinationId`, `OrganisationId`.
+- Minimal-API binding of route, query and form values via `IParsable<T>` for `PersonalId`, `CoordinationId`, `OrganisationId` and `PartialBirthDate`.
 - MVC controller binding through the same parsers + DataAnnotations validators.
 - System.Text.Json converter wiring on both `Microsoft.AspNetCore.Http.Json.JsonOptions` and `Microsoft.AspNetCore.Mvc.JsonOptions`.
 - `IExceptionHandler` adapter that turns `InvalidIdNumberException` into RFC 7807 `ProblemDetails`.
-- OpenAPI schema transformer for `PersonalId`, `CoordinationId`, `PhysicalPersonId`, `OrganisationId` and `SwedishOfficialId` (opt-in via `AddCivitasIdSwedenSchemas` on `OpenApiOptions`).
+- OpenAPI schema transformer for `PersonalId`, `CoordinationId`, `PhysicalPersonId`, `OrganisationId`, `SwedishOfficialId` and `PartialBirthDate` (opt-in via `AddCivitasIdSwedenSchemas` on `OpenApiOptions`).
 - Startup-time validator (`IHostedService`) that fails fast if the HTTP JSON options cannot serialize `ProblemDetails`.
 
 ## Getting started
@@ -56,9 +56,9 @@ Row 2 also answers an `InvalidIdNumberException` that your endpoint gets while i
 | 2 | Minimal API endpoint throws `InvalidIdNumberException` | `ProblemDetails` (+ `reason` / `input` extensions) | No |
 | 3 | MVC `[ApiController]` ModelState invalid via `[ValidPersonalId]` | `ValidationProblemDetails` | Yes |
 | 4 | MVC `[FromBody]` STJ parse fail (typed `PersonalId` property) | `ValidationProblemDetails` (`errors` keyed by the empty string and the action parameter's name) | Yes |
-| 5 | MVC route, query, form or header value that cannot be bound to an ID type | `ValidationProblemDetails` (`errors` keyed by the name the value is bound under) | Yes |
+| 5 | MVC route, query, form or header value that cannot be bound to an ID type or a `PartialBirthDate` | `ValidationProblemDetails` (`errors` keyed by the name the value is bound under) | Yes |
 
-Row 5 does not repeat the rejected value. Its message is ASP.NET Core's "The supplied value is invalid.", or "The supplied value is invalid for {name}." where MVC has a display or property name. To change the wording, call `SetNonPropertyUnknownValueIsInvalidAccessor` and `SetUnknownValueIsInvalidAccessor` on `MvcOptions.ModelBindingMessageProvider`; they set it for every type in the app. Types other than the IDs keep ASP.NET Core's message, which quotes the value, so an ID bound to a `long` is not covered.
+Row 5 does not repeat the rejected value. Its message is ASP.NET Core's "The supplied value is invalid.", or "The supplied value is invalid for {name}." where MVC has a display or property name. To change the wording, call `SetNonPropertyUnknownValueIsInvalidAccessor` and `SetUnknownValueIsInvalidAccessor` on `MvcOptions.ModelBindingMessageProvider`; they set it for every type in the app. Other types keep ASP.NET Core's message, which quotes the value, so an ID bound to a `long` is not covered.
 
 Two ways an ID can still reach an MVC 400 response:
 

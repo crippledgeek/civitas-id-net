@@ -19,6 +19,13 @@ public class PartialBirthDateTests
         yield return () => (PartialBirthDate.Of(LeapDay), BirthDatePrecision.Day);
     }
 
+    /// <summary>Texts that are not a birth date in one of the three forms.</summary>
+    public static IEnumerable<string> OtherTexts() =>
+    [
+        "", "0000", "984", "19840", "198407", "1984-7", "1984-00", "1984-13", "1984-07-00",
+        "1984-07-32", "2023-02-29", " 1984", "1984 ", "1984-07-05T00:00:00", "\u0661\u0669\u0668\u0664"
+    ];
+
     public class Parts
     {
         [Test]
@@ -128,6 +135,42 @@ public class PartialBirthDateTests
         }
     }
 
+    public class AsText
+    {
+        [Test]
+        [Arguments("0001", 1, null, null)]
+        [Arguments("1984", 1984, null, null)]
+        [Arguments("1984-07", 1984, 7, null)]
+        [Arguments("1984-07-05", 1984, 7, 5)]
+        public async Task KnownParts_AreRead(string text, int year, int? month, int? day)
+        {
+            var date = new PartialBirthDate(year, month, day);
+
+            await Assert.That(PartialBirthDate.Parse(text, null)).IsEqualTo(date);
+            await Assert.That(PartialBirthDate.Parse(text.AsSpan(), null)).IsEqualTo(date);
+            await Assert.That(PartialBirthDate.TryParse(text, null, out var tried)).IsTrue();
+            await Assert.That(tried).IsEqualTo(date);
+        }
+
+        [Test]
+        [MethodDataSource(typeof(PartialBirthDateTests), nameof(OtherTexts))]
+        public async Task AnythingElse_IsRejected_WithoutTheValue(string text)
+        {
+            await Assert.That(PartialBirthDate.TryParse(text, null, out var tried)).IsFalse();
+            await Assert.That(tried).IsEqualTo(PartialBirthDate.Unknown);
+            var thrown = await Assert.That(() => PartialBirthDate.Parse(text, null)).Throws<FormatException>();
+            await Assert.That(thrown!.Message).DoesNotContain("84");
+            await Assert.That(() => PartialBirthDate.Parse(text.AsSpan(), null)).Throws<FormatException>();
+        }
+
+        [Test]
+        public async Task Null_IsRejected()
+        {
+            await Assert.That(PartialBirthDate.TryParse(null, null, out _)).IsFalse();
+            await Assert.That(static () => PartialBirthDate.Parse(null!, null)).Throws<ArgumentNullException>();
+        }
+    }
+
     public class InJson
     {
         private static readonly JsonTypeInfo<PartialBirthDate> Generated = PartialBirthDateJsonContext.Default.PartialBirthDate;
@@ -141,6 +184,11 @@ public class PartialBirthDateTests
             yield return () => (PartialBirthDate.Of(LeapDay), "\"2024-02-29\"");
         }
 
+        public static IEnumerable<string> OtherJson() =>
+        [
+            .. OtherTexts().Select(static text => $"\"{text}\""), "1984", "true", "[1984]", """{"Year":1984}"""
+        ];
+
         [Test]
         [MethodDataSource(nameof(Texts))]
         public async Task KnownParts_AreWritten_AndReadBack(PartialBirthDate date, string json)
@@ -152,25 +200,7 @@ public class PartialBirthDateTests
         }
 
         [Test]
-        [Arguments("\"\"")]
-        [Arguments("\"0000\"")]
-        [Arguments("\"984\"")]
-        [Arguments("\"19840\"")]
-        [Arguments("\"198407\"")]
-        [Arguments("\"1984-7\"")]
-        [Arguments("\"1984-00\"")]
-        [Arguments("\"1984-13\"")]
-        [Arguments("\"1984-07-00\"")]
-        [Arguments("\"1984-07-32\"")]
-        [Arguments("\"2023-02-29\"")]
-        [Arguments("\" 1984\"")]
-        [Arguments("\"1984 \"")]
-        [Arguments("\"1984-07-05T00:00:00\"")]
-        [Arguments("\"\u0661\u0669\u0668\u0664\"")]
-        [Arguments("1984")]
-        [Arguments("true")]
-        [Arguments("[1984]")]
-        [Arguments("""{"Year":1984}""")]
+        [MethodDataSource(nameof(OtherJson))]
         public async Task AnythingElse_IsRejected_WithoutTheValue(string json)
         {
             var thrown = await Assert.That(() => JsonSerializer.Deserialize<PartialBirthDate>(json)).Throws<JsonException>();

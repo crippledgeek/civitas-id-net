@@ -224,7 +224,16 @@ public abstract record SwedishOfficialId
         return ParseAnyCore(s, ReferenceDate.At(today)).OrThrow(s);
     }
 
-    /// <inheritdoc cref="ParseAny(string, DateOnly)" />
+    /// <summary>Span variant of <see cref="ParseAny(string, DateOnly)" />.</summary>
+    /// <param name="s">The ID span to parse.</param>
+    /// <param name="today">
+    ///     The date a number without its century is read on. The whole date matters, not only the year: it decides the
+    ///     century, and a later birth date is not accepted.
+    /// </param>
+    /// <returns>A valid Swedish official ID instance.</returns>
+    /// <exception cref="InvalidIdNumberException">
+    ///     Thrown when <paramref name="s" /> matches no supported Swedish ID format.
+    /// </exception>
     [Pure]
     public static SwedishOfficialId ParseAny(ReadOnlySpan<char> s, DateOnly today)
     {
