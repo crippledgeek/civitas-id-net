@@ -34,7 +34,7 @@ internal sealed class PersonIdGenerator(
         return draft(birthDate, serial, Generation.RandomGenderDigit(next, male, serial));
     }
 
-    /// <inheritdoc cref="PersonalIdFaker.Generate(IdValidity, DateOnly?, IdGender?)" />
+    /// <inheritdoc cref="PersonIdFaker{TId}.Generate(IdValidity, DateOnly?, IdGender?)" />
     public GeneratedId Generate(IdValidity validity, DateOnly? birthDate, IdGender? gender)
     {
         RequireAccepted(birthDate);
@@ -43,7 +43,7 @@ internal sealed class PersonIdGenerator(
             () => Generate(defects.Pick(birthDate, next), birthDate, gender));
     }
 
-    /// <inheritdoc cref="PersonalIdFaker.Generate(IdDefect, DateOnly?, IdGender?)" />
+    /// <inheritdoc cref="PersonIdFaker{TId}.Generate(IdDefect, DateOnly?, IdGender?)" />
     public InvalidGeneratedId Generate(IdDefect defect, DateOnly? birthDate, IdGender? gender)
     {
         RequireAccepted(birthDate);

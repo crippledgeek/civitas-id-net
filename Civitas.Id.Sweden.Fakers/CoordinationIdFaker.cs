@@ -14,14 +14,14 @@ namespace Civitas.Id.Sweden.Fakers;
 ///     <inheritdoc cref="IIdFaker{T}" />
 /// </remarks>
 [PublicAPI]
-public sealed class CoordinationIdFaker : IPersonIdFaker<CoordinationId>
+public sealed class CoordinationIdFaker : PersonIdFaker<CoordinationId>
 {
     /// <summary>A date with the year digits and the century that a number of an unknown year has.</summary>
     private static readonly DateOnly StoredForUnknownYear =
         new(SwedishIdParsing.ComposeYear(SwedishIdParsing.UnknownYearCentury, 0), 1, 1);
 
-    private readonly PersonIdGenerator _generator;
-    private readonly Func<int, int, int> _next;
+    private static readonly PersonIdKind<CoordinationId> Kind =
+        new(Generation.DraftSamordningsnummer, DefectCatalog.Samordningsnummer, CoordinationId.FromValidated);
 
     /// <summary>
     ///     Constructs a faker backed by
@@ -52,82 +52,12 @@ public sealed class CoordinationIdFaker : IPersonIdFaker<CoordinationId>
     {
     }
 
-    private CoordinationIdFaker(Func<int, int, int> next)
+    private CoordinationIdFaker(Func<int, int, int> next) : base(next, Kind)
     {
-        _next = next;
-        _generator = new PersonIdGenerator(Generation.DraftSamordningsnummer, DefectCatalog.Samordningsnummer, next);
     }
 
     /// <summary>The default thread-safe non-deterministic faker (uses <see cref="RandomNumberGenerator" />).</summary>
     public static CoordinationIdFaker Default { get; } = new();
-
-    /// <summary>The defects a number of this kind can have, in a stable order.</summary>
-    internal IReadOnlyList<IdDefect> SupportedDefects { get; } = DefectCatalog.Samordningsnummer.Supported;
-
-    /// <inheritdoc />
-    public string CountryCode => "SE";
-
-    /// <inheritdoc />
-    public CoordinationId Generate()
-    {
-        return Generate(Generation.RandomBirthDate(_next));
-    }
-
-    /// <inheritdoc />
-    public CoordinationId Generate(DateOnly birthDate)
-    {
-        return GenerateFor(birthDate, null);
-    }
-
-    /// <inheritdoc />
-    public CoordinationId Generate(int year, int month, int day)
-    {
-        return Generate(Generation.ParseBirthDateOrThrow(year, month, day));
-    }
-
-    /// <inheritdoc />
-    public CoordinationId GenerateMale()
-    {
-        return GenerateMale(Generation.RandomBirthDate(_next));
-    }
-
-    /// <inheritdoc />
-    public CoordinationId GenerateMale(DateOnly birthDate)
-    {
-        return GenerateFor(birthDate, IdGender.Male);
-    }
-
-    /// <inheritdoc />
-    public CoordinationId GenerateMale(int year, int month, int day)
-    {
-        return GenerateMale(Generation.ParseBirthDateOrThrow(year, month, day));
-    }
-
-    /// <inheritdoc />
-    public CoordinationId GenerateFemale()
-    {
-        return GenerateFemale(Generation.RandomBirthDate(_next));
-    }
-
-    /// <inheritdoc />
-    public CoordinationId GenerateFemale(DateOnly birthDate)
-    {
-        return GenerateFor(birthDate, IdGender.Female);
-    }
-
-    /// <inheritdoc />
-    public CoordinationId GenerateFemale(int year, int month, int day)
-    {
-        return GenerateFemale(Generation.ParseBirthDateOrThrow(year, month, day));
-    }
-
-    /// <inheritdoc />
-    public CoordinationId GenerateCentenarian(TimeProvider? timeProvider = null)
-    {
-        var today = SwedenClock.Today(timeProvider ?? TimeProvider.System);
-        var birth = Generation.RandomCentenarianBirthDate(_next, today);
-        return Generate(birth);
-    }
 
     /// <summary>Constructs a deterministic faker with the given seed.</summary>
     /// <param name="seed">The seed for the underlying <see cref="Random" />.</param>
@@ -137,16 +67,12 @@ public sealed class CoordinationIdFaker : IPersonIdFaker<CoordinationId>
         return new CoordinationIdFaker(seed);
     }
 
-    /// <inheritdoc cref="PersonalIdFaker.Generate(IdValidity, DateOnly?, IdGender?)" />
-    public GeneratedId Generate(IdValidity validity, DateOnly? birthDate = null, IdGender? gender = null)
+    /// <inheritdoc cref="PersonIdFaker{TId}.Generate(DateOnly)" />
+    // Declared here so that it competes with Generate(PartialBirthDate, IdGender?): C# picks from the most derived
+    // class that has a fitting overload, and would otherwise read default or new(1985, 1, 31) as a partial date.
+    public new CoordinationId Generate(DateOnly birthDate)
     {
-        return _generator.Generate(validity, birthDate, gender);
-    }
-
-    /// <inheritdoc cref="PersonalIdFaker.Generate(IdDefect, DateOnly?, IdGender?)" />
-    public InvalidGeneratedId Generate(IdDefect defect, DateOnly? birthDate = null, IdGender? gender = null)
-    {
-        return _generator.Generate(defect, birthDate, gender);
+        return base.Generate(birthDate);
     }
 
     /// <summary>Generates a number with the known parts of a birth date. No other method leaves a part out.</summary>
@@ -164,12 +90,7 @@ public sealed class CoordinationIdFaker : IPersonIdFaker<CoordinationId>
         if (birthDate.Precision == BirthDatePrecision.Year && birthDate.Year % SwedishIdParsing.YearsPerCentury == 0)
             throw new ArgumentException("A number cannot tell this year from an unknown one.", nameof(birthDate));
 
-        var draft = _generator.Draw(birthDate.Earliest ?? StoredForUnknownYear, gender);
-        return CoordinationId.FromValidated(Generation.WithoutUnknownParts(draft, birthDate, _next).Render());
-    }
-
-    private CoordinationId GenerateFor(DateOnly birthDate, IdGender? gender)
-    {
-        return CoordinationId.FromValidated(_generator.Draw(birthDate, gender).Render());
+        var draft = Generator.Draw(birthDate.Earliest ?? StoredForUnknownYear, gender);
+        return FromDraft(Generation.WithoutUnknownParts(draft, birthDate, Next));
     }
 }
