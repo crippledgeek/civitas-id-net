@@ -230,6 +230,10 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   value converters, which now derive from it instead of directly from `ValueConverter<TModel, TProvider>`. Its
   constructor is `private protected`, so code outside the package and its friend assemblies cannot derive from it. The
   converters store and read as before. (#32)
+- **Civitas.Id.Sweden.Dapper**: `SwedishIdTypeHandler<TId>`, the common base class of the three type handlers, which
+  now derive from it instead of directly from `SqlMapper.TypeHandler<T>`. Its constructor is `private protected`, so
+  code outside the package and its friend assemblies cannot derive from it. The handlers write and read as before;
+  `Parse` is now declared to return a non-nullable ID, which it always did. (#32)
 - **Civitas.Id.Sweden**: `PartialBirthDate`, a birth date whose day, month or year may be unknown, and
   `BirthDatePrecision`, which says what is known. An unknown part is null and is never filled in. In JSON it is
   `"1984-07-05"`, `"1984-07"`, `"1984"` or null, through `PartialBirthDateJsonConverter`. `Parse` and `TryParse` read
