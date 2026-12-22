@@ -12,7 +12,7 @@ public sealed class PublicSurfaceTests
     private static readonly string[] ExpectedTypes =
     [
         "CoordinationIdFaker", "GeneratedId", "IIdFaker`1", "IOrganisationIdFaker", "IPersonIdFaker`1", "IdDefect",
-        "IdGender", "IdValidity", "InvalidGeneratedId", "OrganisationIdFaker", "PersonalIdFaker",
+        "IdGender", "IdValidity", "InvalidGeneratedId", "OrganisationIdFaker", "PersonIdFaker`1", "PersonalIdFaker",
         "SwedishOfficialIdFaker", "ValidGeneratedId"
     ];
 
@@ -46,7 +46,8 @@ public sealed class PublicSurfaceTests
     {
         ArgumentNullException.ThrowIfNull(faker);
 
-        var overloads = faker.GetMethods().Where(method => method.Name == "Generate").Select(Signature);
+        // Distinct: reflection also lists the base's Generate(DateOnly), which CoordinationIdFaker hides with its own.
+        var overloads = faker.GetMethods().Where(method => method.Name == "Generate").Select(Signature).Distinct();
 
         await Assert.That(overloads).IsEquivalentTo(expected);
     }

@@ -239,6 +239,10 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   `Valid*Id` attributes, which now derive from it instead of directly from `ValidationAttribute`. Its constructor is
   `private protected`, so code outside the package and its friend assemblies cannot derive from it. The attributes
   accept, reject and word their messages as before, on the same targets. (#32)
+- **Civitas.Id.Sweden.Fakers**: `PersonIdFaker<TId>`, the common base class of `PersonalIdFaker` and
+  `CoordinationIdFaker`, which now derive from it and keep their constructors, `Default` and `WithSeed`. Its
+  constructor is `private protected`, so code outside the package and its friend assemblies cannot derive from it.
+  The two fakers have the same public members as before, and a seed gives the same numbers. (#32)
 - **Civitas.Id.Sweden**: `PartialBirthDate`, a birth date whose day, month or year may be unknown, and
   `BirthDatePrecision`, which says what is known. An unknown part is null and is never filled in. In JSON it is
   `"1984-07-05"`, `"1984-07"`, `"1984"` or null, through `PartialBirthDateJsonConverter`. `Parse` and `TryParse` read
