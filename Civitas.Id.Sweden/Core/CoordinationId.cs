@@ -60,7 +60,7 @@ public sealed record CoordinationId : PhysicalPersonId,
         => new(normalised12);
 
     /// <inheritdoc />
-    private protected override char GenderDigit => _normalised[10];
+    private protected override char GenderDigit => _normalised[NumberLayout.GenderDigitIndex];
 
     // ── IParsable<CoordinationId> contract ──
 
@@ -122,7 +122,7 @@ public sealed record CoordinationId : PhysicalPersonId,
     /// <returns>A <see cref="CoordinationId" /> wrapping the provided digits.</returns>
     internal static CoordinationId FromValidated(string normalised12)
     {
-        Debug.Assert(normalised12.Length == 12);
+        Debug.Assert(normalised12.Length == NumberLayout.LongLength);
         return new CoordinationId(normalised12);
     }
 

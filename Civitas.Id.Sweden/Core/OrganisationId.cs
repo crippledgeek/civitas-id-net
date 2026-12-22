@@ -53,7 +53,7 @@ public sealed record OrganisationId : SwedishOfficialId,
     ///     <see cref="OrganisationNumberSeries.Unknown" /> for a person's number and for every series that does not point
     ///     to one kind. <see cref="OrganisationNumberSeries" /> has the series, their source and their known exceptions.
     /// </value>
-    public OrganisationNumberSeries Series => SeriesOf(_tenDigits.AsSpan(0, 3));
+    public OrganisationNumberSeries Series => SeriesOf(_tenDigits.AsSpan(0, SeriesLength));
 
     /// <summary>Whether the number is a person's personnummer or samordningsnummer, as a sole trader's is.</summary>
     /// <value>
@@ -62,6 +62,9 @@ public sealed record OrganisationId : SwedishOfficialId,
     ///     in SCB's register that start with 302.
     /// </value>
     public bool IsPersonNumber => _personCentury is not null;
+
+    /// <summary>The digits that <see cref="SeriesOf" /> reads.</summary>
+    private const int SeriesLength = 3;
 
     /// <summary>The kind of organisation that <paramref name="firstThreeDigits" /> suggest.</summary>
     internal static OrganisationNumberSeries SeriesOf(ReadOnlySpan<char> firstThreeDigits)
@@ -137,7 +140,7 @@ public sealed record OrganisationId : SwedishOfficialId,
     internal static OrganisationId FromValidated(string tenDigitsNormalised, int? personCentury = null)
     {
         Debug.Assert(tenDigitsNormalised is not null);
-        Debug.Assert(tenDigitsNormalised.Length == 10);
+        Debug.Assert(tenDigitsNormalised.Length == NumberLayout.ShortLength);
         return new OrganisationId(tenDigitsNormalised, personCentury);
     }
 
