@@ -157,42 +157,11 @@ public class SwedishOfficialIdTests
 
     public class ParseAnyWithTimeProvider
     {
-        private static FakeTimeProvider StockholmFake(DateTimeOffset utcNow)
-        {
-            return new FakeTimeProvider(utcNow);
-        }
-
-        [Test]
-        public async Task ParseAny_PersonalId_TwoDigitYear_UsesProviderYear()
-        {
-            // Year 2050 — chosen to differ from wall-clock year (2026) so that this test
-            // documents intent to use the provider rather than DateTime.UtcNow. The deeper
-            // "provider-year is required" guard lives in PersonalIdTests.TimeProviderParsing
-            // (Task 5); this layer asserts dispatch + threading + a tightened result check.
-            var fake = StockholmFake(new DateTimeOffset(2050, 6, 15, 12, 0, 0, TimeSpan.Zero));
-            var id = SwedishOfficialId.ParseAny(OfficialNumbers.EighteenIn2026.ShortWithHyphen, fake);
-
-            await Assert.That(id).IsTypeOf<PersonalId>();
-            await Assert.That(((PersonalId)id).BirthDate.Year).IsEqualTo(2008);
-        }
-
         [Test]
         public async Task ParseAny_NullTimeProvider_Throws()
         {
             await Assert.That(() => SwedishOfficialId.ParseAny(OfficialNumbers.EighteenIn2026.ShortWithHyphen, null!))
                 .Throws<ArgumentNullException>();
-        }
-
-        [Test]
-        public async Task TryParseAny_PersonalId_TwoDigitYear_UsesProviderYear()
-        {
-            // See ParseAny_PersonalId_TwoDigitYear_UsesProviderYear for rationale on the 2050 anchor.
-            var fake = StockholmFake(new DateTimeOffset(2050, 6, 15, 12, 0, 0, TimeSpan.Zero));
-            var ok = SwedishOfficialId.TryParseAny(OfficialNumbers.EighteenIn2026.ShortWithHyphen, fake, out var id);
-
-            await Assert.That(ok).IsTrue();
-            await Assert.That(id).IsTypeOf<PersonalId>();
-            await Assert.That(((PersonalId)id!).BirthDate.Year).IsEqualTo(2008);
         }
 
         [Test]

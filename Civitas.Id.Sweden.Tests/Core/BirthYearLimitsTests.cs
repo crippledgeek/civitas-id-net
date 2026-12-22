@@ -90,6 +90,42 @@ public class BirthYearLimitsTests
 
     public class InferredCentury
     {
+        /// <summary>Each way in that takes a clock, with the kind it reads and a number of that kind.</summary>
+        private static readonly IReadOnlyList<(OfficialNumber Number, Type Kind, Func<string, TimeProvider, SwedishOfficialId?> Read)>
+            ClockReaders =
+            [
+                (OfficialNumbers.EighteenIn2026, typeof(PersonalId), PersonalId.Parse),
+                (OfficialNumbers.EighteenIn2026, typeof(PersonalId),
+                    static (text, clock) => PersonalId.TryParse(text, clock, out var id) ? id : null),
+                (OfficialNumbers.EighteenIn2026, typeof(PersonalId), SwedishOfficialId.ParseAny),
+                (OfficialNumbers.EighteenIn2026, typeof(PersonalId),
+                    static (text, clock) => SwedishOfficialId.TryParseAny(text, clock, out var id) ? id : null),
+                (OfficialNumbers.ModernSamordningsnummer, typeof(CoordinationId), CoordinationId.Parse),
+                (OfficialNumbers.ModernSamordningsnummer, typeof(CoordinationId),
+                    static (text, clock) => CoordinationId.TryParse(text, clock, out var id) ? id : null),
+                (OfficialNumbers.ModernSamordningsnummer, typeof(CoordinationId), SwedishOfficialId.ParseAny),
+                (OfficialNumbers.ModernSamordningsnummer, typeof(CoordinationId),
+                    static (text, clock) => SwedishOfficialId.TryParseAny(text, clock, out var id) ? id : null)
+            ];
+
+        /// <summary>
+        ///     The clock's year decides the century: in the birth year a short form reads as that year, and in the year
+        ///     before it reads as a century earlier.
+        /// </summary>
+        [Test]
+        [Arguments(0, 0)]
+        [Arguments(-1, -YearsPerCentury)]
+        public async Task ClockYear_DecidesTheCentury(int clockYearsFromBirth, int birthYearsFromTheNumber)
+        {
+            await Assert.That(ClockReaders.IndexesWhere(reader =>
+            {
+                var birth = reader.Number.BirthDate;
+                var id = reader.Read(reader.Number.ShortWithHyphen, MidYear.ClockIn(birth.Year + clockYearsFromBirth));
+                return id?.GetType() != reader.Kind ||
+                       ((PhysicalPersonId)id).WholeBirthDate() != birth.AddYears(birthYearsFromTheNumber);
+            })).IsEmpty();
+        }
+
         [Test]
         public async Task EarlyReferenceYear_RejectsEveryShortForm()
         {
