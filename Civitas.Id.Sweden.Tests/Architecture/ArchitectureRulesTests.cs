@@ -3,7 +3,7 @@ namespace Civitas.Id.Sweden.Tests.Architecture;
 using ArchUnitNET.Domain;
 using ArchUnitNET.Loader;
 using ArchUnitNET.TUnit;
-using Civitas.Id.Sweden.AspNetCore.Extensions;
+using AspNetCore.Extensions;
 using Civitas.Id.Sweden.Core;
 // ReSharper disable once RedundantNameQualifier — PersonalIdConverter is in this namespace;
 // the using is required for unqualified access in typeof() expressions.

@@ -136,17 +136,4 @@ public class InvalidIdNumberExceptionTests
             await Assert.That(ex.Reason).IsEqualTo(InvalidIdNumberReason.Unknown);
         }
     }
-
-    public class BuildMessageArmCoverage
-    {
-        [Test]
-        public async Task UnknownOrganisationForm_BuildMessage_IncludesOrganisationFormPhrase()
-        {
-            var ex = new InvalidIdNumberException(
-                input: WrongChecksum,
-                reason: InvalidIdNumberReason.UnknownOrganisationForm);
-
-            await Assert.That(ex.Message).Contains("organisation form");
-        }
-    }
 }

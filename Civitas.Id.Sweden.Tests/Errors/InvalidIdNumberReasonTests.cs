@@ -14,15 +14,23 @@ public class InvalidIdNumberReasonTests
     }
 
     [Test]
-    public async Task InvalidIdNumberReason_HasAllExpectedReasons()
+    public async Task InvalidIdNumberReason_KeepsTheNumbersOfVersion1()
     {
-        var values = Enum.GetValues<InvalidIdNumberReason>();
-        await Assert.That(values).Contains(InvalidIdNumberReason.Empty);
-        await Assert.That(values).Contains(InvalidIdNumberReason.InvalidLength);
-        await Assert.That(values).Contains(InvalidIdNumberReason.InvalidFormat);
-        await Assert.That(values).Contains(InvalidIdNumberReason.InvalidDate);
-        await Assert.That(values).Contains(InvalidIdNumberReason.InvalidChecksum);
-        await Assert.That(values).Contains(InvalidIdNumberReason.UnknownOrganisationForm);
-        await Assert.That(values).Contains(InvalidIdNumberReason.UnsupportedIdType);
+        // A reason stored as a number must read back as the same reason. 6 was UnknownOrganisationForm, removed in 2.0,
+        // and is not reused.
+        (InvalidIdNumberReason Reason, int Number)[] expected =
+        [
+            (InvalidIdNumberReason.Unknown, 0),
+            (InvalidIdNumberReason.Empty, 1),
+            (InvalidIdNumberReason.InvalidLength, 2),
+            (InvalidIdNumberReason.InvalidFormat, 3),
+            (InvalidIdNumberReason.InvalidDate, 4),
+            (InvalidIdNumberReason.InvalidChecksum, 5),
+            (InvalidIdNumberReason.UnsupportedIdType, 7)
+        ];
+
+        var actual = Enum.GetValues<InvalidIdNumberReason>().Select(reason => (reason, (int)reason)).ToArray();
+
+        await Assert.That(actual).IsEquivalentTo(expected);
     }
 }

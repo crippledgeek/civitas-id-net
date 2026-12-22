@@ -128,8 +128,6 @@ public sealed class InvalidIdNumberException : FormatException
             InvalidIdNumberReason.InvalidFormat => "Invalid Swedish ID number: malformed input.",
             InvalidIdNumberReason.InvalidDate => "Invalid Swedish ID number: invalid date component.",
             InvalidIdNumberReason.InvalidChecksum => "Invalid Swedish ID number: incorrect Luhn checksum.",
-            InvalidIdNumberReason.UnknownOrganisationForm =>
-                "Invalid Swedish ID number: unrecognised organisation form.",
             InvalidIdNumberReason.UnsupportedIdType =>
                 "Invalid Swedish ID number: input does not match any supported ID type.",
             _ => "Invalid Swedish ID number."
