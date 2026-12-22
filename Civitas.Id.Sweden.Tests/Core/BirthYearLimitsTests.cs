@@ -3,6 +3,7 @@ using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Tests.Helpers;
 using Civitas.Id.Sweden.TypeConverters;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Civitas.Id.Sweden.Tests.Core;
 
@@ -175,8 +176,8 @@ public class BirthYearLimitsTests
         [Test]
         public async Task Clock_AtEitherEnd_IsRead()
         {
-            var first = new FixedClock(DateTimeOffset.MinValue);
-            var last = new FixedClock(DateTimeOffset.MaxValue);
+            var first = new FakeTimeProvider(DateTimeOffset.MinValue);
+            var last = new FakeTimeProvider(DateTimeOffset.MaxValue);
             var text = BirthYearCases.Personnummer.ShortForms(0)[0];
 
             foreach (var clock in new[] { first, last })
@@ -184,14 +185,6 @@ public class BirthYearLimitsTests
                     .IsEqualTo(InvalidIdNumberReason.InvalidDate);
             await Assert.That(Person.IsAdult(first)).IsFalse();
             await Assert.That(Person.IsAdult(last)).IsTrue();
-        }
-
-        private sealed class FixedClock(DateTimeOffset now) : TimeProvider
-        {
-            public override DateTimeOffset GetUtcNow()
-            {
-                return now;
-            }
         }
     }
 

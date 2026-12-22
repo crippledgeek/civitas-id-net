@@ -1,4 +1,5 @@
 using Civitas.Id.Sweden.Internal;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Civitas.Id.Sweden.Tests.Internal;
 
@@ -35,7 +36,7 @@ public class SwedenClockTests
             // A fixed UTC instant that is midnight Stockholm time (UTC+2 in summer):
             // 2026-07-15 22:00:00 UTC  →  2026-07-16 00:00:00 CEST.
             var fixedUtc = new DateTimeOffset(2026, 7, 15, 22, 0, 0, TimeSpan.Zero);
-            var provider = new FixedTimeProvider(fixedUtc);
+            var provider = new FakeTimeProvider(fixedUtc);
             var result = SwedenClock.Today(provider);
             await Assert.That(result).IsEqualTo(new DateOnly(2026, 7, 16));
         }
@@ -86,11 +87,5 @@ public class SwedenClockTests
             var offset = SwedenClock.TimeZone.GetUtcOffset(winterInstant);
             await Assert.That(offset).IsEqualTo(TimeSpan.FromHours(1));
         }
-    }
-
-    /// <summary>Minimal deterministic <see cref="TimeProvider"/> for testing.</summary>
-    private sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => utcNow;
     }
 }
