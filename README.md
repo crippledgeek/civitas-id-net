@@ -17,45 +17,40 @@ Native AOT compatible. Zero third-party runtime dependencies. Strict analyzers e
 
 ## Streaming consumers
 
-For high-throughput scenarios — parsing millions of IDs from a CSV file,
-log ingestion, ETL pipelines — Civitas.Id.Sweden does not expose async
-or streaming APIs of its own. The canonical .NET pattern is to use
-`Channel<T>` for back pressure with sync `TryParse(ReadOnlySpan<char>)`
-inside the consumer loop:
+For high-throughput scenarios (parsing millions of IDs from a file, log ingestion, ETL pipelines), Civitas.Id.Sweden
+has no async or streaming API of its own, and needs none: parsing is synchronous, so parse each line as it arrives.
 
 ```csharp
-var channel = Channel.CreateBounded<PersonalId>(capacity: 1_000);
+using Civitas.Id.Sweden.Core;
+using Civitas.Id.Time;
 
-// IMPORTANT: anchor "today" to Stockholm civil time for Swedish-civil-age-correct
-// century inference — never raw UTC. The library's internal SwedenClock is
-// not public; consumers either pass a TimeProvider, take `today` as a function
-// argument, or compute Stockholm civil date directly:
-var today = DateOnly.FromDateTime(
-    TimeZoneInfo.ConvertTime(
-        DateTimeOffset.UtcNow,
-        TimeZoneInfo.FindSystemTimeZoneById("Europe/Stockholm")).DateTime);
+// One date for the whole run, in Stockholm civil time (never UTC), so that century inference cannot change
+// part-way through the file.
+var today = Sweden.Stockholm.Today();
 
-// Producer: reads lines, parses, writes to bounded channel (back pressure here).
-await foreach (var line in csvReader.ReadAllAsync(ct))
+await foreach (var line in File.ReadLinesAsync(path, ct))
 {
-    if (PersonalId.TryParse(line.AsSpan(), today, out var id))
-        await channel.Writer.WriteAsync(id, ct);
-}
-channel.Writer.Complete();
-
-// Consumer: pulls parsed IDs at its own pace.
-await foreach (var id in channel.Reader.ReadAllAsync(ct))
-{
-    // downstream work
+    if (PersonalId.TryParse(line, today, out var id))
+    {
+        // downstream work
+    }
 }
 ```
 
 This pattern provides:
 
-- **Back pressure**: `Channel.CreateBounded<T>` blocks the producer when the consumer falls behind.
-- **Cancellation**: pass `CancellationToken` through both ends.
-- **Determinism**: pass an explicit `DateOnly today` to `TryParse` so century inference doesn't drift across the run.
-- **AOT cleanliness**: every primitive used (`Channel`, `IAsyncEnumerable`, `ReadOnlySpan<char>`, sync `TryParse`) is AOT-safe.
+- **Back pressure**: the next line is read only when the work on the previous one is done.
+- **Cancellation**: when `ct` is cancelled, the `await foreach` throws `OperationCanceledException`; handle it where a
+  cancelled run is expected, such as on shutdown.
+- **Determinism**: an explicit `today` makes century inference the same for every line, and `TryParse` reads no
+  clock.
+- **No exceptions per row**: a line that is not a personnummer makes `TryParse` return false.
+- **AOT cleanliness**: everything used here is AOT-safe.
+
+`Sweden.Stockholm` comes from `Civitas.Id.Time`, which `Civitas.Id.Sweden` depends on. Pass the string itself to
+`TryParse`: the `ReadOnlySpan<char>` overload copies the text into a new string. To parse on one task and do slow
+downstream work on another, a bounded `Channel<T>` works only when the two run at the same time: start the reader
+before the writer can fill the channel.
 
 ## Parse overload surface
 
