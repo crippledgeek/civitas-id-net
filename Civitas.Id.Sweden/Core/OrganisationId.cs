@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
 using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Format;
@@ -101,6 +102,8 @@ public sealed record OrganisationId : SwedishOfficialId,
     /// <returns>A valid <see cref="OrganisationId" />.</returns>
     /// <exception cref="InvalidIdNumberException">When <paramref name="s" /> is not a valid organisation number.</exception>
     [Pure]
+    // Above the DateOnly overloads: a bare null or default as the second argument means no argument.
+    [OverloadResolutionPriority(1)]
     public static OrganisationId Parse(ReadOnlySpan<char> s, IFormatProvider? provider)
     {
         return Parse(SwedishIdParsing.TextOf(s));
@@ -113,6 +116,7 @@ public sealed record OrganisationId : SwedishOfficialId,
     /// <returns>True when parsing succeeds.</returns>
     [Pure]
     [ContractAnnotation("=> true, result: notnull; => false, result: null")]
+    [OverloadResolutionPriority(1)] // As for Parse.
     public static bool TryParse(
         ReadOnlySpan<char> s, IFormatProvider? provider,
         [MaybeNullWhen(false)] out OrganisationId result)
