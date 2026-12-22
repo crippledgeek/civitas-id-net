@@ -1,5 +1,6 @@
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Errors;
+using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Fakers.Internal;
 using Civitas.Id.Sweden.Internal;
 using Civitas.Id.Sweden.Tests.Helpers;
@@ -81,6 +82,24 @@ public class FutureBirthDateTests
                 .IsEqualTo(accepted);
             await Assert.That(CoordinationId.TryParse(ShortForms(BirthYearCases.Samordningsnummer)[0], clock, out _))
                 .IsEqualTo(accepted);
+        }
+
+        /// <summary>
+        ///     New Year in Sweden, an hour before New Year in UTC, moves the next year's two digits into this century.
+        /// </summary>
+        [Test]
+        [Arguments("2026-12-31T22:59:59Z", Year + 1 - SwedishIdParsing.YearsPerCentury)]
+        [Arguments("2026-12-31T23:00:00Z", Year + 1)]
+        public async Task NewYear_IsReadInSwedishTime(string instantIso, int birthYear)
+        {
+            var newYearsDay = new DateOnly(Year + 1, 1, 1);
+            var clock = Instants.ClockAt(instantIso);
+            var person = GeneratedNumbers.Person(newYearsDay).Format(PnrFormat.ShortFormat, newYearsDay);
+            var coordinationPerson = GeneratedNumbers.CoordinationPerson(newYearsDay).Format(PnrFormat.ShortFormat, newYearsDay);
+            var born = new DateOnly(birthYear, 1, 1);
+
+            await Assert.That(PersonalId.Parse(person, clock).WholeBirthDate()).IsEqualTo(born);
+            await Assert.That(CoordinationId.Parse(coordinationPerson, clock).WholeBirthDate()).IsEqualTo(born);
         }
 
         /// <summary>The date comes after the serial and before the check digit, as for any other wrong date.</summary>

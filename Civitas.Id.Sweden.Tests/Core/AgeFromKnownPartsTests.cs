@@ -2,7 +2,6 @@ using System.Globalization;
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Internal;
 using Civitas.Id.Sweden.Tests.Helpers;
-using Microsoft.Extensions.Time.Testing;
 using Answers = (bool HasAge, int Age, bool HasAdult, bool Adult);
 
 namespace Civitas.Id.Sweden.Tests.Core;
@@ -145,9 +144,23 @@ public class AgeFromKnownPartsTests
     /// <summary>
     ///     A clock gives the date in Sweden, one hour ahead of UTC in winter and two in summer: a birthday begins at
     ///     23:00 UTC the day before in February and at 22:00 UTC in July. In 2028, a leap year, a 29 February birth
-    ///     has its birthday on 29 February.
+    ///     has its birthday on 29 February. On the 2026 clock-change days, 29 March and 25 October, the clocks change
+    ///     at 01:00 UTC (förordning (2001:127) om sommartid): the day begins in one offset and ends in the other, and
+    ///     neither the skipped nor the repeated hour changes the date.
     /// </summary>
     [Test]
+    [Arguments("2008-03-29", 17, "2026-03-28T22:59:59Z")]
+    [Arguments("2008-03-29", 18, "2026-03-28T23:00:00Z")]
+    [Arguments("2008-03-29", 18, "2026-03-29T00:59:59Z")]
+    [Arguments("2008-03-29", 18, "2026-03-29T01:00:00Z")]
+    [Arguments("2008-03-30", 17, "2026-03-29T21:59:59Z")]
+    [Arguments("2008-03-30", 18, "2026-03-29T22:00:00Z")]
+    [Arguments("2008-10-25", 17, "2026-10-24T21:59:59Z")]
+    [Arguments("2008-10-25", 18, "2026-10-24T22:00:00Z")]
+    [Arguments("2008-10-25", 18, "2026-10-25T00:30:00Z")]
+    [Arguments("2008-10-25", 18, "2026-10-25T01:30:00Z")]
+    [Arguments("2008-10-26", 17, "2026-10-25T22:59:59Z")]
+    [Arguments("2008-10-26", 18, "2026-10-25T23:00:00Z")]
     [Arguments("2008-02-29", 17, "2026-02-27T22:59:59Z")]
     [Arguments("2008-02-29", 18, "2026-02-27T23:00:00Z")]
     [Arguments("2008-02-29", 18, "2026-02-28T11:00:00Z")]
@@ -157,7 +170,7 @@ public class AgeFromKnownPartsTests
     [Arguments("2008-07-05", 18, "2026-07-04T22:00:00Z")]
     public async Task ByClock_AnAgeChangesAtMidnightInSweden(string birthIso, int expected, string instantIso)
     {
-        var clock = new FakeTimeProvider(DateTimeOffset.Parse(instantIso, CultureInfo.InvariantCulture));
+        var clock = Instants.ClockAt(instantIso);
 
         await AssertAge(Iso(birthIso), expected, By(clock)).ConfigureAwait(false);
     }
