@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using Civitas.Id.Sweden.Core;
 using JetBrains.Annotations;
 
@@ -11,28 +10,12 @@ namespace Civitas.Id.Sweden.DataAnnotations;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         By DataAnnotations convention, <see langword="null" /> short-circuits to
-///         <see cref="ValidationResult.Success" />. Combine with
-///         <see cref="RequiredAttribute" /> to reject null inputs.
-///     </para>
-///     <para>
-///         Note: a 12-digit personnummer string may also pass this check when it
-///         denotes an Enskild firma (sole proprietor) per Lag (1974:174). Use
-///         <see cref="ValidPersonalIdAttribute" /> to require strictly the
-///         personnummer subtype on a string input.
+///         A 12-digit personnummer or samordningsnummer string also passes: a sole trader (enskild firma) is
+///         identified by the bearer's own number. Use <see cref="ValidPersonalIdAttribute" /> or
+///         <see cref="ValidCoordinationIdAttribute" /> to accept only a person's number.
 ///     </para>
 /// </remarks>
-[AttributeUsage(AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter)]
 [PublicAPI]
-public sealed class ValidOrganisationIdAttribute() : ValidationAttribute(DefaultMessage)
-{
-    private const string DefaultMessage = "The {0} field is not a valid Swedish organisationsnummer.";
-
-    private static readonly IdAttributeRule<OrganisationId> Rule = new(OrganisationId.IsValid);
-
-    /// <inheritdoc />
-    protected override ValidationResult? IsValid(object? value, ValidationContext? validationContext)
-    {
-        return Rule.Evaluate(value, validationContext, this);
-    }
-}
+public sealed class ValidOrganisationIdAttribute() : SwedishIdValidationAttribute<OrganisationId>(
+    "The {0} field is not a valid Swedish organisationsnummer.",
+    OrganisationId.IsValid);
