@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Time.Testing;
+
 namespace Civitas.Id.Time.Tests;
 
 public class CivilClockTests
@@ -22,7 +24,7 @@ public class CivilClockTests
         public async Task Today_WithProvider_UsesCivilZoneNotUtc()
         {
             var clock = new CivilClock(StockholmIds);
-            var fixedProvider = new FixedTimeProvider(new DateTimeOffset(2024, 7, 1, 22, 30, 0, TimeSpan.Zero));
+            var fixedProvider = new FakeTimeProvider(new DateTimeOffset(2024, 7, 1, 22, 30, 0, TimeSpan.Zero));
 
             var today = clock.Today(fixedProvider);
 
@@ -87,10 +89,5 @@ public class CivilClockTests
             await Assert.That(ex!.Message).Contains("'X/Y'");
             await Assert.That(ex.Message).Contains("'Z'");
         }
-    }
-
-    private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => now;
     }
 }
