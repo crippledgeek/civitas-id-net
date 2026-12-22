@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Errors;
@@ -61,11 +62,11 @@ internal static class ThrowingParserProbe
         where T : SwedishOfficialId, IParsable<T>, ISpanParsable<T>, IUtf8SpanParsable<T>
     {
         yield return new EntryPoint($"{typeof(T).Name}/string",
-            ParseSignature.Of<T>(ParseName, typeof(string), typeof(IFormatProvider)), text => T.Parse(text, null));
+            ParseSignature.Of<T>(ParseName, typeof(string), typeof(IFormatProvider)), text => T.Parse(text, CultureInfo.InvariantCulture));
         yield return new EntryPoint($"{typeof(T).Name}/span",
-            ParseSignature.Of<T>(ParseName, typeof(ReadOnlySpan<char>), typeof(IFormatProvider)), text => T.Parse(text.AsSpan(), null));
+            ParseSignature.Of<T>(ParseName, typeof(ReadOnlySpan<char>), typeof(IFormatProvider)), text => T.Parse(text.AsSpan(), CultureInfo.InvariantCulture));
         yield return new EntryPoint($"{typeof(T).Name}/utf8",
-            ParseSignature.Of<T>(ParseName, typeof(ReadOnlySpan<byte>), typeof(IFormatProvider)), text => T.Parse(Encoding.UTF8.GetBytes(text), null));
+            ParseSignature.Of<T>(ParseName, typeof(ReadOnlySpan<byte>), typeof(IFormatProvider)), text => T.Parse(Encoding.UTF8.GetBytes(text), CultureInfo.InvariantCulture));
     }
 
     /// <summary>
