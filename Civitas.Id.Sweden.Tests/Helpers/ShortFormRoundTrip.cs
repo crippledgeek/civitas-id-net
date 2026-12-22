@@ -9,9 +9,6 @@ namespace Civitas.Id.Sweden.Tests.Helpers;
 /// </summary>
 internal static class ShortFormRoundTrip
 {
-    /// <summary><c>TryParse(string?, DateOnly, out T?)</c>, as the person types declare it.</summary>
-    public delegate bool TryParseOn<T>(string? text, DateOnly today, out T? result) where T : PhysicalPersonId;
-
     /// <summary>Whether <paramref name="id" />'s short form, written on <paramref name="today" />, reads back as it.</summary>
     /// <exception cref="ArgumentOutOfRangeException">The ID is of a type with no parser here.</exception>
     public static bool ReadsBack(PhysicalPersonId id, DateOnly today)
@@ -25,7 +22,7 @@ internal static class ShortFormRoundTrip
     }
 
     /// <summary>Whether <paramref name="tryParse" /> reads <paramref name="id" />'s short form back as it.</summary>
-    public static bool ReadsBack<T>(T id, DateOnly today, TryParseOn<T> tryParse) where T : PhysicalPersonId
+    public static bool ReadsBack<T>(T id, DateOnly today, TryReadOn<string?, DateOnly, T> tryParse) where T : PhysicalPersonId
     {
         ArgumentNullException.ThrowIfNull(id);
         ArgumentNullException.ThrowIfNull(tryParse);

@@ -126,7 +126,7 @@ public class OrganisationIdTests
         [Test]
         public async Task IParsable_TryParse_DelegatesToConvenience()
         {
-            var ok = TryParseGeneric<OrganisationId>(ValidShort, out var id);
+            var ok = GenericParsing.TryParse<OrganisationId>(ValidShort, out var id);
             await Assert.That(ok).IsTrue();
             await Assert.That(id).IsNotNull();
         }
@@ -144,11 +144,6 @@ public class OrganisationIdTests
         {
             await Assert.That(() => OrganisationId.Parse("garbage".AsSpan(), CultureInfo.InvariantCulture))
                 .Throws<InvalidIdNumberException>();
-        }
-
-        private static bool TryParseGeneric<T>(string input, out T? value) where T : IParsable<T>
-        {
-            return T.TryParse(input, null, out value);
         }
     }
 
