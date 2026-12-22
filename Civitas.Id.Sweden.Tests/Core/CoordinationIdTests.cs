@@ -4,7 +4,6 @@ using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Internal;
 using Civitas.Id.Sweden.Tests.Helpers;
-using Microsoft.Extensions.Time.Testing;
 
 namespace Civitas.Id.Sweden.Tests.Core;
 
@@ -270,11 +269,6 @@ public class CoordinationIdTests
 
     public class TimeProviderParsing
     {
-        private static FakeTimeProvider StockholmFake(DateTimeOffset utcNow)
-        {
-            return new FakeTimeProvider(utcNow);
-        }
-
         [Test]
         public async Task Parse_NullTimeProvider_Throws()
         {
@@ -285,7 +279,7 @@ public class CoordinationIdTests
         [Test]
         public async Task TryParse_InvalidInput_ReturnsFalse()
         {
-            var fake = StockholmFake(new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero));
+            var fake = MidYear.ClockIn(2026);
             var ok = CoordinationId.TryParse("not-a-pnr", fake, out var id);
             await Assert.That(ok).IsFalse();
             await Assert.That(id).IsNull();
@@ -303,11 +297,6 @@ public class CoordinationIdTests
     {
         private static readonly string EighteenIn2018 = OfficialNumbers.ModernSamordningsnummer.Long;
 
-        private static FakeTimeProvider StockholmFake(DateTimeOffset utcNow)
-        {
-            return new FakeTimeProvider(utcNow);
-        }
-
         [Test]
         public async Task Format_NullTimeProvider_Throws()
         {
@@ -319,7 +308,7 @@ public class CoordinationIdTests
         [Test]
         public async Task Format_NonSeparatorEnumValue_UsesProviderForConsistencyButResultIsTimeIndependent()
         {
-            var fake = StockholmFake(new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero));
+            var fake = MidYear.ClockIn(2026);
             var id = CoordinationId.Parse(EighteenIn2018);
 
             var withProvider = id.Format(PnrFormat.ShortFormat, fake);

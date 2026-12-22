@@ -4,7 +4,6 @@ using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Internal;
 using Civitas.Id.Sweden.Tests.Helpers;
-using Microsoft.Extensions.Time.Testing;
 
 namespace Civitas.Id.Sweden.Tests.Core;
 
@@ -420,16 +419,11 @@ public class PersonalIdTests
     {
         private static readonly string EighteenIn2026 = OfficialNumbers.EighteenIn2026.Long;
 
-        private static FakeTimeProvider StockholmFake(DateTimeOffset utcNow)
-        {
-            return new FakeTimeProvider(utcNow);
-        }
-
         [Test]
         public async Task GetAge_OnExactBirthdayMidnightStockholm_Returns18()
         {
             // 2026-05-08 00:30 CEST = 2026-05-07 22:30 UTC
-            var fake = StockholmFake(new DateTimeOffset(2026, 5, 7, 22, 30, 0, TimeSpan.Zero));
+            var fake = Instants.ClockAt("2026-05-07T22:30:00Z");
             var id = PersonalId.Parse(EighteenIn2026);
 
             await Assert.That(id.GetAge(fake)).IsEqualTo(18);
@@ -439,7 +433,7 @@ public class PersonalIdTests
         public async Task GetAge_OneDayBeforeBirthdayStockholm_Returns17()
         {
             // 2026-05-07 12:00 CEST = 2026-05-07 10:00 UTC
-            var fake = StockholmFake(new DateTimeOffset(2026, 5, 7, 10, 0, 0, TimeSpan.Zero));
+            var fake = Instants.ClockAt("2026-05-07T10:00:00Z");
             var id = PersonalId.Parse(EighteenIn2026);
 
             await Assert.That(id.GetAge(fake)).IsEqualTo(17);
@@ -458,7 +452,7 @@ public class PersonalIdTests
         {
             // Verify the TimeProvider path produces the same answer as
             // calling GetAge(DateOnly today) directly with the equivalent date.
-            var fake = StockholmFake(new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero));
+            var fake = MidYear.ClockIn(2026);
             var id = PersonalId.Parse(EighteenIn2026);
 
             var viaProvider = id.GetAge(fake);
@@ -470,7 +464,7 @@ public class PersonalIdTests
         [Test]
         public async Task IsAdult_OnExactBirthdayMidnightStockholm_True()
         {
-            var fake = StockholmFake(new DateTimeOffset(2026, 5, 7, 22, 30, 0, TimeSpan.Zero));
+            var fake = Instants.ClockAt("2026-05-07T22:30:00Z");
             var id = PersonalId.Parse(EighteenIn2026);
             await Assert.That(id.IsAdult(fake)).IsTrue();
         }
@@ -478,7 +472,7 @@ public class PersonalIdTests
         [Test]
         public async Task IsAdult_OneDayBeforeBirthdayStockholm_False()
         {
-            var fake = StockholmFake(new DateTimeOffset(2026, 5, 7, 10, 0, 0, TimeSpan.Zero));
+            var fake = Instants.ClockAt("2026-05-07T10:00:00Z");
             var id = PersonalId.Parse(EighteenIn2026);
             await Assert.That(id.IsAdult(fake)).IsFalse();
         }
@@ -486,7 +480,7 @@ public class PersonalIdTests
         [Test]
         public async Task IsChild_OnExactBirthdayMidnightStockholm_False()
         {
-            var fake = StockholmFake(new DateTimeOffset(2026, 5, 7, 22, 30, 0, TimeSpan.Zero));
+            var fake = Instants.ClockAt("2026-05-07T22:30:00Z");
             var id = PersonalId.Parse(EighteenIn2026);
             await Assert.That(id.IsChild(fake)).IsFalse();
         }
@@ -508,11 +502,6 @@ public class PersonalIdTests
 
     public class TimeProviderParsing
     {
-        private static FakeTimeProvider StockholmFake(DateTimeOffset utcNow)
-        {
-            return new FakeTimeProvider(utcNow);
-        }
-
         [Test]
         public async Task Parse_NullTimeProvider_Throws()
         {
@@ -523,7 +512,7 @@ public class PersonalIdTests
         [Test]
         public async Task TryParse_InvalidInput_ReturnsFalse()
         {
-            var fake = StockholmFake(new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero));
+            var fake = MidYear.ClockIn(2026);
             var ok = PersonalId.TryParse("not-a-pnr", fake, out var id);
 
             await Assert.That(ok).IsFalse();
@@ -542,11 +531,6 @@ public class PersonalIdTests
     {
         private static readonly string EighteenIn2026 = OfficialNumbers.EighteenIn2026.Long;
 
-        private static FakeTimeProvider StockholmFake(DateTimeOffset utcNow)
-        {
-            return new FakeTimeProvider(utcNow);
-        }
-
         [Test]
         public async Task Format_NullTimeProvider_Throws()
         {
@@ -559,7 +543,7 @@ public class PersonalIdTests
         public async Task Format_NonSeparatorEnumValue_UsesProviderForConsistencyButResultIsTimeIndependent()
         {
             // ShortFormat doesn't embed a "+/-" — result identical with/without provider.
-            var fake = StockholmFake(new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero));
+            var fake = MidYear.ClockIn(2026);
             var id = PersonalId.Parse(EighteenIn2026);
 
             var withProvider = id.Format(PnrFormat.ShortFormat, fake);

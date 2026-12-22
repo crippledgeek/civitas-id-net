@@ -28,9 +28,8 @@ public class InClauseWorkaroundTests
     [Test]
     public async Task InClause_WithPreStringifiedCollection_ReturnsExpectedRows()
     {
-        var c = SqliteSchema.OpenInMemory();
+        var c = await SqliteSchema.Customers.CreateAsync().ConfigureAwait(false);
         await using var cDisposal = c.ConfigureAwait(false);
-        await c.ExecuteAsync(SqliteSchema.CreateCustomer).ConfigureAwait(false);
 
         var customers = new[]
         {
@@ -41,7 +40,7 @@ public class InClauseWorkaroundTests
         foreach (var cust in customers)
         {
             await c.ExecuteAsync(
-                SqliteSchema.InsertCustomer,
+                SqliteSchema.Customers.Insert,
                 cust).ConfigureAwait(false);
         }
 
@@ -78,9 +77,8 @@ public class InClauseWorkaroundTests
     // inside the asserted call.
     private static async Task QueryByTaxpayerIds(PersonalId[] ids)
     {
-        var c = SqliteSchema.OpenInMemory();
+        var c = await SqliteSchema.Customers.CreateAsync().ConfigureAwait(false);
         await using var cDisposal = c.ConfigureAwait(false);
-        await c.ExecuteAsync(SqliteSchema.CreateCustomer).ConfigureAwait(false);
 
         _ = await c.QueryAsync<Customer>(ByTaxpayerIds, new { ids }).ConfigureAwait(false);
     }

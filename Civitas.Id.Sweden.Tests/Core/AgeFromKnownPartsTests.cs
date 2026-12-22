@@ -1,4 +1,3 @@
-using System.Globalization;
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Internal;
 using Civitas.Id.Sweden.Tests.Helpers;
@@ -16,11 +15,6 @@ public class AgeFromKnownPartsTests
     /// <summary>The answers of the overloads without a date, which read the system clock.</summary>
     private static readonly Func<PhysicalPersonId, Answers> Today =
         static id => (id.TryGetAge(out var age), age, id.TryIsAdult(out var adult), adult);
-
-    private static DateOnly Iso(string date)
-    {
-        return DateOnly.Parse(date, CultureInfo.InvariantCulture);
-    }
 
     /// <summary>A person of each kind.</summary>
     private static IReadOnlyList<PhysicalPersonId> BornOn(DateOnly birthDate)
@@ -77,7 +71,7 @@ public class AgeFromKnownPartsTests
     [Arguments("2008-12-31", DayOfWeek.Thursday)]
     public async Task Birthday_ChangesBothAnswers(string birthIso, DayOfWeek eighteenthBirthdayWeekday)
     {
-        var birth = Iso(birthIso);
+        var birth = Instants.Date(birthIso);
         var eighteenthBirthday = birth.AddYears(AdultAge);
         await Assert.That(eighteenthBirthday.DayOfWeek).IsEqualTo(eighteenthBirthdayWeekday);
 
@@ -123,7 +117,7 @@ public class AgeFromKnownPartsTests
     [Arguments("2080-02-29", 20, "2100-03-01")]
     public async Task BornOnALeapDay_ReachesAnAgeOnTheLastDayOfFebruary(string birthIso, int expected, string todayIso)
     {
-        await AssertAge(Iso(birthIso), expected, On(Iso(todayIso))).ConfigureAwait(false);
+        await AssertAge(Instants.Date(birthIso), expected, On(Instants.Date(todayIso))).ConfigureAwait(false);
     }
 
     /// <summary>31 January and 31 March are in every year, so a shorter month next to them changes nothing.</summary>
@@ -138,7 +132,7 @@ public class AgeFromKnownPartsTests
     [Arguments("2008-03-31", 18, "2026-04-30")]
     public async Task BornOnAMonthsLastDay_ReachesAnAgeOnThatDay(string birthIso, int expected, string todayIso)
     {
-        await AssertAge(Iso(birthIso), expected, On(Iso(todayIso))).ConfigureAwait(false);
+        await AssertAge(Instants.Date(birthIso), expected, On(Instants.Date(todayIso))).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -172,7 +166,7 @@ public class AgeFromKnownPartsTests
     {
         var clock = Instants.ClockAt(instantIso);
 
-        await AssertAge(Iso(birthIso), expected, By(clock)).ConfigureAwait(false);
+        await AssertAge(Instants.Date(birthIso), expected, By(clock)).ConfigureAwait(false);
     }
 
     [Test]

@@ -4,7 +4,6 @@ using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Fakers;
 using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Tests.Helpers;
-using Microsoft.Extensions.Time.Testing;
 
 namespace Civitas.Id.Sweden.Tests.Snapshots;
 
@@ -26,9 +25,7 @@ public sealed class SeededOutputSnapshotTests
 
     private static readonly DateOnly LeapDay = new(2000, 2, 29);
 
-    /// <summary>Mid-year, so that the time zone cannot move the date into another year.</summary>
-    private static readonly TimeProvider FixedClock =
-        new FakeTimeProvider(new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero));
+    private static readonly TimeProvider FixedClock = MidYear.ClockIn(2026);
 
     private static readonly IReadOnlyList<Method> Methods =
     [

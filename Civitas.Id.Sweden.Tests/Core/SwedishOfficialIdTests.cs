@@ -6,7 +6,6 @@ using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Internal;
 using Civitas.Id.Sweden.Tests.Helpers;
-using Microsoft.Extensions.Time.Testing;
 
 namespace Civitas.Id.Sweden.Tests.Core;
 
@@ -178,7 +177,7 @@ public class SwedishOfficialIdTests
         [Test]
         public async Task TryParseAny_WithTimeProvider_DispatchesToCoordinationIdBranch()
         {
-            var fake = new FakeTimeProvider(new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero));
+            var fake = NoonClock.On(new DateOnly(2026, 1, 1));
             var success = SwedishOfficialId.TryParseAny(ValidCoordinationId, fake, out var id);
 
             await Assert.That(success).IsTrue();
@@ -188,7 +187,7 @@ public class SwedishOfficialIdTests
         [Test]
         public async Task TryParseAny_WithTimeProvider_DispatchesToOrganisationIdBranch()
         {
-            var fake = new FakeTimeProvider(new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero));
+            var fake = NoonClock.On(new DateOnly(2026, 1, 1));
             var success = SwedishOfficialId.TryParseAny(ValidOrganisationId, fake, out var id);
 
             await Assert.That(success).IsTrue();

@@ -12,11 +12,8 @@ public class DatedFormsTests
 
     private static readonly DateOnly Today = new(GeneratedNumbers.Centenary.Year + CentenarySeparator.CentenaryAge, 1, 1);
 
-    /// <summary>Noon UTC is the same calendar day in Stockholm in every season.</summary>
-    private static readonly TimeOnly NoonUtc = new(12, 0);
-
     /// <summary>A clock at noon UTC on <see cref="Today" />.</summary>
-    private static readonly FakeTimeProvider Clock = new(new DateTimeOffset(Today, NoonUtc, TimeSpan.Zero));
+    private static readonly FakeTimeProvider Clock = NoonClock.On(Today);
 
     /// <summary>The kinds of number the forms are taken from.</summary>
     public enum Kind
