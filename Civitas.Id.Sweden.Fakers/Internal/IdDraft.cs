@@ -61,7 +61,8 @@ internal readonly record struct IdDraft
 
         var body = string.Create(CultureInfo.InvariantCulture, $"{Year:D2}{Month:D2}{Day:D2}{Serial:D3}");
         var check = SwedishLuhnAlgorithm.ComputeCheckDigit(body);
-        return string.Create(CultureInfo.InvariantCulture, $"{Century:D2}{body}{check}");
+        var tenDigits = string.Create(CultureInfo.InvariantCulture, $"{body}{check}");
+        return Century is { } century ? SwedishIdParsing.WithCentury(century, tenDigits) : tenDigits;
     }
 
     /// <summary>The type's name alone: the parts make up a number, which may belong to someone.</summary>

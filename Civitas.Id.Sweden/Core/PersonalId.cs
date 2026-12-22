@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
 using Civitas.Id.Sweden.Errors;
@@ -45,7 +44,9 @@ public sealed record PersonalId : PhysicalPersonId,
         => new(normalised12);
 
     /// <summary>The birth date, which a personnummer always has the whole of.</summary>
-    public DateOnly BirthDate => DateOnly.ParseExact(_normalised.AsSpan(0, 8), "yyyyMMdd", CultureInfo.InvariantCulture);
+    public DateOnly BirthDate => KnownBirthDate.TryGetDate(out var date)
+        ? date
+        : throw new UnreachableException("A personnummer has the whole birth date.");
 
     /// <inheritdoc />
     private protected override char GenderDigit => _normalised[10];

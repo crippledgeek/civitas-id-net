@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
 using Civitas.Id.Sweden.Errors;
@@ -155,12 +154,8 @@ public sealed record OrganisationId : SwedishOfficialId,
     {
         if (BearerTwelveDigits is not { } normalised) return null;
 
-        // The digits are already validated (Luhn + birth date) by the OrganisationId.TryParse
-        // code path, so we skip re-parsing entirely and dispatch by the day-digit range.
-        // Day digits live at positions 6-7 of the 12-digit form (CCYYMMDDXXXX).
-        // 01-31 → personnummer; 60-91 → samordningsnummer.
-        var dayDigits = (normalised[6] - '0') * 10 + (normalised[7] - '0');
-        return dayDigits >= SwedishIdParsing.CoordinationDayOffset
+        // Validated when this value was made, so only the kind is read.
+        return SwedishIdParsing.IsSamordningsnummer(_tenDigits)
             ? CoordinationId.FromValidated(normalised)
             : PersonalId.FromValidated(normalised);
     }
@@ -183,7 +178,7 @@ public sealed record OrganisationId : SwedishOfficialId,
 
     /// <summary>A sole trader's personnummer or samordningsnummer in 12 digits; null for any other number.</summary>
     private string? BearerTwelveDigits => _personCentury is { } century
-        ? century.ToString("00", CultureInfo.InvariantCulture) + _tenDigits
+        ? SwedishIdParsing.WithCentury(century, _tenDigits)
         : null;
 
     /// <summary>Parses an organisation number string. Throws on failure.</summary>

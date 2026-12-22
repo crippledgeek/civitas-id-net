@@ -95,6 +95,8 @@ public class PartialBirthDateTests
         [Arguments(0, null, null, "year")]
         [Arguments(10000, null, null, "year")]
         [Arguments(0, 1, 1, "year")]
+        [Arguments(0, 7, 0, "year")]
+        [Arguments(10000, 1, -1, "year")]
         [Arguments(1984, 0, null, "month")]
         [Arguments(1984, 13, null, "month")]
         [Arguments(1984, 13, 1, "month")]

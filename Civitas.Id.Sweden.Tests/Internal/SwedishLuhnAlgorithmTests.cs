@@ -58,4 +58,13 @@ public class SwedishLuhnAlgorithmTests
     {
         await Assert.That(SwedishLuhnAlgorithm.IsValid(input)).IsFalse();
     }
+
+    [Test]
+    // Each would pass the check if read as a digit: ':' as 10 and '/' as -1.
+    [Arguments("0:00000000")]
+    [Arguments("0/00000001")]
+    public async Task IsValid_RejectsNonDigit(string input)
+    {
+        await Assert.That(SwedishLuhnAlgorithm.IsValid(input)).IsFalse();
+    }
 }

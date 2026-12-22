@@ -37,13 +37,22 @@ public readonly record struct PartialBirthDate : ISpanParsable<PartialBirthDate>
         // DaysInMonth throws for a month outside the calendar too, but with the value. For a year it leaves that out.
         if (month < DateOnly.MinValue.Month || month > DateOnly.MaxValue.Month)
             throw new ArgumentOutOfRangeException(nameof(month), "No calendar date has this month.");
-        var daysInMonth = DateTime.DaysInMonth(year ?? 1, month ?? 1);
-        if (day < 1 || day > daysInMonth)
+        // Day 1 is in every month, so without a day only the year and month are checked.
+        if (!HasDay(year ?? 1, month ?? 1, day ?? 1))
             throw new ArgumentOutOfRangeException(nameof(day), "The month does not have this day.");
 
         Year = year;
         Month = month;
         Day = day;
+    }
+
+    /// <summary>Whether the month of the year has the day.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">No calendar date has the year or the month.</exception>
+    internal static bool HasDay(int year, int month, int day)
+    {
+        // The length first, so that a wrong year is named before a wrong day.
+        var length = DateTime.DaysInMonth(year, month);
+        return day >= 1 && day <= length;
     }
 
     /// <summary>A birth date of which no part is known.</summary>
