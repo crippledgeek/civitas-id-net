@@ -1,4 +1,4 @@
-using Civitas.Id.Sweden.Core;
+using Civitas.Id.Sweden.AspNetCore.Internal;
 using JetBrains.Annotations;
 using Microsoft.AspNetCore.OpenApi;
 
@@ -42,9 +42,7 @@ public static class CivitasIdSwedenOpenApiOptionsExtensions
         // shared schema of PartialBirthDate would match null too, so it gets none and is written where it is used.
         var createReferenceId = options.CreateSchemaReferenceId;
         options.CreateSchemaReferenceId = type =>
-            SwedishIdSchemaTransformer.WithoutNullable(type.Type) == typeof(PartialBirthDate)
-                ? null
-                : createReferenceId(type);
+            BoundTypes.IsPartialBirthDate(type.Type) ? null : createReferenceId(type);
         return options;
     }
 }

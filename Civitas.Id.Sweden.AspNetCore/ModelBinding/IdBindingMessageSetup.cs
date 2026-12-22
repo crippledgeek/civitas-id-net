@@ -1,3 +1,4 @@
+using Civitas.Id.Sweden.AspNetCore.Internal;
 using Civitas.Id.Sweden.Core;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
@@ -42,7 +43,6 @@ internal sealed class IdBindingMessageSetup : IConfigureOptions<MvcOptions>, IBi
     private static bool IsPersonalData(Type type)
     {
         return typeof(SwedishOfficialId).IsAssignableFrom(type)
-               || type == typeof(PartialBirthDate)
-               || type == typeof(PartialBirthDate?);
+               || BoundTypes.IsPartialBirthDate(type);
     }
 }

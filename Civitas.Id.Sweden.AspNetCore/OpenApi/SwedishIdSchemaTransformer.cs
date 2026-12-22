@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
+using Civitas.Id.Sweden.AspNetCore.Internal;
 using Civitas.Id.Sweden.Core;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
@@ -85,7 +86,7 @@ internal sealed class SwedishIdSchemaTransformer : IOpenApiSchemaTransformer
     {
         // A nullable value has an element type too, but it is not a collection.
         if (type is not { Kind: JsonTypeInfoKind.Enumerable or JsonTypeInfoKind.Dictionary, ElementType: { } element }
-            || !Descriptions.ContainsKey(WithoutNullable(element)))
+            || !Descriptions.ContainsKey(BoundTypes.WithoutNullable(element)))
         {
             return;
         }
@@ -102,7 +103,7 @@ internal sealed class SwedishIdSchemaTransformer : IOpenApiSchemaTransformer
     /// </summary>
     internal static void ApplyMetadata(OpenApiSchema schema, Type type)
     {
-        if (!Descriptions.TryGetValue(WithoutNullable(type), out var description)) return;
+        if (!Descriptions.TryGetValue(BoundTypes.WithoutNullable(type), out var description)) return;
 
         schema.Type = description.Type;
         schema.Format = description.Format;
@@ -111,12 +112,6 @@ internal sealed class SwedishIdSchemaTransformer : IOpenApiSchemaTransformer
         // For a property whose schema is written in place, these are already the app's own, if it has any.
         schema.Example ??= JsonValue.Create(description.Example);
         schema.Description ??= description.Text;
-    }
-
-    /// <summary>The type itself, or the value type that a nullable one wraps.</summary>
-    internal static Type WithoutNullable(Type type)
-    {
-        return Nullable.GetUnderlyingType(type) ?? type;
     }
 
     private sealed record TypeDescription(string? Format, string Example, string Text)
