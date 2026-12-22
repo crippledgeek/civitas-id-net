@@ -1,3 +1,4 @@
+using System.Net.Mime;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.Extensions.Options;
@@ -18,8 +19,6 @@ internal sealed class InvalidIdProblemWriter(
     IOptions<ProblemDetailsOptions> problemDetailsOptions,
     IOptions<JsonOptions> jsonOptions)
 {
-    private const string ProblemContentType = "application/problem+json";
-
     /// <summary>Writes the problem in <paramref name="context"/>.</summary>
     /// <remarks>
     /// The app's registered metadata is used, as in the framework's own writer: the overloads that
@@ -38,6 +37,6 @@ internal sealed class InvalidIdProblemWriter(
         var problem = context.ProblemDetails;
         problem.Status ??= response.StatusCode;
         var typeInfo = jsonOptions.Value.SerializerOptions.GetTypeInfo(problem.GetType());
-        await response.WriteAsJsonAsync(problem, typeInfo, ProblemContentType, cancellationToken).ConfigureAwait(false);
+        await response.WriteAsJsonAsync(problem, typeInfo, MediaTypeNames.Application.ProblemJson, cancellationToken).ConfigureAwait(false);
     }
 }

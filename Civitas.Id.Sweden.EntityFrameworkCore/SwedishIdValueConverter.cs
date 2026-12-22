@@ -20,11 +20,8 @@ namespace Civitas.Id.Sweden.EntityFrameworkCore;
 public abstract class SwedishIdValueConverter<TId> : ValueConverter<TId, string>
     where TId : SwedishOfficialId
 {
-    /// <summary>
-    ///     The widest text stored: a person's number in its long form, and a sole trader's organisation number, which
-    ///     is the bearer's, are 12 digits; a legal person's organisation number is 10.
-    /// </summary>
-    internal const int StoredLength = 12;
+    /// <summary>The widest text stored, that of <see cref="SwedishOfficialId.ToRoundTripString" />.</summary>
+    internal const int StoredLength = SwedishOfficialId.MaxRoundTripLength;
 
     /// <summary>The stored text is digits only, so the column need not be Unicode.</summary>
     internal const bool StoredAsUnicode = false;

@@ -37,7 +37,7 @@ public abstract class PersonIdFaker<TId> : IPersonIdFaker<TId>
     internal IReadOnlyList<IdDefect> SupportedDefects { get; }
 
     /// <inheritdoc />
-    public string CountryCode => "SE";
+    public string CountryCode => SwedishOfficialId.CountryCode;
 
     /// <inheritdoc />
     public TId Generate()

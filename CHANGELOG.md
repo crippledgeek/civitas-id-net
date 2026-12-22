@@ -290,6 +290,8 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   it for every value. `OrganisationIdJsonConverter`, `SwedishOfficialIdJsonConverter`, `OrganisationIdTypeConverter`,
   the EF Core `OrganisationIdConverter` and the Dapper `OrganisationIdHandler` write it for an `OrganisationId`.
   `SwedishOfficialIdJsonConverter` writes a person in the format it was given, 12 digits by default. (#95)
+- **Civitas.Id.Sweden**: `SwedishOfficialId.MaxRoundTripLength`, 12, the most characters `ToRoundTripString()` returns.
+  The EF Core converters and the Dapper handlers size their column and parameter from it. (#171)
 - **Civitas.Id.Sweden**: `PhysicalPersonIdJsonConverter`, which reads a personnummer or a samordningsnummer and rejects a
   legal person's number. `AddCivitasIdSwedenSchemas` describes `PhysicalPersonId` too. (#113)
 - **Civitas.Id.Sweden**: `CivitasIdSwedenJsonConverters`, a static class with `IsSupported(PnrFormat)`,

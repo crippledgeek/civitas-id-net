@@ -33,11 +33,8 @@ namespace Civitas.Id.Sweden.Dapper;
 public abstract class SwedishIdTypeHandler<TId> : SqlMapper.TypeHandler<TId>, SqlMapper.ITypeHandler
     where TId : SwedishOfficialId
 {
-    /// <summary>
-    ///     The widest text written: a person's number in its long form, and a sole trader's organisation number, which
-    ///     is the bearer's, are 12 digits; a legal person's organisation number is 10.
-    /// </summary>
-    internal const int StoredLength = 12;
+    /// <summary>The widest text written, that of <see cref="SwedishOfficialId.ToRoundTripString" />.</summary>
+    internal const int StoredLength = SwedishOfficialId.MaxRoundTripLength;
 
     private readonly Func<string, TId> _parse;
 

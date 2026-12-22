@@ -84,13 +84,13 @@ public sealed class OrganisationIdFaker : IOrganisationIdFaker
     internal IReadOnlyList<IdDefect> SupportedDefects { get; } = DefectCatalog.LegalPerson.Supported;
 
     /// <inheritdoc />
-    public string CountryCode => "SE";
+    public string CountryCode => SwedishOfficialId.CountryCode;
 
     /// <summary>Generates an organisation number or, equally often, a sole trader's person number.</summary>
     /// <returns>The number.</returns>
     public OrganisationId Generate()
     {
-        return _next(0, 2) == 0 ? GenerateOrganisationNumber() : GeneratePersonNumber();
+        return Generation.CoinFlip(_next) ? GeneratePersonNumber() : GenerateOrganisationNumber();
     }
 
     /// <summary>
@@ -167,7 +167,7 @@ public sealed class OrganisationIdFaker : IOrganisationIdFaker
     /// <summary>The number of a person with a personnummer or a samordningsnummer, equally often.</summary>
     private OrganisationId GeneratePersonNumber(Func<IPersonIdFaker<PhysicalPersonId>, PhysicalPersonId> generate)
     {
-        return generate(_next(0, 2) == 0 ? _personalIdFaker : _coordinationIdFaker).ToOrganisationId();
+        return generate(Generation.CoinFlip(_next) ? _coordinationIdFaker : _personalIdFaker).ToOrganisationId();
     }
 
     /// <summary>The digits stand where a person's number has year, month, day and serial.</summary>
