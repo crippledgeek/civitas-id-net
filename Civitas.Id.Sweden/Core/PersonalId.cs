@@ -220,16 +220,6 @@ public sealed record PersonalId : PhysicalPersonId,
         return new PersonalId(normalised12);
     }
 
-    /// <summary>
-    ///     Returns this personnummer viewed as a sole-proprietor organisation number.
-    /// </summary>
-    /// <returns>An <see cref="OrganisationId" /> whose <see cref="OrganisationId.IsPersonNumber" /> is true.</returns>
-    [Pure]
-    public OrganisationId ToOrganisationId()
-    {
-        return OrganisationId.FromPhysicalPersonId(ShortFormat(), Century);
-    }
-
     /// <summary>Parses a personnummer string. Throws <see cref="InvalidIdNumberException" /> on failure.</summary>
     /// <param name="s">The input string to parse.</param>
     /// <returns>A <see cref="PersonalId" /> instance.</returns>

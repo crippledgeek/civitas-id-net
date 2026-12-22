@@ -167,9 +167,7 @@ public sealed class OrganisationIdFaker : IOrganisationIdFaker
     /// <summary>The number of a person with a personnummer or a samordningsnummer, equally often.</summary>
     private OrganisationId GeneratePersonNumber(Func<IPersonIdFaker<PhysicalPersonId>, PhysicalPersonId> generate)
     {
-        var twelve = generate(_next(0, 2) == 0 ? _personalIdFaker : _coordinationIdFaker).LongFormat();
-        return OrganisationId.FromPhysicalPersonId(
-            twelve[2..], int.Parse(twelve.AsSpan(0, 2), CultureInfo.InvariantCulture));
+        return generate(_next(0, 2) == 0 ? _personalIdFaker : _coordinationIdFaker).ToOrganisationId();
     }
 
     /// <summary>The digits stand where a person's number has year, month, day and serial.</summary>

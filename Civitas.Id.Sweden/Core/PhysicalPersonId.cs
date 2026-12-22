@@ -175,6 +175,11 @@ public abstract record PhysicalPersonId : SwedishOfficialId
         return ParseOutcome<TSelf>.Success(TSelf.FromValidated(normalised));
     }
 
+    /// <summary>Returns this number viewed as a sole-proprietor organisation number.</summary>
+    /// <returns>An <see cref="OrganisationId" /> whose <see cref="OrganisationId.IsPersonNumber" /> is true.</returns>
+    [Pure]
+    public OrganisationId ToOrganisationId() => OrganisationId.FromValidated(ShortFormat(), Century);
+
     /// <inheritdoc />
     [Pure]
     public override string LongFormat() => _normalised;
