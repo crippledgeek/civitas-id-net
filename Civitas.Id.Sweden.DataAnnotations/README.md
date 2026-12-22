@@ -35,6 +35,10 @@ Attributes:
 | `ValidOrganisationId`   | `OrganisationId` (organisationsnummer)                           |
 | `ValidSwedishOfficialId`| Any of the above (sealed sum-type)                               |
 
+Each attribute accepts the value as text or as an instance of its type. As text, `ValidOrganisationId` also accepts a
+12-digit personnummer or samordningsnummer, since a sole trader (enskild firma) is identified by the bearer's own
+number.
+
 ## Documentation
 
 See the [main repository](https://github.com/crippledgeek/civitas-id-net) for full documentation.

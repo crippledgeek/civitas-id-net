@@ -235,6 +235,10 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   code outside the package and its friend assemblies cannot derive from it. The handlers write and read as before,
   apart from a null ID, which is now typed (see Fixed);
   `Parse` is now declared to return a non-nullable ID, which it always did. (#32)
+- **Civitas.Id.Sweden.DataAnnotations**: `SwedishIdValidationAttribute<TId>`, the common base class of the four
+  `Valid*Id` attributes, which now derive from it instead of directly from `ValidationAttribute`. Its constructor is
+  `private protected`, so code outside the package and its friend assemblies cannot derive from it. The attributes
+  accept, reject and word their messages as before, on the same targets. (#32)
 - **Civitas.Id.Sweden**: `PartialBirthDate`, a birth date whose day, month or year may be unknown, and
   `BirthDatePrecision`, which says what is known. An unknown part is null and is never filled in. In JSON it is
   `"1984-07-05"`, `"1984-07"`, `"1984"` or null, through `PartialBirthDateJsonConverter`. `Parse` and `TryParse` read
