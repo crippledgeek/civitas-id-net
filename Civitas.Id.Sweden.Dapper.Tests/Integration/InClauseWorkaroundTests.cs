@@ -1,7 +1,6 @@
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Dapper.Tests.Fixtures;
 using Dapper;
-using Microsoft.Data.Sqlite;
 
 namespace Civitas.Id.Sweden.Dapper.Tests.Integration;
 
@@ -13,6 +12,8 @@ namespace Civitas.Id.Sweden.Dapper.Tests.Integration;
 /// </summary>
 public class InClauseWorkaroundTests
 {
+    private const string ByTaxpayerIds = "SELECT * FROM Customer WHERE TaxpayerId IN @ids;";
+
     // Class-scoped setup so this file is independent of SqliteRoundtripTests's
     // [Before(TestSession)] ordering. SqlMapper.AddTypeHandler tolerates
     // re-registration (overwrites by default), so calling Register() here is
@@ -27,9 +28,8 @@ public class InClauseWorkaroundTests
     [Test]
     public async Task InClause_WithPreStringifiedCollection_ReturnsExpectedRows()
     {
-        await using var c = new SqliteConnection("Data Source=:memory:");
-        await c.OpenAsync();
-        await c.ExecuteAsync("CREATE TABLE Customer (Id TEXT PRIMARY KEY, TaxpayerId TEXT NOT NULL, OptionalSecondaryId TEXT NULL);");
+        await using var c = SqliteSchema.OpenInMemory();
+        await c.ExecuteAsync(SqliteSchema.CreateCustomer);
 
         var customers = new[]
         {
@@ -40,7 +40,7 @@ public class InClauseWorkaroundTests
         foreach (var cust in customers)
         {
             await c.ExecuteAsync(
-                "INSERT INTO Customer (Id, TaxpayerId, OptionalSecondaryId) VALUES (@Id, @TaxpayerId, @OptionalSecondaryId);",
+                SqliteSchema.InsertCustomer,
                 cust);
         }
 
@@ -48,7 +48,7 @@ public class InClauseWorkaroundTests
         var wantedIds = customers.Take(2).Select(cust => cust.TaxpayerId.ToRoundTripString()).ToList();
 
         var found = (await c.QueryAsync<Customer>(
-            "SELECT * FROM Customer WHERE TaxpayerId IN @ids;",
+            ByTaxpayerIds,
             new { ids = wantedIds })).ToList();
 
         await Assert.That(found.Count).IsEqualTo(2);
@@ -67,20 +67,19 @@ public class InClauseWorkaroundTests
     [Test]
     public async Task InClause_WithRawIEnumerableOfT_DoesNotInvokeHandler()
     {
-        await using var c = new SqliteConnection("Data Source=:memory:");
-        await c.OpenAsync();
-        await c.ExecuteAsync("CREATE TABLE Customer (Id TEXT PRIMARY KEY, TaxpayerId TEXT NOT NULL, OptionalSecondaryId TEXT NULL);");
-        await c.ExecuteAsync(
-            "INSERT INTO Customer (Id, TaxpayerId, OptionalSecondaryId) VALUES (@Id, @TaxpayerId, NULL);",
-            new { Id = Guid.NewGuid().ToString(), TaxpayerId = OfficialNumbers.Centenarian.Long });
-
         var wantedIds = new[] { PersonalId.Parse(OfficialNumbers.Centenarian.Long) };
 
-        // `c` is disposed at method-scope exit, AFTER Throws fully awaits the
-        // lambda below, so the closure capture is safe.
-        // ReSharper disable once AccessToDisposedClosure
-        await Assert.That(async () => _ = await c.QueryAsync<Customer>(
-            "SELECT * FROM Customer WHERE TaxpayerId IN @ids;",
-            new { ids = wantedIds })).Throws<InvalidOperationException>();
+        await Assert.That(() => QueryByTaxpayerIds(wantedIds)).Throws<InvalidOperationException>();
+    }
+
+    // The connection lives and is disposed inside this call, so nothing that outlives it holds the connection. The
+    // table stays empty: binding the IN parameters fails before any row is read, and no insert runs through the handler
+    // inside the asserted call.
+    private static async Task QueryByTaxpayerIds(PersonalId[] ids)
+    {
+        await using var c = SqliteSchema.OpenInMemory();
+        await c.ExecuteAsync(SqliteSchema.CreateCustomer);
+
+        _ = await c.QueryAsync<Customer>(ByTaxpayerIds, new { ids });
     }
 }
