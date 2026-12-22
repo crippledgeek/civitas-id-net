@@ -306,6 +306,11 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   do not use the registered `TimeProvider`: a 10-digit value there is always read against the system clock. (#96)
 
 ### Fixed
+- **Civitas.Id.Sweden.Json**: an ID can be the key of a dictionary. Every ID converter reads and writes a key as it
+  does a value, in the format it was given, and rejects an invalid key with the same `InvalidIdNumberException`. The
+  serializer threw `NotSupportedException`. When anything in the entry of a valid key fails to read, the
+  `JsonException` names the key in its `Path` and message, and two keys that read as one ID keep the last entry
+  unless `AllowDuplicateProperties` is false; the README says so. (#154)
 - **Civitas.Id.Sweden.Dapper**: a null ID sent as a query parameter now goes as `DbType.AnsiString` of size 12, like
   any other ID. Dapper hands a null to the handler as `DBNull`, which its base class wrote without a type, so the
   database provider chose the parameter's type itself. (#32)

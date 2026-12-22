@@ -52,4 +52,24 @@ public class SwedishOfficialIdSoleTraderJsonTests
         var read = JsonSerializer.Deserialize<SwedishOfficialId>(Write(format, kind), Options(format));
         await UnprintedAssert.AreEqual(read, original.ToPhysicalPersonId()).ConfigureAwait(false);
     }
+
+    // The keys are two IDs but read as one, so the last entry read wins unless duplicates are rejected.
+    [Test]
+    [MethodDataSource(nameof(FormatsAndSoleTraders))]
+    public async Task AsDictionaryKeyBesideTheBearer_KeepsOneEntryOrIsRejected(PnrFormat format, SoleTrader kind)
+    {
+        const int trader = 1;
+        const int bearer = 2;
+        var organisation = OrganisationId.Parse(SoleTraders.Number(kind).Long);
+        var json = JsonSerializer.Serialize(
+            new Dictionary<SwedishOfficialId, int> { [organisation] = trader, [organisation.ToPhysicalPersonId()!] = bearer },
+            Options(format));
+        var strict = new JsonSerializerOptions(Options(format)) { AllowDuplicateProperties = false };
+
+        var read = JsonSerializer.Deserialize<Dictionary<SwedishOfficialId, int>>(json, Options(format))!;
+
+        await Assert.That(read.Values.Single()).IsEqualTo(bearer);
+        await Assert.That(() => { _ = JsonSerializer.Deserialize<Dictionary<SwedishOfficialId, int>>(json, strict); })
+            .Throws<JsonException>();
+    }
 }

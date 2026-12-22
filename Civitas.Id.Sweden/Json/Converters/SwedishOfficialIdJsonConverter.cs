@@ -18,6 +18,12 @@ namespace Civitas.Id.Sweden.Json.Converters;
 /// <see cref="CoordinationId"/>: its round-trip string is the bearer's number, and no string can say it was an
 /// organisation number as well.
 /// </para>
+/// <para>
+/// So a sole trader's <see cref="OrganisationId"/> and the bearer's ID are one key of a dictionary keyed by
+/// <see cref="SwedishOfficialId"/>, as are two spellings of one number. When both are written, the last read wins,
+/// unless <see cref="System.Text.Json.JsonSerializerOptions.AllowDuplicateProperties"/> is <see langword="false"/>:
+/// then reading throws a <see cref="System.Text.Json.JsonException"/>.
+/// </para>
 /// </remarks>
 [PublicAPI]
 public sealed class SwedishOfficialIdJsonConverter : SwedishIdJsonConverter<SwedishOfficialId>

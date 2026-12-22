@@ -18,6 +18,8 @@ public class IdWithoutSetupTests
 
     private static readonly OrganisationId Organisation = OrganisationId.Parse(LegalPersonNumbers.Aktiebolag.Digits);
 
+    private const int Entry = ConverterTesting.Entry;
+
     private static readonly IdHolder Holder = new(Person, Coordinated, Organisation, Organisation, Coordinated);
 
     /// <summary>How an app serializes without adding a converter: public, because test methods take it.</summary>
@@ -119,11 +121,28 @@ public class IdWithoutSetupTests
         await Assert.That(() => { _ = JsonSerializer.Deserialize<SwedishOfficialIdHolder>("{}"); }).Throws<JsonException>();
     }
 
+    // #154: the converter on the type also reads and writes a dictionary key, as its number.
     [Test]
-    public async Task DictionaryKey_IsNotSupported()
+    public async Task DictionaryKey_IsWrittenAsItsNumberAndReadBack()
     {
-        await Assert.That(() => JsonSerializer.Serialize(new Dictionary<PersonalId, int> { [Person] = 1 }))
-            .Throws<NotSupportedException>();
+        var json = JsonSerializer.Serialize(new Dictionary<PersonalId, int> { [Person] = Entry });
+
+        await Assert.That(json == $$"""{"{{OfficialNumbers.Centenarian.Long}}":{{Entry}}}""").IsTrue();
+        await UnprintedAssert.AreEqual(JsonSerializer.Deserialize<Dictionary<PersonalId, int>>(json)!.Single().Key, Person)
+            .ConfigureAwait(false);
+    }
+
+    // The READMEs warn about this: the serializer names the key of an entry that fails, and the key is the number.
+    [Test]
+    public async Task DictionaryKey_OfAnEntryThatFailsToRead_IsInTheExceptionPath()
+    {
+        var number = OfficialNumbers.Centenarian.Long;
+
+        var exception = await Assert
+            .That(() => { _ = JsonSerializer.Deserialize<Dictionary<PersonalId, int>>($$"""{"{{number}}":"not a number"}"""); })
+            .Throws<JsonException>();
+
+        await Assert.That(exception!.Path?.Contains(number, StringComparison.Ordinal) == true).IsTrue();
     }
 
     private static async Task AssertNumber<T>(T id, JsonSerializerOptions options, string number)

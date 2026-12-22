@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Format;
@@ -23,6 +24,16 @@ public class ShortFormWindowTests
         BaseType
     }
 
+    /// <summary>Where the person is written: public, because test methods take it.</summary>
+    public enum Position
+    {
+        /// <summary>As a value.</summary>
+        Value,
+
+        /// <summary>As the key of a dictionary.</summary>
+        Key
+    }
+
     /// <summary>A date of writing, relative to the bearer: public, because test methods take it.</summary>
     public enum WritingDate
     {
@@ -45,6 +56,25 @@ public class ShortFormWindowTests
         Through.BaseType => typeof(SwedishOfficialId),
         _ => throw new ArgumentOutOfRangeException(nameof(through), through, null)
     };
+
+    /// <summary>The object that puts <paramref name="bearer" /> in <paramref name="position" />, and its declared type.</summary>
+    private static (object Value, Type Type) Holding(Position position, Through through, PhysicalPersonId bearer) =>
+        position switch
+        {
+            Position.Value => (bearer, DeclaredType(through, bearer)),
+            Position.Key => (through, bearer) switch
+            {
+                (Through.BaseType, _) => KeyedBy<SwedishOfficialId>(bearer),
+                (_, PersonalId person) => KeyedBy(person),
+                (_, CoordinationId person) => KeyedBy(person),
+                _ => throw new UnreachableException($"Unsupported {nameof(PhysicalPersonId)} subtype.")
+            },
+            _ => throw new ArgumentOutOfRangeException(nameof(position), position, null)
+        };
+
+    private static (object Value, Type Type) KeyedBy<T>(T key)
+        where T : notnull =>
+        (new Dictionary<T, int> { [key] = ConverterTesting.Entry }, typeof(Dictionary<T, int>));
 
     /// <summary>The last year the text reads back as the bearer: a "+" moves the inferred century back once only.</summary>
     private static int LastReadable(PhysicalPersonId bearer) =>
@@ -96,6 +126,7 @@ public class ShortFormWindowTests
         [Test]
         [MatrixDataSource]
         public async Task ShortFormatWithSeparator_ThrowsWithoutTheNumber(
+            [Matrix] Position position,
             [Matrix] Through through,
             [Matrix] NumberKind kind,
             [Matrix] BearerAge age,
@@ -103,12 +134,13 @@ public class ShortFormWindowTests
         {
             var bearer = Bearer(kind, age);
             var options = OptionsOn(date, bearer, PnrFormat.ShortFormatWithSeparator);
+            var (value, type) = Holding(position, through, bearer);
 
-            var exception = await Assert
-                .That(() => { _ = JsonSerializer.Serialize(bearer, DeclaredType(through, bearer), options); })
+            var exception = await Assert.That(() => { _ = JsonSerializer.Serialize(value, type, options); })
                 .Throws<JsonException>();
 
             await Assert.That(exception!.Message.Any(char.IsDigit)).IsFalse();
+            await Assert.That(exception.Path?.Any(char.IsDigit) == true).IsFalse();
             await UnprintedAssert.AreEqual(
                 exception.Message,
                 $"{bearer.GetType().Name} cannot be written as ShortFormatWithSeparator: " +

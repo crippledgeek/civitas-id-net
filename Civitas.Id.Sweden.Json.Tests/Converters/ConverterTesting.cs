@@ -59,6 +59,9 @@ public enum NumberKind
 /// </summary>
 internal static class ConverterTesting
 {
+    /// <summary>The value an ID key maps to in a dictionary: any value would do.</summary>
+    public const int Entry = 1;
+
     /// <summary>
     ///     The year the formats are written in, which pins the expected output to one year. It does not tell this clock
     ///     from the real one: the bearers written here get the same separator and century under both. The
