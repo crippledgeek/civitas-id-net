@@ -121,7 +121,7 @@ internal static class SwedishIdParsing
         if (encodedDay == CoordinationDayOffset) return PartialBirthDate.OfYearMonth(fullYear, month);
 
         var day = encodedDay > CoordinationDayOffset ? encodedDay - CoordinationDayOffset : encodedDay;
-        return day >= 1 && day <= DateTime.DaysInMonth(fullYear, month)
+        return PartialBirthDate.HasDay(fullYear, month, day)
             ? new PartialBirthDate(fullYear, month, day)
             : null;
     }
