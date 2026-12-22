@@ -47,7 +47,7 @@ internal sealed class DefectCatalog
         })),
         // The legal position is excluded: a number with its separator there is valid.
         new(IdDefect.MisplacedSeparator, InText((text, next) =>
-            text.Insert(next(0, text.Length - IdDraft.DigitsAfterSeparator), "-")))
+            text.Insert(next(0, text.Length - IdDraft.DigitsAfterSeparator), CentenarySeparator.Hyphen.ToString())))
     ];
 
     private readonly DefectRule[] _rules;

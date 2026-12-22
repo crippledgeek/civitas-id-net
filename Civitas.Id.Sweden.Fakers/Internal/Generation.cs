@@ -27,6 +27,9 @@ internal static class Generation
 
     private const int LowestNonzeroEvenDigit = 2;
 
+    /// <summary>The sides of a coin.</summary>
+    private const int CoinSides = 2;
+
     /// <summary>The exclusive upper-bound year. Last actually-generated year: 2019.</summary>
     private const int FakerMaxYearExclusive = 2020;
 
@@ -68,6 +71,17 @@ internal static class Generation
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(year, SwedishIdParsing.MinimumBirthYear, parameter);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(year, SwedishIdParsing.MaximumBirthYear, parameter);
+    }
+
+    /// <summary>
+    ///     One toss of a fair coin. Seeded output depends on it drawing once and on which side is
+    ///     <see langword="true" />.
+    /// </summary>
+    /// <param name="next">A delegate matching <c>(minInclusive, maxExclusive) =&gt; int</c>; the random source.</param>
+    /// <returns><see langword="true" /> when the draw is 1.</returns>
+    public static bool CoinFlip(Func<int, int, int> next)
+    {
+        return next(0, CoinSides) == 1;
     }
 
     /// <summary>

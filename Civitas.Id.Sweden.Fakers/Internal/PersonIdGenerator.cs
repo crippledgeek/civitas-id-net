@@ -9,9 +9,6 @@ internal sealed class PersonIdGenerator(
     DefectCatalog defects,
     Func<int, int, int> next)
 {
-    /// <summary>The sides of the coin that decides the gender when none is asked for.</summary>
-    private const int CoinSides = 2;
-
     /// <summary>Draws the parts of a valid number. Seeded output depends on the order of these draws.</summary>
     /// <param name="birthDate">The date of birth.</param>
     /// <param name="gender">The gender, or <see langword="null" /> for a random one.</param>
@@ -28,7 +25,7 @@ internal sealed class PersonIdGenerator(
         {
             IdGender.Male => true,
             IdGender.Female => false,
-            null => next(0, CoinSides) == 1,
+            null => Generation.CoinFlip(next),
             _ => throw new ArgumentOutOfRangeException(nameof(gender), gender, null)
         };
         return draft(birthDate, serial, Generation.RandomGenderDigit(next, male, serial));

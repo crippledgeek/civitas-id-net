@@ -339,6 +339,22 @@ public class SwedishOfficialIdTests
     public class RoundTripString
     {
         [Test]
+        public async Task MaxRoundTripLength_IsTheLongestForm()
+        {
+            SwedishOfficialId[] ids =
+            [
+                PersonalId.Parse(ValidPersonalId),
+                CoordinationId.Parse(ValidCoordinationId),
+                OrganisationId.Parse(SoleTraders.Number(SoleTraders.All.First()).Long),
+                OrganisationId.Parse(ValidOrganisationId)
+            ];
+            var lengths = ids.Select(id => id.ToRoundTripString().Length).ToList();
+
+            await Assert.That(lengths.Max()).IsEqualTo(SwedishOfficialId.MaxRoundTripLength);
+            await Assert.That(lengths.Min()).IsLessThan(SwedishOfficialId.MaxRoundTripLength);
+        }
+
+        [Test]
         public async Task PersonalId_IsTheTwelveDigitLongFormat()
         {
             SwedishOfficialId id = PersonalId.Parse(ValidPersonalId);

@@ -57,7 +57,7 @@ internal static class NotationCatalog
     private static string WithPlus(IdDraft draft)
     {
         var text = draft.Render();
-        return text.Insert(text.Length - IdDraft.DigitsAfterSeparator, "+");
+        return text.Insert(text.Length - IdDraft.DigitsAfterSeparator, CentenarySeparator.Plus.ToString());
     }
 
     private static Func<IdDraft, string> PaddedWith(char padding)

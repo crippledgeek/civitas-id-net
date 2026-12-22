@@ -60,7 +60,7 @@ public sealed class SwedishOfficialIdFaker
 
     /// <summary>The ISO 3166-1 alpha-2 country code. Always <c>"SE"</c>.</summary>
 #pragma warning disable CA1822 // Mark members as static — kept instance for parity with IIdFaker<T> implementations.
-    public string CountryCode => "SE";
+    public string CountryCode => SwedishOfficialId.CountryCode;
 #pragma warning restore CA1822
 
     /// <summary>Constructs a deterministic composite faker with the given seed.</summary>

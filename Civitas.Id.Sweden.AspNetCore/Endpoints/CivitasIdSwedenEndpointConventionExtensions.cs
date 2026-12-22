@@ -1,3 +1,4 @@
+using System.Net.Mime;
 using JetBrains.Annotations;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -33,7 +34,7 @@ public static class CivitasIdSwedenEndpointConventionExtensions
             new ProducesResponseTypeMetadata(
                 StatusCodes.Status400BadRequest,
                 typeof(ProblemDetails),
-                ["application/problem+json"])));
+                [MediaTypeNames.Application.ProblemJson])));
         return builder;
     }
 }

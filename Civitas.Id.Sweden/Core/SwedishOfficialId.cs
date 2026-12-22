@@ -27,6 +27,12 @@ public abstract record SwedishOfficialId : ISpanFormattable, IUtf8SpanFormattabl
     /// <summary>The ISO 3166-1 alpha-2 country code (always "SE" for this library).</summary>
     public static string CountryCode => "SE";
 
+    /// <summary>
+    ///     The most characters that <see cref="ToRoundTripString" /> returns: twelve digits for a person's number, and
+    ///     for a sole trader's organisation number, which is the bearer's; a legal person's number has ten.
+    /// </summary>
+    public const int MaxRoundTripLength = NumberLayout.LongLength;
+
     /// <summary>Returns the canonical 12-digit string representation.</summary>
     public abstract string LongFormat();
 
