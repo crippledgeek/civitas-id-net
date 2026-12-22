@@ -16,6 +16,7 @@ public class DefectCatalogTests
     private const int LegalPersonKind = 2;
     private const int Serial = 120;
     private const int GenderDigit = 4;
+    private const int DecimalBase = 10;
 
     private static readonly DateOnly LeapDay = new(2000, 2, 29);
 
@@ -361,6 +362,28 @@ public class DefectCatalogTests
             await Assert.That(samples.IndexesWhere(s => s.Id.Text[..^1] != s.Valid[CenturyDigits..^1])).IsEmpty();
             await Assert.That(samples.IndexesWhere(s => s.Id.Text[^1] == s.Valid[^1])).IsEmpty();
             await Assert.That(samples.IndexesWhere(s => ParserProbe.AcceptedBy(s.Id.Text).Count > 0)).IsEmpty();
+        }
+
+        [Test]
+        [Arguments("10", "11")]
+        [Arguments("19", "10")]
+        public async Task CheckDigitRaisedBy_One_RaisesOnlyTheLastDigit(string text, string expected)
+        {
+            await Assert.That(DefectCatalog.CheckDigitRaisedBy(1)(text)).IsEqualTo(expected);
+        }
+
+        [Test]
+        public async Task CheckDigitRaisedBy_Nine_GivesTheDigitBelow()
+        {
+            await Assert.That(DefectCatalog.CheckDigitRaisedBy(DecimalBase - 1)("15")).IsEqualTo("14");
+        }
+
+        [Test]
+        [Arguments(0)]
+        [Arguments(DecimalBase)]
+        public async Task CheckDigitRaisedBy_AStepThatKeepsTheDigit_Throws(int step)
+        {
+            await Assert.That(() => DefectCatalog.CheckDigitRaisedBy(step)).Throws<ArgumentOutOfRangeException>();
         }
 
         [Test]
