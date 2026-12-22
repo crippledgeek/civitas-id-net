@@ -154,12 +154,8 @@ public sealed record OrganisationId : SwedishOfficialId,
     {
         if (BearerTwelveDigits is not { } normalised) return null;
 
-        // The digits are already validated (Luhn + birth date) by the OrganisationId.TryParse
-        // code path, so we skip re-parsing entirely and dispatch by the day-digit range.
-        // Day digits live at positions 6-7 of the 12-digit form (CCYYMMDDXXXX).
-        // 01-31 → personnummer; 60-91 → samordningsnummer.
-        var dayDigits = (normalised[6] - '0') * 10 + (normalised[7] - '0');
-        return dayDigits >= SwedishIdParsing.CoordinationDayOffset
+        // Validated when this value was made, so only the kind is read.
+        return SwedishIdParsing.IsSamordningsnummer(_tenDigits)
             ? CoordinationId.FromValidated(normalised)
             : PersonalId.FromValidated(normalised);
     }

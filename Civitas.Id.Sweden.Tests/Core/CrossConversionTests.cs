@@ -63,6 +63,23 @@ public class CrossConversionTests
 
             await Assert.That(back.SequenceEqual(people)).IsTrue();
         }
+
+        [Test]
+        public async Task ToPhysicalPersonId_KeepsTheKind_AtTheDayDigitBoundaries()
+        {
+            // December, which has a 31st.
+            var december = GeneratedNumbers.TwentiethCentury;
+            PhysicalPersonId[] people =
+            [
+                GeneratedNumbers.Person(new DateOnly(december.Year, december.Month, 31)), // day digits 31
+                GeneratedNumbers.CoordinationPerson(PartialBirthDate.OfYearMonth(december.Year, december.Month)), // 60
+                GeneratedNumbers.CoordinationPerson(new DateOnly(december.Year, december.Month, 1)) // 61
+            ];
+
+            var back = people.Select(person => person.ToOrganisationId().ToPhysicalPersonId());
+
+            await Assert.That(back.SequenceEqual(people)).IsTrue();
+        }
     }
 
     public class OrganisationToPersonOfficial

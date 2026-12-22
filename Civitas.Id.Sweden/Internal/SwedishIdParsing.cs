@@ -133,11 +133,28 @@ internal static class SwedishIdParsing
     public static PartialBirthDate KnownBirthDate(int century, ReadOnlySpan<char> tenDigits)
     {
         return TryReadTwoDigits(tenDigits, 0, out var year)
-               && TryReadTwoDigits(tenDigits, 2, out var month)
-               && TryReadTwoDigits(tenDigits, 4, out var encodedDay)
+               && TryReadMonthAndDay(tenDigits, out var month, out var encodedDay)
                && BirthDateOf(ComposeYear(century, year), month, encodedDay) is { } birthDate
             ? birthDate
             : throw new UnreachableException("A valid number has a possible birth date.");
+    }
+
+    /// <summary>Whether a valid person's number is a samordningsnummer, by the rule the parsers use.</summary>
+    /// <param name="tenDigits">The number without its century.</param>
+    [Pure]
+    public static bool IsSamordningsnummer(ReadOnlySpan<char> tenDigits)
+    {
+        return TryReadMonthAndDay(tenDigits, out var month, out var encodedDay)
+            ? IsSamordningsnummerDate(month, encodedDay)
+            : throw new UnreachableException("A valid number has a month and a day.");
+    }
+
+    /// <summary>The month and the day as written in a number without its century.</summary>
+    [Pure]
+    private static bool TryReadMonthAndDay(ReadOnlySpan<char> tenDigits, out int month, out int encodedDay)
+    {
+        encodedDay = 0;
+        return TryReadTwoDigits(tenDigits, 2, out month) && TryReadTwoDigits(tenDigits, 4, out encodedDay);
     }
 
     /// <summary>The year of a century and its last two digits, as written.</summary>
