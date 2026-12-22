@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Format;
+using Civitas.Id.Sweden.Internal;
 
 namespace Civitas.Id.Sweden.Json.Converters;
 
@@ -55,7 +56,7 @@ internal sealed record PersonFormat
     /// </summary>
     private string CheckedTextOf(PhysicalPersonId id)
     {
-        var today = Time.Sweden.Stockholm.Today(Clock);
+        var today = SwedenClock.Today(Clock);
         var text = id.Format(Format, today);
         return SwedishOfficialId.TryParseAny(text, today, out var read) && id.Equals(read)
             ? text

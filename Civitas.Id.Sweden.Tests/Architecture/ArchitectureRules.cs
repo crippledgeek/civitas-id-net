@@ -90,6 +90,23 @@ public sealed class ArchitectureRules
     }
 
     /// <summary>
+    ///     Only <c>SwedenClock</c> reads the Stockholm clock, so that every civil date the library and the Fakers use
+    ///     comes from the one entry point.
+    /// </summary>
+    [Test]
+    public void OnlySwedenClock_ReadsTheStockholmClock()
+    {
+        var rule = Types()
+            .That()
+            .DoNotHaveFullName("Civitas.Id.Sweden.Internal.SwedenClock")
+            .Should()
+            .NotDependOnAny(typeof(Time.Sweden))
+            .Because("SwedenClock is the single entry point for Stockholm civil time.");
+
+        rule.Check(Architecture);
+    }
+
+    /// <summary>
     ///     d) Public Fakers types must not expose internal-namespace types in their public API.
     ///     ArchUnitNET dependency-checking covers method signatures and field types; this rule
     ///     asserts that no public class in the Fakers assembly depends on a type residing in
