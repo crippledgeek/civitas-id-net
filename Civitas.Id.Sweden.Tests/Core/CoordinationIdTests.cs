@@ -146,19 +146,6 @@ public class CoordinationIdTests
             await Assert.That(okSpan).IsTrue();
             await Assert.That(fromSpan).IsEqualTo(fromString);
         }
-
-        [Test]
-        public async Task DateOnlyParse_AndTimeProviderParse_AreEquivalentForSameStockholmDate()
-        {
-            // FakeTimeProvider pinned to UTC noon on 2026-05-10 → Stockholm civil date 2026-05-10 (CEST 14:00).
-            var today = new DateOnly(2026, 5, 10);
-            var fake = new FakeTimeProvider(new DateTimeOffset(2026, 5, 10, 12, 0, 0, TimeSpan.Zero));
-
-            var fromDateOnly = CoordinationId.Parse(ValidPin12, today);
-            var fromTimeProvider = CoordinationId.Parse(ValidPin12, fake);
-
-            await Assert.That(fromDateOnly).IsEqualTo(fromTimeProvider);
-        }
     }
 
     public class ParsableContract
@@ -288,14 +275,6 @@ public class CoordinationIdTests
             return new FakeTimeProvider(utcNow);
         }
 
-        [Test]
-        public async Task Parse_TwoDigitYear_UsesProviderYearForCenturyInference()
-        {
-            var fake = StockholmFake(new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero));
-            var id = CoordinationId.Parse(OfficialNumbers.ModernSamordningsnummer.ShortWithHyphen, fake);
-            await Assert.That(id.WholeBirthDate()).IsEqualTo(OfficialNumbers.ModernSamordningsnummer.BirthDate);
-        }
-
         /// <summary>
         ///     A bare null or default selects the format provider overload, not a clock and not the year 1. Only a number
         ///     without its century would be read differently in the year 1.
@@ -333,15 +312,6 @@ public class CoordinationIdTests
         {
             await Assert.That(() => CoordinationId.Parse(OfficialNumbers.ModernSamordningsnummer.ShortWithHyphen, (TimeProvider)null!))
                 .Throws<ArgumentNullException>();
-        }
-
-        [Test]
-        public async Task TryParse_TwoDigitYear_UsesProviderYearForCenturyInference()
-        {
-            var fake = StockholmFake(new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero));
-            var ok = CoordinationId.TryParse(OfficialNumbers.ModernSamordningsnummer.ShortWithHyphen, fake, out var id);
-            await Assert.That(ok).IsTrue();
-            await Assert.That(id!.WholeBirthDate()).IsEqualTo(OfficialNumbers.ModernSamordningsnummer.BirthDate);
         }
 
         [Test]

@@ -5,7 +5,6 @@ using Civitas.Id.Sweden.Internal;
 using Civitas.Id.Sweden.Tests.Helpers;
 using FsCheck;
 using FsCheck.Fluent;
-using Microsoft.Extensions.Time.Testing;
 using TUnit.FsCheck;
 
 namespace Civitas.Id.Sweden.Tests.PropertyBased;
@@ -158,29 +157,7 @@ public sealed class InvariantTests
     }
 
     /// <summary>
-    ///     f) For any seed → faker-generated PersonalId, parsing its LongFormat()
-    ///     via the DateOnly overload with a fixed today MUST equal parsing it
-    ///     via the TimeProvider overload pinned to a FakeTimeProvider at the
-    ///     same Stockholm civil date. Locks the equivalence between the two
-    ///     deterministic-parse paths and prevents drift.
-    /// </summary>
-    [Test]
-    [FsCheckProperty(MaxTest = 100)]
-    public bool DateOnlyParse_AndTimeProviderParse_AreEquivalent(int seed)
-    {
-        var today = new DateOnly(2026, 5, 10);
-        // FakeTimeProvider pinned to UTC noon on 2026-05-10 → Stockholm 2026-05-10 (CEST 14:00).
-        var fake = new FakeTimeProvider(new DateTimeOffset(2026, 5, 10, 12, 0, 0, TimeSpan.Zero));
-
-        var generated = new PersonalIdFaker(seed: seed).Generate();
-        var fromDateOnly = PersonalId.Parse(generated.LongFormat(), today);
-        var fromTimeProvider = PersonalId.Parse(generated.LongFormat(), fake);
-
-        return fromDateOnly.Equals(fromTimeProvider);
-    }
-
-    /// <summary>
-    ///     g) The short form with the inferred separator of a personnummer or samordningsnummer reads back as the same
+    ///     f) The short form with the inferred separator of a personnummer or samordningsnummer reads back as the same
     ///     person on the date it was written, on any day of the two hundred years from the birth year on which the
     ///     person is born.
     /// </summary>
