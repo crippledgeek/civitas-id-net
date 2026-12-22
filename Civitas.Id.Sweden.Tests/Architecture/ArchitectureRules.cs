@@ -66,15 +66,9 @@ public sealed class ArchitectureRules
     }
 
     /// <summary>
-    ///     c) Production code outside <c>SwedenClock</c> must not call <see cref="DateTime" />
-    ///     directly via <c>UtcNow</c>. The helper is the sole approved entry point for civil-time.
-    ///     This rule is approximated structurally: the only production type that may depend on
-    ///     <c>System.DateTime</c> as a static-call site is <c>SwedenClock</c>.
-    ///     Note: Many types still legitimately *use* <c>DateTime</c> as a parameter or return type
-    ///     (e.g. <c>TimeProvider.GetUtcNow()</c> is a <c>DateTimeOffset</c>). This rule therefore
-    ///     restricts itself to the namespace boundary and is intentionally lenient — it asserts
-    ///     <c>SwedenClock</c> resides in the <c>Internal</c> namespace and is the only type whose
-    ///     name encodes the clock concern.
+    ///     c) <c>SwedenClock</c>, the library's entry point for Stockholm civil time, is internal and resides in the
+    ///     <c>Civitas.Id.Sweden.Internal</c> namespace. That it is the only type that reads the clock is
+    ///     <see cref="OnlySwedenClock_ReadsTheStockholmClock" />.
     /// </summary>
     [Test]
     public void SwedenClock_LivesInInternalNamespace()
@@ -84,6 +78,8 @@ public sealed class ArchitectureRules
             .HaveName("SwedenClock")
             .Should()
             .ResideInNamespace("Civitas.Id.Sweden.Internal")
+            .AndShould()
+            .BeInternal()
             .Because("SwedenClock is the single source of truth for Stockholm civil time and is internal-only.");
 
         rule.Check(Architecture);
