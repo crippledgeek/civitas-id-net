@@ -59,10 +59,12 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   `PhysicalPersonId`. They were documented as closed, but the copy constructor of a record let another assembly derive
   from them, and a `switch` over the library's types then met a type it did not know. `PhysicalPersonId.GenderDigit`,
   which only derived types could read, is no longer visible. (#30)
-- **Civitas.Id.Sweden**: a bare `null` or `default` as the second argument of `Parse` or `TryParse` on `PersonalId`
-  and `CoordinationId`, as in `Parse(s, null)`, now means no argument: it selects the overload that takes a character
-  span and a format provider, which is ignored. `null` selected the `TimeProvider` overload and threw
-  `ArgumentNullException`, and `default` did not compile. A null typed as `TimeProvider` still throws. A null text
+- **Civitas.Id.Sweden**: a bare `null` or `default` as the second argument of `Parse` or `TryParse` on `PersonalId`,
+  `CoordinationId` and `OrganisationId`, as in `Parse(s, null)`, now means no argument: it selects the overload that
+  takes a character span and a format provider, which is ignored. On the two person types `null` selected the
+  `TimeProvider` overload and threw `ArgumentNullException`, and `default` did not compile. On `OrganisationId`
+  `default` selected the overload that takes a date; there `Parse` threw `ArgumentNullException` for a null text, and
+  `TryParse` gave the same result as now (#171). A null typed as `TimeProvider` still throws. A null text
   with a bare `null` gives `InvalidIdNumberException`, as an empty text does, because a span cannot tell them apart. An
   object that is both a `TimeProvider` and an `IFormatProvider` must be cast to `TimeProvider`. All this needs C# 13 or
   later, the default for .NET 9 and later; compiled code keeps the overload it was compiled against. (#30)

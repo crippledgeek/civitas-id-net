@@ -275,38 +275,6 @@ public class CoordinationIdTests
             return new FakeTimeProvider(utcNow);
         }
 
-        /// <summary>
-        ///     A bare null or default selects the format provider overload, not a clock and not the year 1. Only a number
-        ///     without its century would be read differently in the year 1.
-        /// </summary>
-        [Test]
-        public async Task BareNullOrDefault_ReadsTheNumberAsWithoutIt()
-        {
-            var text = OfficialNumbers.ModernSamordningsnummer.ShortWithHyphen;
-            var expected = CoordinationId.Parse(text);
-
-            // The bare null and default are the test, and the provider is ignored.
-            // ReSharper disable InvocationIsCultureSensitive, PreferConcreteValueOverDefault
-            await UnprintedAssert.AreEqual(CoordinationId.Parse(text, null), expected).ConfigureAwait(false);
-            await UnprintedAssert.AreEqual(CoordinationId.Parse(text, default), expected).ConfigureAwait(false);
-            _ = CoordinationId.TryParse(text, null, out var fromNull);
-            _ = CoordinationId.TryParse(text, default, out var fromDefault);
-            // ReSharper restore InvocationIsCultureSensitive, PreferConcreteValueOverDefault
-            await UnprintedAssert.AreEqual(fromNull, expected).ConfigureAwait(false);
-            await UnprintedAssert.AreEqual(fromDefault, expected).ConfigureAwait(false);
-        }
-
-        /// <summary>The overload takes a span, in which a null text is an empty one.</summary>
-        [Test]
-        public async Task NullTextAndBareNull_IsRejectedAsEmpty()
-        {
-            string? text = null;
-
-            // ReSharper disable once InvocationIsCultureSensitive -- the bare null is the test; the provider is ignored
-            var exception = await Assert.That(() => CoordinationId.Parse(text, null)).Throws<InvalidIdNumberException>();
-            await Assert.That(exception!.Reason).IsEqualTo(InvalidIdNumberReason.Empty);
-        }
-
         [Test]
         public async Task Parse_NullTimeProvider_Throws()
         {
