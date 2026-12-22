@@ -9,7 +9,7 @@ namespace Civitas.Id.Sweden.Dapper.Tests.Integration;
 ///     Regression guard for Dapper issue #1649 — TypeHandlers are NOT invoked
 ///     for collection elements during <c>WHERE col IN @collection</c> expansion.
 ///     Documents the canonical workaround: pre-stringify the collection via
-///     <c>.Select(id => id.LongFormat()).ToList()</c> before passing to Dapper.
+///     <c>.Select(id => id.ToRoundTripString()).ToList()</c> before passing to Dapper.
 /// </summary>
 public class InClauseWorkaroundTests
 {
@@ -22,16 +22,6 @@ public class InClauseWorkaroundTests
     {
         CivitasIdSwedenDapperSetup.Register();
         SqlMapper.AddTypeHandler(new GuidStringHandler());
-    }
-
-    private sealed class GuidStringHandler : SqlMapper.TypeHandler<Guid>
-    {
-        public override Guid Parse(object value) => Guid.Parse((string)value);
-        public override void SetValue(System.Data.IDbDataParameter parameter, Guid value)
-        {
-            parameter.DbType = System.Data.DbType.String;
-            parameter.Value = value.ToString();
-        }
     }
 
     [Test]
@@ -54,8 +44,8 @@ public class InClauseWorkaroundTests
                 cust);
         }
 
-        // Documented workaround: project to IEnumerable<string> of canonical forms.
-        var wantedIds = customers.Take(2).Select(cust => cust.TaxpayerId.LongFormat()).ToList();
+        // Documented workaround: project to IEnumerable<string> of the stored forms.
+        var wantedIds = customers.Take(2).Select(cust => cust.TaxpayerId.ToRoundTripString()).ToList();
 
         var found = (await c.QueryAsync<Customer>(
             "SELECT * FROM Customer WHERE TaxpayerId IN @ids;",

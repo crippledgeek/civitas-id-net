@@ -14,19 +14,7 @@ public class SqliteRoundtripTests
     public static void RegisterHandlers()
     {
         CivitasIdSwedenDapperSetup.Register();
-        // SQLite stores Guids as TEXT; Dapper has no built-in Guid<->string
-        // coercion. Register a test-only handler so our Guid PKs roundtrip.
         SqlMapper.AddTypeHandler(new GuidStringHandler());
-    }
-
-    private sealed class GuidStringHandler : SqlMapper.TypeHandler<Guid>
-    {
-        public override Guid Parse(object value) => Guid.Parse((string)value);
-        public override void SetValue(System.Data.IDbDataParameter parameter, Guid value)
-        {
-            parameter.DbType = System.Data.DbType.String;
-            parameter.Value = value.ToString();
-        }
     }
 
     private static SqliteConnection OpenInMemory()
@@ -55,7 +43,7 @@ public class SqliteRoundtripTests
 
             var loaded = await c.QueryFirstAsync<Customer>("SELECT * FROM Customer WHERE Id = @Id;", new { expected.Id });
 
-            await Assert.That(loaded.TaxpayerId).IsEqualTo(expected.TaxpayerId);
+            await Assert.That(loaded.TaxpayerId == expected.TaxpayerId).IsTrue();
             await Assert.That(loaded.OptionalSecondaryId).IsNull();
         }
 
@@ -98,7 +86,7 @@ public class SqliteRoundtripTests
 
             var loaded = await c.QueryFirstAsync<Customer>("SELECT * FROM Customer WHERE Id = @Id;", new { expected.Id });
 
-            await Assert.That(loaded.OptionalSecondaryId).IsEqualTo(expected.OptionalSecondaryId);
+            await Assert.That(loaded.OptionalSecondaryId == expected.OptionalSecondaryId).IsTrue();
         }
     }
 
@@ -121,7 +109,7 @@ public class SqliteRoundtripTests
 
             var loaded = await c.QueryFirstAsync<CoordinationHolder>("SELECT * FROM CoordinationHolder WHERE Id = @Id;", new { expected.Id });
 
-            await Assert.That(loaded.CoordId).IsEqualTo(expected.CoordId);
+            await Assert.That(loaded.CoordId == expected.CoordId).IsTrue();
         }
 
         [Test]
@@ -165,13 +153,13 @@ public class SqliteRoundtripTests
 
             var loaded = await c.QueryFirstAsync<Company>("SELECT * FROM Company WHERE Id = @Id;", new { expected.Id });
 
-            await Assert.That(loaded.OrgId).IsEqualTo(expected.OrgId);
+            await Assert.That(loaded.OrgId == expected.OrgId).IsTrue();
         }
 
         // CRITICAL regression guard: Enskild firma round-trip MUST be lossless.
-        // A naive id.LongFormat()-only encode would drop the century to 10 digits
-        // and OrganisationId.Parse would fail on re-read. Failing this test means
-        // OrganisationIdHandler.Encode was implemented incorrectly. See spec D2.
+        // Writing LongFormat() would drop the century to 10 digits and
+        // OrganisationId.Parse would fail on re-read, so the handler writes
+        // ToRoundTripString() (SwedishIdTypeHandler<TId>.SetValue). See spec D2.
         [Test]
         public async Task SaveAndQuery_EnskildFirmaOrganisationId_RoundTripsLosslessly()
         {
@@ -189,7 +177,7 @@ public class SqliteRoundtripTests
 
             var loaded = await c.QueryFirstAsync<Company>("SELECT * FROM Company WHERE Id = @Id;", new { expected.Id });
 
-            await Assert.That(loaded.OrgId).IsEqualTo(expected.OrgId);
+            await Assert.That(loaded.OrgId == expected.OrgId).IsTrue();
         }
 
         [Test]

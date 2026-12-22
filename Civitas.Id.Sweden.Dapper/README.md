@@ -104,7 +104,7 @@ CREATE TABLE Customer (
 );
 ```
 
-The handler sets `DbType.AnsiString` + `Size = 12` on every parameter. This produces `@p varchar(12)` parameter declarations that index-seek correctly against `varchar` columns. Without this, Dapper's default `nvarchar(MAX)` parameter type causes `CONVERT_IMPLICIT` that defeats the seek (143× more logical reads measured in published benchmarks).
+The handler sets `DbType.AnsiString` + `Size = 12` on every parameter it writes, a null ID's included. Any null passed to `DynamicParameters.Add`, even one cast to an ID type, reaches no handler and goes untyped; pass `dbType: DbType.AnsiString, size: 12` there. A null ID property of an object passed as parameters, including through `AddDynamicParams`, is typed by the handler. This produces `@p varchar(12)` parameter declarations that index-seek correctly against `varchar` columns. Without this, Dapper's default `nvarchar(MAX)` parameter type causes `CONVERT_IMPLICIT` that defeats the seek (143× more logical reads measured in published benchmarks).
 
 ### PostgreSQL
 
@@ -259,8 +259,8 @@ var ids = new[] { PersonalId.Parse("189001019802"), PersonalId.Parse("1890010298
 var rows = await connection.QueryAsync<Customer>(
     "SELECT * FROM Customer WHERE TaxpayerId IN @ids;", new { ids });   // throws with Microsoft.Data.Sqlite
 
-// Right — pre-convert to canonical strings:
-var ids = personalIdList.Select(id => id.LongFormat()).ToList();
+// Right — pre-convert to the stored strings:
+var ids = personalIdList.Select(id => id.ToRoundTripString()).ToList();
 var rows = await connection.QueryAsync<Customer>(
     "SELECT * FROM Customer WHERE TaxpayerId IN @ids;", new { ids });   // works
 ```
