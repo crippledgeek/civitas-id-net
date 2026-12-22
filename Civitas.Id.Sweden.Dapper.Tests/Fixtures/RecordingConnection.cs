@@ -11,7 +11,7 @@ namespace Civitas.Id.Sweden.Dapper.Tests.Fixtures;
 /// </summary>
 public sealed class RecordingConnection : DbConnection
 {
-    private readonly SqliteConnection _inner = new("Data Source=:memory:");
+    private readonly SqliteConnection _inner = new(SqliteSchema.InMemory);
 
     /// <summary>The last command created on this connection, or <see langword="null" /> before the first.</summary>
     public DbCommand? LastCommand { get; private set; }

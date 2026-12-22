@@ -1,7 +1,6 @@
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Dapper.Tests.Fixtures;
 using Dapper;
-using Microsoft.Data.Sqlite;
 
 namespace Civitas.Id.Sweden.Dapper.Tests.Integration;
 
@@ -17,20 +16,13 @@ public class SqliteRoundtripTests
         SqlMapper.AddTypeHandler(new GuidStringHandler());
     }
 
-    private static SqliteConnection OpenInMemory()
-    {
-        var c = new SqliteConnection("Data Source=:memory:");
-        c.Open();
-        return c;
-    }
-
     public class CustomerRoundtrip
     {
         [Test]
         public async Task SaveAndQuery_PersonalId_RoundTrips()
         {
-            await using var c = OpenInMemory();
-            await c.ExecuteAsync("CREATE TABLE Customer (Id TEXT PRIMARY KEY, TaxpayerId TEXT NOT NULL, OptionalSecondaryId TEXT NULL);");
+            await using var c = SqliteSchema.OpenInMemory();
+            await c.ExecuteAsync(SqliteSchema.CreateCustomer);
 
             var expected = new Customer
             {
@@ -38,10 +30,10 @@ public class SqliteRoundtripTests
                 TaxpayerId = PersonalId.Parse(OfficialNumbers.Centenarian.Long)
             };
             await c.ExecuteAsync(
-                "INSERT INTO Customer (Id, TaxpayerId, OptionalSecondaryId) VALUES (@Id, @TaxpayerId, @OptionalSecondaryId);",
+                SqliteSchema.InsertCustomer,
                 expected);
 
-            var loaded = await c.QueryFirstAsync<Customer>("SELECT * FROM Customer WHERE Id = @Id;", new { expected.Id });
+            var loaded = await c.QueryFirstAsync<Customer>(SqliteSchema.SelectCustomerById, new { expected.Id });
 
             await Assert.That(loaded.TaxpayerId == expected.TaxpayerId).IsTrue();
             await Assert.That(loaded.OptionalSecondaryId).IsNull();
@@ -50,8 +42,8 @@ public class SqliteRoundtripTests
         [Test]
         public async Task SaveAndQuery_NullablePersonalId_PreservesNull()
         {
-            await using var c = OpenInMemory();
-            await c.ExecuteAsync("CREATE TABLE Customer (Id TEXT PRIMARY KEY, TaxpayerId TEXT NOT NULL, OptionalSecondaryId TEXT NULL);");
+            await using var c = SqliteSchema.OpenInMemory();
+            await c.ExecuteAsync(SqliteSchema.CreateCustomer);
 
             var expected = new Customer
             {
@@ -60,10 +52,10 @@ public class SqliteRoundtripTests
                 OptionalSecondaryId = null
             };
             await c.ExecuteAsync(
-                "INSERT INTO Customer (Id, TaxpayerId, OptionalSecondaryId) VALUES (@Id, @TaxpayerId, @OptionalSecondaryId);",
+                SqliteSchema.InsertCustomer,
                 expected);
 
-            var loaded = await c.QueryFirstAsync<Customer>("SELECT * FROM Customer WHERE Id = @Id;", new { expected.Id });
+            var loaded = await c.QueryFirstAsync<Customer>(SqliteSchema.SelectCustomerById, new { expected.Id });
 
             await Assert.That(loaded.OptionalSecondaryId).IsNull();
         }
@@ -71,8 +63,8 @@ public class SqliteRoundtripTests
         [Test]
         public async Task SaveAndQuery_NonNullSecondaryPersonalId_RoundTrips()
         {
-            await using var c = OpenInMemory();
-            await c.ExecuteAsync("CREATE TABLE Customer (Id TEXT PRIMARY KEY, TaxpayerId TEXT NOT NULL, OptionalSecondaryId TEXT NULL);");
+            await using var c = SqliteSchema.OpenInMemory();
+            await c.ExecuteAsync(SqliteSchema.CreateCustomer);
 
             var expected = new Customer
             {
@@ -81,10 +73,10 @@ public class SqliteRoundtripTests
                 OptionalSecondaryId = PersonalId.Parse(OfficialNumbers.CentenarianMale.Long)
             };
             await c.ExecuteAsync(
-                "INSERT INTO Customer (Id, TaxpayerId, OptionalSecondaryId) VALUES (@Id, @TaxpayerId, @OptionalSecondaryId);",
+                SqliteSchema.InsertCustomer,
                 expected);
 
-            var loaded = await c.QueryFirstAsync<Customer>("SELECT * FROM Customer WHERE Id = @Id;", new { expected.Id });
+            var loaded = await c.QueryFirstAsync<Customer>(SqliteSchema.SelectCustomerById, new { expected.Id });
 
             await Assert.That(loaded.OptionalSecondaryId == expected.OptionalSecondaryId).IsTrue();
         }
@@ -95,8 +87,8 @@ public class SqliteRoundtripTests
         [Test]
         public async Task SaveAndQuery_CoordinationId_RoundTrips()
         {
-            await using var c = OpenInMemory();
-            await c.ExecuteAsync("CREATE TABLE CoordinationHolder (Id TEXT PRIMARY KEY, CoordId TEXT NOT NULL, OptionalCoord TEXT NULL);");
+            await using var c = SqliteSchema.OpenInMemory();
+            await c.ExecuteAsync(SqliteSchema.CreateCoordinationHolder);
 
             var expected = new CoordinationHolder
             {
@@ -104,10 +96,10 @@ public class SqliteRoundtripTests
                 CoordId = CoordinationId.Parse(OfficialNumbers.CentenarianSamordningsnummer.Long)
             };
             await c.ExecuteAsync(
-                "INSERT INTO CoordinationHolder (Id, CoordId, OptionalCoord) VALUES (@Id, @CoordId, @OptionalCoord);",
+                SqliteSchema.InsertCoordinationHolder,
                 expected);
 
-            var loaded = await c.QueryFirstAsync<CoordinationHolder>("SELECT * FROM CoordinationHolder WHERE Id = @Id;", new { expected.Id });
+            var loaded = await c.QueryFirstAsync<CoordinationHolder>(SqliteSchema.SelectCoordinationHolderById, new { expected.Id });
 
             await Assert.That(loaded.CoordId == expected.CoordId).IsTrue();
         }
@@ -115,8 +107,8 @@ public class SqliteRoundtripTests
         [Test]
         public async Task SaveAndQuery_NullableCoordinationId_PreservesNull()
         {
-            await using var c = OpenInMemory();
-            await c.ExecuteAsync("CREATE TABLE CoordinationHolder (Id TEXT PRIMARY KEY, CoordId TEXT NOT NULL, OptionalCoord TEXT NULL);");
+            await using var c = SqliteSchema.OpenInMemory();
+            await c.ExecuteAsync(SqliteSchema.CreateCoordinationHolder);
 
             var expected = new CoordinationHolder
             {
@@ -125,10 +117,10 @@ public class SqliteRoundtripTests
                 OptionalCoord = null
             };
             await c.ExecuteAsync(
-                "INSERT INTO CoordinationHolder (Id, CoordId, OptionalCoord) VALUES (@Id, @CoordId, @OptionalCoord);",
+                SqliteSchema.InsertCoordinationHolder,
                 expected);
 
-            var loaded = await c.QueryFirstAsync<CoordinationHolder>("SELECT * FROM CoordinationHolder WHERE Id = @Id;", new { expected.Id });
+            var loaded = await c.QueryFirstAsync<CoordinationHolder>(SqliteSchema.SelectCoordinationHolderById, new { expected.Id });
 
             await Assert.That(loaded.OptionalCoord).IsNull();
         }
@@ -139,8 +131,8 @@ public class SqliteRoundtripTests
         [Test]
         public async Task SaveAndQuery_LegalPersonOrganisationId_RoundTrips()
         {
-            await using var c = OpenInMemory();
-            await c.ExecuteAsync("CREATE TABLE Company (Id TEXT PRIMARY KEY, OrgId TEXT NOT NULL, OptionalSubsidiaryOrgId TEXT NULL);");
+            await using var c = SqliteSchema.OpenInMemory();
+            await c.ExecuteAsync(SqliteSchema.CreateCompany);
 
             var expected = new Company
             {
@@ -148,10 +140,10 @@ public class SqliteRoundtripTests
                 OrgId = OrganisationId.Parse(LegalPersonNumbers.Aktiebolag.Digits)
             };
             await c.ExecuteAsync(
-                "INSERT INTO Company (Id, OrgId, OptionalSubsidiaryOrgId) VALUES (@Id, @OrgId, @OptionalSubsidiaryOrgId);",
+                SqliteSchema.InsertCompany,
                 expected);
 
-            var loaded = await c.QueryFirstAsync<Company>("SELECT * FROM Company WHERE Id = @Id;", new { expected.Id });
+            var loaded = await c.QueryFirstAsync<Company>(SqliteSchema.SelectCompanyById, new { expected.Id });
 
             await Assert.That(loaded.OrgId == expected.OrgId).IsTrue();
         }
@@ -163,8 +155,8 @@ public class SqliteRoundtripTests
         [Test]
         public async Task SaveAndQuery_EnskildFirmaOrganisationId_RoundTripsLosslessly()
         {
-            await using var c = OpenInMemory();
-            await c.ExecuteAsync("CREATE TABLE Company (Id TEXT PRIMARY KEY, OrgId TEXT NOT NULL, OptionalSubsidiaryOrgId TEXT NULL);");
+            await using var c = SqliteSchema.OpenInMemory();
+            await c.ExecuteAsync(SqliteSchema.CreateCompany);
 
             var expected = new Company
             {
@@ -172,10 +164,10 @@ public class SqliteRoundtripTests
                 OrgId = OrganisationId.Parse(OfficialNumbers.Modern.Long)
             };
             await c.ExecuteAsync(
-                "INSERT INTO Company (Id, OrgId, OptionalSubsidiaryOrgId) VALUES (@Id, @OrgId, @OptionalSubsidiaryOrgId);",
+                SqliteSchema.InsertCompany,
                 expected);
 
-            var loaded = await c.QueryFirstAsync<Company>("SELECT * FROM Company WHERE Id = @Id;", new { expected.Id });
+            var loaded = await c.QueryFirstAsync<Company>(SqliteSchema.SelectCompanyById, new { expected.Id });
 
             await Assert.That(loaded.OrgId == expected.OrgId).IsTrue();
         }
@@ -183,8 +175,8 @@ public class SqliteRoundtripTests
         [Test]
         public async Task SaveAndQuery_NullableOrganisationId_PreservesNull()
         {
-            await using var c = OpenInMemory();
-            await c.ExecuteAsync("CREATE TABLE Company (Id TEXT PRIMARY KEY, OrgId TEXT NOT NULL, OptionalSubsidiaryOrgId TEXT NULL);");
+            await using var c = SqliteSchema.OpenInMemory();
+            await c.ExecuteAsync(SqliteSchema.CreateCompany);
 
             var expected = new Company
             {
@@ -193,10 +185,10 @@ public class SqliteRoundtripTests
                 OptionalSubsidiaryOrgId = null
             };
             await c.ExecuteAsync(
-                "INSERT INTO Company (Id, OrgId, OptionalSubsidiaryOrgId) VALUES (@Id, @OrgId, @OptionalSubsidiaryOrgId);",
+                SqliteSchema.InsertCompany,
                 expected);
 
-            var loaded = await c.QueryFirstAsync<Company>("SELECT * FROM Company WHERE Id = @Id;", new { expected.Id });
+            var loaded = await c.QueryFirstAsync<Company>(SqliteSchema.SelectCompanyById, new { expected.Id });
 
             await Assert.That(loaded.OptionalSubsidiaryOrgId).IsNull();
         }
@@ -204,12 +196,12 @@ public class SqliteRoundtripTests
         [Test]
         public async Task SaveAndQuery_EqualityPredicate_LegalPerson_ReturnsRow()
         {
-            await using var c = OpenInMemory();
-            await c.ExecuteAsync("CREATE TABLE Company (Id TEXT PRIMARY KEY, OrgId TEXT NOT NULL, OptionalSubsidiaryOrgId TEXT NULL);");
+            await using var c = SqliteSchema.OpenInMemory();
+            await c.ExecuteAsync(SqliteSchema.CreateCompany);
 
             var company = new Company { Id = Guid.NewGuid(), OrgId = OrganisationId.Parse(LegalPersonNumbers.Aktiebolag.Digits) };
             await c.ExecuteAsync(
-                "INSERT INTO Company (Id, OrgId, OptionalSubsidiaryOrgId) VALUES (@Id, @OrgId, @OptionalSubsidiaryOrgId);",
+                SqliteSchema.InsertCompany,
                 company);
 
             var found = await c.QueryFirstOrDefaultAsync<Company>(
