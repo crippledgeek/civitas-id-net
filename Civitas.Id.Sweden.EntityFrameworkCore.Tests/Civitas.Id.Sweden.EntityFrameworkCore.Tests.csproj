@@ -1,16 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-    <IsPackable>false</IsPackable>
-    <OutputType>Exe</OutputType>
-    <GenerateDocumentationFile>false</GenerateDocumentationFile>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
-    <AnalysisMode>All</AnalysisMode>
-    <AnalysisLevel>latest</AnalysisLevel>
     <!-- The fewest tests a run may count: a little below the number the project runs. -->
     <MinimumExpectedTests>45</MinimumExpectedTests>
     <!--
@@ -22,7 +12,7 @@
               TestDbContext.cs, SqliteFixture remarks). Suppressed in the test
               project where this pattern is documented and intentional.
     -->
-    <NoWarn>$(NoWarn);CA1707;CA1515;CA1034;CA1052;CA2007;CA2000</NoWarn>
+    <NoWarn>$(NoWarn);CA2007;CA2000</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

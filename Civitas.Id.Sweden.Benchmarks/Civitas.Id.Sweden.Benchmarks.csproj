@@ -2,16 +2,8 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
     <Optimize>true</Optimize>
     <ServerGarbageCollection>true</ServerGarbageCollection>
-    <IsPackable>false</IsPackable>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
-    <AnalysisMode>All</AnalysisMode>
-    <AnalysisLevel>latest</AnalysisLevel>
     <!--
       BDN-required patterns that conflict with default analyzer rules:
         CA1515 — benchmark classes must be public (BDN discovers via reflection on public types).

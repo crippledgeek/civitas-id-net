@@ -1,4 +1,7 @@
 <Project>
+  <!-- The package settings. GenerateDocumentationFile is the one each package's own project file repeats: the SDK turns
+       it into DocumentationFile before it imports this file, so set here it would produce no documentation file and
+       stop CS1591 from failing a missing doc comment. -->
   <PropertyGroup Condition="'$(IsPackable)' == 'true'">
     <!-- Shared NuGet package identity. Each csproj overrides PackageId + Description. -->
     <Authors>Mattias Carlsson</Authors>
@@ -13,6 +16,7 @@
     <Version>1.0.0</Version>
     <PackageReleaseNotes>See CHANGELOG.md for the full release notes.</PackageReleaseNotes>
 
+    <Deterministic>true</Deterministic>
     <!-- Source Link is built into the .NET SDK; just enable embedded sources + repo URL. -->
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
@@ -29,10 +33,19 @@
   </ItemGroup>
 
   <!-- A test project is one that the testing platform's own build files mark as a testing platform application.
-       They are imported before this file, so the mark is set when the conditions below are evaluated. -->
+       They are imported before this file, so the mark is set when the conditions below are evaluated. The same files
+       (TUnit's) make a test project an executable, so no test project sets OutputType. -->
   <PropertyGroup>
     <CivitasIsTestProject>false</CivitasIsTestProject>
     <CivitasIsTestProject Condition="'$(IsTestingPlatformApplication)' == 'true'">true</CivitasIsTestProject>
+  </PropertyGroup>
+
+  <!-- CA1707: test methods are named Method_Scenario_Expected, with underscores.
+       CA1515: test classes are public, for the runner to discover them.
+       CA1034: nested test classes are the chosen organisation pattern (one file per type, a class per concern).
+       CA1052: an outer test class holding only nested classes and shared constants is not static. -->
+  <PropertyGroup Condition="'$(CivitasIsTestProject)' == 'true'">
+    <NoWarn>$(NoWarn);CA1707;CA1515;CA1034;CA1052</NoWarn>
   </PropertyGroup>
 
   <!-- A test project run with the testing platform's coverage option measures coverage with the one
@@ -67,6 +80,15 @@
   <PropertyGroup Condition="'$(CivitasIsTestProject)' == 'true' And '$(EnforceMinimumExpectedTests)' == 'true' And '$(MinimumExpectedTests)' != ''">
     <TestingPlatformCommandLineArguments>$(TestingPlatformCommandLineArguments) --minimum-expected-tests $(MinimumExpectedTests)</TestingPlatformCommandLineArguments>
   </PropertyGroup>
+
+  <!-- Keeps every project on the .NET 10 LTS that Directory.Build.props sets: a project file that sets TargetFramework
+       or TargetFrameworks fails the build instead of moving to another .NET on its own. -->
+  <Target Name="RequireCivitasTargetFramework" BeforeTargets="Build">
+    <Error Condition="'$(TargetFramework)' != '$(CivitasTargetFramework)'"
+           Text="[Civitas.Id] '$(MSBuildProjectName)' targets '$(TargetFramework)'. Every project targets $(CivitasTargetFramework), the .NET LTS release; change it for all of them in Directory.Build.props." />
+    <Error Condition="'$(TargetFrameworks)' != ''"
+           Text="[Civitas.Id] '$(MSBuildProjectName)' sets TargetFrameworks '$(TargetFrameworks)'. Every project targets only $(CivitasTargetFramework), the .NET LTS release, set in Directory.Build.props." />
+  </Target>
 
   <Target Name="ValidateMinimumExpectedTestsPresent"
           BeforeTargets="Build"
