@@ -6,9 +6,6 @@ namespace Civitas.Id.Sweden.Internal;
 /// </summary>
 internal static class SwedishLuhnAlgorithm
 {
-    /// <summary>The digits that the check digit is computed from.</summary>
-    private const int BodyLength = 9;
-
     /// <summary>
     ///     Computes the Luhn check digit for a 9-character all-digit input.
     /// </summary>
@@ -17,8 +14,8 @@ internal static class SwedishLuhnAlgorithm
     /// <exception cref="ArgumentException">When the input is not exactly 9 digits.</exception>
     public static int ComputeCheckDigit(ReadOnlySpan<char> nineDigits)
     {
-        if (nineDigits.Length != BodyLength)
-            throw new ArgumentException("Input must be exactly 9 digits.", nameof(nineDigits));
+        if (nineDigits.Length != NumberLayout.CheckedLength)
+            throw new ArgumentException($"Input must be exactly {NumberLayout.CheckedLength} digits.", nameof(nineDigits));
         return IsAllDigits(nineDigits)
             ? CheckDigitOf(nineDigits)
             : throw new ArgumentException("Input must contain only digits.", nameof(nineDigits));
@@ -31,14 +28,14 @@ internal static class SwedishLuhnAlgorithm
     /// <returns><c>true</c> if the checksum matches; <c>false</c> otherwise (including wrong length or non-digit characters).</returns>
     public static bool IsValid(ReadOnlySpan<char> tenDigits)
     {
-        return tenDigits.Length == BodyLength + 1 &&
+        return tenDigits.Length == NumberLayout.ShortLength &&
                IsAllDigits(tenDigits) &&
-               CheckDigitOf(tenDigits[..BodyLength]) == tenDigits[BodyLength] - '0';
+               CheckDigitOf(tenDigits[..NumberLayout.CheckedLength]) == tenDigits[NumberLayout.CheckedLength] - '0';
     }
 
     private static bool IsAllDigits(ReadOnlySpan<char> text) => !text.ContainsAnyExceptInRange('0', '9');
 
-    /// <summary>The check digit of a body that the caller has checked is <see cref="BodyLength" /> digits.</summary>
+    /// <summary>The check digit of a body that the caller has checked is <see cref="NumberLayout.CheckedLength" /> digits.</summary>
     private static int CheckDigitOf(ReadOnlySpan<char> body)
     {
         var sum = 0;

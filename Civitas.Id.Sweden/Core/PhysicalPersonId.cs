@@ -39,16 +39,16 @@ public abstract record PhysicalPersonId : SwedishOfficialId
     private protected PhysicalPersonId(string normalised12)
     {
         Debug.Assert(normalised12 is not null);
-        Debug.Assert(normalised12.Length == 12);
+        Debug.Assert(normalised12.Length == NumberLayout.LongLength);
         _normalised = normalised12;
     }
 
     /// <summary>The century of the number, which says nothing about the birth year when that is unknown.</summary>
     private protected int Century =>
-        int.Parse(_normalised.AsSpan(0, 2), NumberStyles.None, CultureInfo.InvariantCulture);
+        int.Parse(_normalised.AsSpan(0, NumberLayout.CenturyLength), NumberStyles.None, CultureInfo.InvariantCulture);
 
     /// <summary>The parts of the birth date that the number contains.</summary>
-    public PartialBirthDate KnownBirthDate => SwedishIdParsing.KnownBirthDate(Century, _normalised.AsSpan(2));
+    public PartialBirthDate KnownBirthDate => SwedishIdParsing.KnownBirthDate(Century, _normalised.AsSpan(NumberLayout.CenturyLength));
 
     /// <summary>The gender-encoding digit from the normalised ID (digit 11 of the 12-digit form).</summary>
     /// <remarks>
@@ -156,7 +156,7 @@ public abstract record PhysicalPersonId : SwedishOfficialId
         if (!TSelf.HasDateDigits(match.Month, match.Day))
             return ParseOutcome<TSelf>.Failure(InvalidIdNumberReason.InvalidDate);
 
-        var plus = match.Delimiter == '+';
+        var plus = match.Delimiter == CentenarySeparator.Plus;
         var hasNeitherYearNorCentury = !match.HasCentury && SwedishIdParsing.IsYearUnknown(match.Year, match.Month);
         // A plus tells the century of a birth year, and here there is none.
         if (hasNeitherYearNorCentury && plus) return ParseOutcome<TSelf>.Failure(InvalidIdNumberReason.InvalidFormat);
@@ -186,7 +186,7 @@ public abstract record PhysicalPersonId : SwedishOfficialId
 
     /// <inheritdoc />
     [Pure]
-    public override string ShortFormat() => _normalised[2..];
+    public override string ShortFormat() => _normalised[NumberLayout.CenturyLength..];
 
     private protected override FormatRequest RequestFor(PnrFormat format, ReferenceDate writtenOn)
     {

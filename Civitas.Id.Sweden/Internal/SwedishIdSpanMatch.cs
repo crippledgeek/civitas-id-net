@@ -36,15 +36,15 @@ internal readonly ref struct SwedishIdSpanMatch
     public int UniqueStart { get; init; }
 
     /// <summary>Allocation-free span over the 4-digit unique suffix.</summary>
-    public ReadOnlySpan<char> UniqueSpan => Source.Slice(UniqueStart, 4);
+    public ReadOnlySpan<char> UniqueSpan => Source.Slice(UniqueStart, NumberLayout.SuffixLength);
 
     /// <summary>The three digits before the check digit.</summary>
-    public ReadOnlySpan<char> SerialSpan => UniqueSpan[..3];
+    public ReadOnlySpan<char> SerialSpan => UniqueSpan[..NumberLayout.SerialLength];
 
     /// <summary>Writes the ten digits, without century or separator, to the start of <paramref name="destination"/>.</summary>
     public void CopyTenDigitsTo(Span<char> destination)
     {
-        Source.Slice(YearStart, 6).CopyTo(destination);
-        UniqueSpan.CopyTo(destination[6..]);
+        Source.Slice(YearStart, NumberLayout.DateLength).CopyTo(destination);
+        UniqueSpan.CopyTo(destination[NumberLayout.DateLength..]);
     }
 }

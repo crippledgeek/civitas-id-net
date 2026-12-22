@@ -8,11 +8,6 @@ namespace Civitas.Id.Sweden.Internal;
 /// <summary>Writes every ID type as text or UTF-8. Only an inferred separator of a number with a birth year reads the clock.</summary>
 internal static class PnrFormatter
 {
-    private const int SerialLength = 4;
-
-    /// <summary>YYYYMMDD-XXXX.</summary>
-    private const int LongestLength = 13;
-
     /// <summary>The format that <paramref name="specifier" /> names, in either case.</summary>
     /// <exception cref="FormatException"><paramref name="specifier" /> names none.</exception>
     [Pure]
@@ -66,10 +61,10 @@ internal static class PnrFormatter
         var digits = DigitsOf(request.Digits, request.Format);
         if (HasSeparator(request.Format))
         {
-            var date = digits[..^SerialLength];
+            var date = digits[..^NumberLayout.SuffixLength];
             date.CopyTo(destination);
             destination[date.Length] = SeparatorOf(in request);
-            digits[^SerialLength..].CopyTo(destination[(date.Length + 1)..]);
+            digits[^NumberLayout.SuffixLength..].CopyTo(destination[(date.Length + 1)..]);
         }
         else
         {
@@ -85,7 +80,7 @@ internal static class PnrFormatter
     public static bool TryWrite(Span<byte> utf8Destination, in FormatRequest request, out int bytesWritten)
     {
         // No longer than the destination, so that one too small is refused before the separator reads the clock.
-        Span<char> text = stackalloc char[LongestLength];
+        Span<char> text = stackalloc char[NumberLayout.LongestLength];
         if (TryWrite(text[..Math.Min(text.Length, utf8Destination.Length)], in request, out var length))
             return Encoding.ASCII.TryGetBytes(text[..length], utf8Destination, out bytesWritten);
 
@@ -108,7 +103,7 @@ internal static class PnrFormatter
                 or PnrFormat.LongFormatWithStandardSeparator => digits,
             PnrFormat.ShortFormat
                 or PnrFormat.ShortFormatWithSeparator
-                or PnrFormat.ShortFormatWithStandardSeparator => digits.AsSpan()[^SwedishIdParsing.ShortLength..],
+                or PnrFormat.ShortFormatWithStandardSeparator => digits.AsSpan()[^NumberLayout.ShortLength..],
             _ => throw new ArgumentOutOfRangeException(nameof(format), format, null)
         };
     }

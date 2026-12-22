@@ -49,7 +49,7 @@ public sealed record PersonalId : PhysicalPersonId,
         : throw new UnreachableException("A personnummer has the whole birth date.");
 
     /// <inheritdoc />
-    private protected override char GenderDigit => _normalised[10];
+    private protected override char GenderDigit => _normalised[NumberLayout.GenderDigitIndex];
 
     /// <summary>The age in whole years on a date.</summary>
     /// <param name="today">The date to give the age on.</param>
@@ -217,7 +217,7 @@ public sealed record PersonalId : PhysicalPersonId,
     /// <returns>A <see cref="PersonalId" /> wrapping the provided digits.</returns>
     internal static PersonalId FromValidated(string normalised12)
     {
-        Debug.Assert(normalised12.Length == 12);
+        Debug.Assert(normalised12.Length == NumberLayout.LongLength);
         return new PersonalId(normalised12);
     }
 

@@ -29,12 +29,6 @@ internal static class SwedishIdParsing
     /// <summary>Splits a year into its century and its last two digits.</summary>
     public const int YearsPerCentury = 100;
 
-    /// <summary>The digits of a number without its century, YYMMDDNNNN.</summary>
-    public const int ShortLength = 10;
-
-    /// <summary>The digits of a century written before a number.</summary>
-    private const int CenturyLength = 2;
-
     /// <summary>
     ///     The first birth year accepted, for personnummer, samordningsnummer and sole traders. Library policy, not
     ///     law: Skatteverket's SKV 704 and the KU schema 12.0 give a person's number the centuries 18, 19 and 20.
@@ -50,6 +44,18 @@ internal static class SwedishIdParsing
     ///     out 40-49, 65, 67 and 69. Those are accepted, because no other source excludes them.
     /// </summary>
     private const int MinimumLegalPersonPrefix = 10;
+
+    /// <summary>
+    ///     The lowest month digits of a legal person's number, whose third digit is at least 2, so that it is never a
+    ///     person's month, 00-12.
+    /// </summary>
+    private const int MinimumLegalPersonMonth = 20;
+
+    /// <summary>
+    ///     What twelve-character file formats write before a legal person's ten digits, where a person's number has its
+    ///     century: Skatteverket's CRS technical description 1.1, 4.1, and SCB's PeOrgNr. It is not part of the number.
+    /// </summary>
+    private const int FileFormatPrefix = 16;
 
     /// <summary>
     ///     The serial that no person's number has: SKV 704 and SKV 707 give the series 001-999. A legal person's number
@@ -154,7 +160,8 @@ internal static class SwedishIdParsing
     private static bool TryReadMonthAndDay(ReadOnlySpan<char> tenDigits, out int month, out int encodedDay)
     {
         encodedDay = 0;
-        return TryReadTwoDigits(tenDigits, 2, out month) && TryReadTwoDigits(tenDigits, 4, out encodedDay);
+        return TryReadTwoDigits(tenDigits, NumberLayout.MonthOffset, out month) &&
+               TryReadTwoDigits(tenDigits, NumberLayout.DayOffset, out encodedDay);
     }
 
     /// <summary>The year of a century and its last two digits, as written.</summary>
@@ -228,7 +235,8 @@ internal static class SwedishIdParsing
         if (body.IsEmpty) return InvalidIdNumberReason.Empty;
         if (body.StartsWith(SwedishOfficialId.CountryCode, StringComparison.Ordinal))
             body = body[SwedishOfficialId.CountryCode.Length..];
-        return body.Length - body.Count('-') - body.Count('+') is 10 or 12
+        return body.Length - body.Count(CentenarySeparator.Hyphen) - body.Count(CentenarySeparator.Plus)
+            is NumberLayout.ShortLength or NumberLayout.LongLength
             ? InvalidIdNumberReason.InvalidFormat
             : InvalidIdNumberReason.InvalidLength;
     }
@@ -256,53 +264,46 @@ internal static class SwedishIdParsing
 
         var trimmed = input.Trim();
 
-        // The length must be one of:
-        //   10 — YYMMDDNNNN
-        //   11 — YYMMDD?NNNN (delimiter present, no century)
-        //   12 — YYYYMMDDNNNN
-        //   13 — YYYYMMDD?NNNN (century + delimiter)
-        if (trimmed.Length is < 10 or > 13) return false;
+        // YYMMDDNNNN, YYMMDD?NNNN, YYYYMMDDNNNN or YYYYMMDD?NNNN, with ? a delimiter.
+        if (trimmed.Length is < NumberLayout.ShortLength or > NumberLayout.LongestLength) return false;
 
-        // ─── Delimiter (if present) sits exactly 4 chars from the end ───
-        // Length ≥ 10 (guarded above) implies delimiter position ≥ 5, so no further bound check needed.
-        var hasDelimiter = TryReadDelimiter(trimmed, trimmed.Length - 5, out var delimiter);
+        // A delimiter sits right before the suffix; the length guarded above leaves room for it.
+        var hasDelimiter = TryReadDelimiter(trimmed, trimmed.Length - NumberLayout.SuffixLength - 1, out var delimiter);
         var effectiveLen = trimmed.Length - (hasDelimiter ? 1 : 0);
 
-        // ─── Determine grammar shape from digit-only length: 10 (no century) or 12 (with century) ───
         bool hasCentury;
         switch (effectiveLen)
         {
-            case 10: hasCentury = false; break;
-            case 12: hasCentury = true; break;
+            case NumberLayout.ShortLength: hasCentury = false; break;
+            case NumberLayout.LongLength: hasCentury = true; break;
             default: return false;
         }
 
         var p = 0;
 
-        // ─── Optional 2-digit century ───
+        // CC
         var centuryValue = 0;
         if (hasCentury)
         {
             if (!TryReadTwoDigits(trimmed, p, out centuryValue)) return false;
-            p += 2;
+            p += NumberLayout.CenturyLength;
         }
 
-        // ─── YYMMDD — 6 mandatory digits ───
+        // YYMMDD
         var yearStart = p;
         if (!TryReadTwoDigits(trimmed, p, out var year)) return false;
-        p += 2;
+        p += NumberLayout.FieldLength;
         if (!TryReadTwoDigits(trimmed, p, out var month)) return false;
-        p += 2;
+        p += NumberLayout.FieldLength;
         if (!TryReadTwoDigits(trimmed, p, out var day)) return false;
-        p += 2;
+        p += NumberLayout.FieldLength;
 
-        // ─── Optional delimiter (already detected above; just advance past it) ───
         if (hasDelimiter) p++;
 
-        // ─── 4-digit unique suffix ───
+        // NNNC
         var uniqueStart = p;
-        if (!TryValidateDigits(trimmed, p, 4)) return false;
-        p += 4;
+        if (!TryValidateDigits(trimmed, p, NumberLayout.SuffixLength)) return false;
+        p += NumberLayout.SuffixLength;
 
         if (p != trimmed.Length) return false;
 
@@ -364,7 +365,7 @@ internal static class SwedishIdParsing
     private static bool TryReadDelimiter(ReadOnlySpan<char> span, int offset, out char delimiter)
     {
         if ((uint)offset < (uint)span.Length
-            && (span[offset] == '-' || span[offset] == '+'))
+            && span[offset] is CentenarySeparator.Hyphen or CentenarySeparator.Plus)
         {
             delimiter = span[offset];
             return true;
@@ -401,7 +402,7 @@ internal static class SwedishIdParsing
     [Pure]
     private static InvalidIdNumberReason? RejectCheckDigit(in SwedishIdSpanMatch match)
     {
-        Span<char> tenDigits = stackalloc char[ShortLength];
+        Span<char> tenDigits = stackalloc char[NumberLayout.ShortLength];
         match.CopyTenDigitsTo(tenDigits);
         return SwedishLuhnAlgorithm.IsValid(tenDigits) ? null : InvalidIdNumberReason.InvalidChecksum;
     }
@@ -422,10 +423,10 @@ internal static class SwedishIdParsing
         InvalidIdNumberReason? rejection;
         switch (match.Month)
         {
-            case >= 20:
+            case >= MinimumLegalPersonMonth:
                 // Legal person: month and day are not calendar values, and only the file-format prefix "16" may
                 // stand where a person's number has its century.
-                rejection = personCentury is null or 16 && match.Year >= MinimumLegalPersonPrefix
+                rejection = personCentury is null or FileFormatPrefix && match.Year >= MinimumLegalPersonPrefix
                     ? RejectCheckDigit(in match)
                     : InvalidIdNumberReason.InvalidFormat;
                 personCentury = null;
@@ -461,7 +462,7 @@ internal static class SwedishIdParsing
         // Source has no surrounding whitespace, so equal lengths mean that s had none either.
         if (match.Source.Length == s.Length && match.Delimiter == '\0' && match.HasCentury == century.HasValue) return s;
 
-        Span<char> tenDigits = stackalloc char[ShortLength];
+        Span<char> tenDigits = stackalloc char[NumberLayout.ShortLength];
         match.CopyTenDigitsTo(tenDigits);
         return century is { } known ? WithCentury(known, tenDigits) : new string(tenDigits);
     }
@@ -473,10 +474,10 @@ internal static class SwedishIdParsing
     public static string WithCentury(int century, ReadOnlySpan<char> tenDigits)
     {
         Debug.Assert(century is >= 0 and < YearsPerCentury);
-        Debug.Assert(tenDigits.Length == ShortLength);
-        Span<char> digits = stackalloc char[CenturyLength + ShortLength];
+        Debug.Assert(tenDigits.Length == NumberLayout.ShortLength);
+        Span<char> digits = stackalloc char[NumberLayout.LongLength];
         century.TryFormat(digits, out _, "D2", CultureInfo.InvariantCulture);
-        tenDigits.CopyTo(digits[CenturyLength..]);
+        tenDigits.CopyTo(digits[NumberLayout.CenturyLength..]);
         return new string(digits);
     }
 }
