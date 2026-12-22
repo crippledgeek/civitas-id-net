@@ -8,6 +8,7 @@ using Civitas.Id.Sweden.Format;
 
 // Generated numbers, so the smoke test holds none written by hand; the organisation number is a legal person's.
 const int seed = 1;
+Console.WriteLine(Type.GetType(Environment.GetEnvironmentVariable("T") ?? "System.String")!.GetMethods().Length);
 var personnummer = PersonalIdFaker.WithSeed(seed).Generate().LongFormat();
 var samordningsnummer = CoordinationIdFaker.WithSeed(seed).Generate().LongFormat();
 var organisationsnummer = OrganisationIdFaker.WithSeed(seed).GenerateOrganisationNumber().LongFormat();
