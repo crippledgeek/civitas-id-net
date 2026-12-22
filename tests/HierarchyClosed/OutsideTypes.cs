@@ -1,6 +1,5 @@
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Fakers;
-using Civitas.Id.Sweden.Format;
 
 namespace HierarchyClosed;
 
@@ -11,7 +10,6 @@ internal sealed record OutsideOfficialId(SwedishOfficialId Source) : SwedishOffi
 {
     public override string LongFormat() => "";
     public override string ShortFormat() => "";
-    public override string Format(PnrFormat format) => "";
 }
 
 internal sealed record OutsidePersonId(PhysicalPersonId Source) : PhysicalPersonId(Source)

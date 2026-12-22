@@ -29,8 +29,6 @@ namespace Civitas.Id.Sweden.Core;
 [JsonConverter(typeof(OrganisationIdJsonConverter))]
 public sealed record OrganisationId : SwedishOfficialId,
     ISpanParsable<OrganisationId>,
-    ISpanFormattable,
-    IUtf8SpanFormattable,
     IUtf8SpanParsable<OrganisationId>
 {
     /// <summary>
@@ -276,42 +274,6 @@ public sealed record OrganisationId : SwedishOfficialId,
         return _tenDigits;
     }
 
-    /// <inheritdoc />
-    /// <remarks>
-    ///     Per Lag (1974:174) §4, organisationsnummer is 10 digits. ALL six <see cref="PnrFormat" />
-    ///     variants produce 10-digit output regardless of underlying type. For 12-digit personnummer
-    ///     views of Enskild firma, use <see cref="ToPhysicalPersonId" />.
-    ///     The "WithSeparator" variants infer the separator from the calendar year (see
-    ///     <see cref="PnrFormat" />): '+' for an Enskild firma from the year the bearer turns 100,
-    ///     otherwise '-'. The "WithStandardSeparator" variants always use '-'.
-    /// </remarks>
-    public override string Format(PnrFormat format)
-    {
-        return PnrFormatter.Write(RequestFor(format, ReferenceDate.Now));
-    }
-
-    /// <summary>
-    ///     Formats the organisation number using <paramref name="timeProvider" />
-    ///     for any time-dependent decisions (e.g. an Enskild firma's "+" separator,
-    ///     from the calendar year the bearer turns 100). The provider's <see cref="TimeProvider.LocalTimeZone" />
-    ///     is intentionally ignored — the timezone is library-fixed to
-    ///     <c>Europe/Stockholm</c>.
-    /// </summary>
-    /// <param name="format">The desired output format.</param>
-    /// <param name="timeProvider">The time provider used to determine the current Stockholm date.</param>
-    /// <returns>The formatted organisation number string.</returns>
-    /// <exception cref="ArgumentNullException">
-    ///     Thrown when <paramref name="timeProvider" /> is <see langword="null" />.
-    /// </exception>
-    /// <exception cref="InvalidOperationException">
-    ///     The format infers the separator of a sole trader's number, and the host has no data for the time zone
-    ///     <c>Europe/Stockholm</c>.
-    /// </exception>
-    public string Format(PnrFormat format, TimeProvider timeProvider)
-    {
-        return PnrFormatter.Write(RequestFor(format, ReferenceDate.From(timeProvider)));
-    }
-
     /// <summary>
     ///     Parses an organisationsnummer. The <paramref name="today" /> parameter
     ///     is accepted for API consistency with <see cref="PersonalId.Parse(string, DateOnly)" />
@@ -384,26 +346,6 @@ public sealed record OrganisationId : SwedishOfficialId,
         return TryParse(SwedishIdParsing.TextOf(s), out result);
     }
 
-    /// <summary>
-    ///     Formats this organisationsnummer using <paramref name="today" /> as the
-    ///     reference date for inferring the separator (Enskild firma only: '+' from the calendar
-    ///     year the bearer turns 100).
-    ///     Fully deterministic — does not read any clock.
-    /// </summary>
-    /// <param name="format">The desired output format.</param>
-    /// <param name="today">
-    ///     The reference date whose year chooses between <c>-</c> and <c>+</c>
-    ///     separators in <see cref="PnrFormat.LongFormatWithSeparator" /> and
-    ///     <see cref="PnrFormat.ShortFormatWithSeparator" />: only Enskild firma
-    ///     organisationsnummer (with a personnummer or samordningsnummer bearer)
-    ///     take <c>+</c>, from the calendar year the bearer turns 100.
-    ///     Legal-person numbers always use <c>-</c>.
-    /// </param>
-    /// <returns>The formatted organisationsnummer string.</returns>
-    [Pure]
-    public string Format(PnrFormat format, DateOnly today)
-        => PnrFormatter.Write(RequestFor(format, ReferenceDate.At(today)));
-
     private protected override FormatRequest RequestFor(PnrFormat format, ReferenceDate writtenOn)
     {
         return new FormatRequest
@@ -413,74 +355,6 @@ public sealed record OrganisationId : SwedishOfficialId,
             Format = format,
             WrittenOn = writtenOn
         };
-    }
-
-    /// <summary>
-    ///     Returns a culture-invariant <see cref="string"/> representation using
-    ///     the given format specifier. Recognised values: <c>null</c> / <c>""</c> /
-    ///     <c>"L"</c> = LongFormat (10 digits); <c>"S"</c> = ShortFormat (10
-    ///     digits); <c>"LD"</c>/<c>"SD"</c> = with '-' separator;
-    ///     <c>"LI"</c>/<c>"SI"</c> = with inferred '+'/'-' separator.
-    /// </summary>
-    /// <param name="format">The format string (see summary).</param>
-    /// <param name="formatProvider">Accepted and ignored — Swedish IDs are culture-invariant.</param>
-    /// <returns>The formatted organisation number.</returns>
-    /// <exception cref="FormatException">When <paramref name="format"/> is not recognised.</exception>
-    /// <exception cref="InvalidOperationException">
-    ///     The format infers the separator of a sole trader's number, and the host has no data for the time zone
-    ///     <c>Europe/Stockholm</c>.
-    /// </exception>
-    public string ToString(string? format, IFormatProvider? formatProvider)
-    {
-        return Format(PnrFormatter.FormatOf(format));
-    }
-
-    /// <summary>
-    ///     Tries to format the organisation number into <paramref name="destination"/>
-    ///     as a span of characters. Zero allocation when <paramref name="destination"/>
-    ///     is large enough.
-    /// </summary>
-    /// <param name="destination">The destination buffer to write to.</param>
-    /// <param name="charsWritten">The number of characters written on success.</param>
-    /// <param name="format">The format specifier. See <see cref="ToString(string?, IFormatProvider?)"/>.</param>
-    /// <param name="provider">Accepted and ignored — Swedish IDs are culture-invariant.</param>
-    /// <returns>
-    ///     <see langword="true"/> if the formatted value fit in
-    ///     <paramref name="destination"/>; otherwise <see langword="false"/>.
-    /// </returns>
-    /// <exception cref="InvalidOperationException">
-    ///     The format infers the separator of a sole trader's number, and the host has no data for the time zone
-    ///     <c>Europe/Stockholm</c>.
-    /// </exception>
-    public bool TryFormat(
-        Span<char> destination,
-        out int charsWritten,
-        ReadOnlySpan<char> format,
-        IFormatProvider? provider)
-    {
-        return PnrFormatter.TryWrite(destination, RequestFor(PnrFormatter.FormatOf(format), ReferenceDate.Now), out charsWritten);
-    }
-
-    /// <summary>
-    ///     Writes the formatted organisation number into <paramref name="destination"/>
-    ///     using <paramref name="today"/> as the reference date for inferring the separator,
-    ///     '+' from the calendar year the bearer turns 100. Deterministic — does not read any clock.
-    /// </summary>
-    /// <param name="destination">The destination buffer to write to.</param>
-    /// <param name="format">The desired output format.</param>
-    /// <param name="today">The reference date whose year decides the '+' separator.</param>
-    /// <param name="charsWritten">The number of characters written on success.</param>
-    /// <returns>
-    ///     <see langword="true"/> if the formatted value fit in
-    ///     <paramref name="destination"/>; otherwise <see langword="false"/>.
-    /// </returns>
-    public bool TryFormat(
-        Span<char> destination,
-        PnrFormat format,
-        DateOnly today,
-        out int charsWritten)
-    {
-        return PnrFormatter.TryWrite(destination, RequestFor(format, ReferenceDate.At(today)), out charsWritten);
     }
 
     /// <summary>A sole trader's year of birth; null when it is unknown, and for a legal person.</summary>
@@ -495,56 +369,6 @@ public sealed record OrganisationId : SwedishOfficialId,
     /// </summary>
     /// <returns>The canonical 10-digit string.</returns>
     public override string ToString() => _tenDigits;
-
-    // ── IUtf8SpanFormattable ──
-
-    /// <summary>
-    ///     Tries to format the organisation number into <paramref name="utf8Destination"/>
-    ///     as a span of UTF-8 bytes. Swedish IDs are pure ASCII, so encoding is
-    ///     one byte per character; zero allocation when the destination is large
-    ///     enough.
-    /// </summary>
-    /// <param name="utf8Destination">The destination byte buffer.</param>
-    /// <param name="bytesWritten">The number of bytes written on success.</param>
-    /// <param name="format">The format specifier. See <see cref="ToString(string?, IFormatProvider?)"/>.</param>
-    /// <param name="provider">Accepted and ignored — Swedish IDs are culture-invariant.</param>
-    /// <returns>
-    ///     <see langword="true"/> if the formatted value fit; otherwise
-    ///     <see langword="false"/>.
-    /// </returns>
-    /// <exception cref="InvalidOperationException">
-    ///     The format infers the separator of a sole trader's number, and the host has no data for the time zone
-    ///     <c>Europe/Stockholm</c>.
-    /// </exception>
-    public bool TryFormat(
-        Span<byte> utf8Destination,
-        out int bytesWritten,
-        ReadOnlySpan<char> format,
-        IFormatProvider? provider)
-    {
-        return PnrFormatter.TryWrite(utf8Destination, RequestFor(PnrFormatter.FormatOf(format), ReferenceDate.Now), out bytesWritten);
-    }
-
-    /// <summary>
-    ///     Writes the formatted organisation number into <paramref name="utf8Destination"/>
-    ///     as UTF-8 bytes using <paramref name="today"/> as the reference date for
-    ///     inferring the separator, '+' from the calendar year the bearer turns 100. Deterministic — does not read any clock.
-    /// </summary>
-    /// <param name="utf8Destination">The destination byte buffer.</param>
-    /// <param name="format">The desired output format.</param>
-    /// <param name="today">The reference date whose year decides the '+' separator.</param>
-    /// <param name="bytesWritten">The number of bytes written on success.</param>
-    /// <returns>
-    ///     <see langword="true"/> if the formatted value fit; otherwise <see langword="false"/>.
-    /// </returns>
-    public bool TryFormat(
-        Span<byte> utf8Destination,
-        PnrFormat format,
-        DateOnly today,
-        out int bytesWritten)
-    {
-        return PnrFormatter.TryWrite(utf8Destination, RequestFor(format, ReferenceDate.At(today)), out bytesWritten);
-    }
 
     // ── IUtf8SpanParsable<OrganisationId> ──
 

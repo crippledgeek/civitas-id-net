@@ -1,6 +1,10 @@
 using System.Diagnostics;
+using System.Globalization;
+using System.Text;
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Errors;
+using Civitas.Id.Sweden.Format;
+using Civitas.Id.Sweden.Internal;
 using Civitas.Id.Sweden.Tests.Helpers;
 using Microsoft.Extensions.Time.Testing;
 
@@ -281,6 +285,46 @@ public class SwedishOfficialIdTests
             await Assert.That(() =>
                     SwedishOfficialId.ParseAny("not-an-id".AsSpan(), new DateOnly(2026, 5, 10)))
                 .Throws<InvalidIdNumberException>();
+        }
+    }
+
+    public class FormattingThroughTheBase
+    {
+        private static SwedishOfficialId Centenarian => SwedishOfficialId.ParseAny(OfficialNumbers.Centenarian.Long);
+
+        [Test]
+        [Arguments(0, true)]
+        [Arguments(-1, false)]
+        public async Task EveryDeterministicOverload_InfersTheSeparatorFromToday(int yearsFromTurning100, bool plus)
+        {
+            var id = Centenarian;
+            var hundredthBirthday = OfficialNumbers.Centenarian.BirthDate.AddYears(CentenarySeparator.CentenaryAge);
+            var today = hundredthBirthday.AddYears(yearsFromTurning100);
+            var expected = plus ? OfficialNumbers.Centenarian.ShortWithPlus : OfficialNumbers.Centenarian.ShortWithHyphen;
+            Span<char> chars = stackalloc char[expected.Length];
+            Span<byte> bytes = stackalloc byte[expected.Length];
+            var wroteChars = id.TryFormat(chars, PnrFormat.ShortFormatWithSeparator, today, out var charCount);
+            var wroteBytes = id.TryFormat(bytes, PnrFormat.ShortFormatWithSeparator, today, out var byteCount);
+            string[] written =
+            [
+                id.Format(PnrFormat.ShortFormatWithSeparator, today),
+                wroteChars ? new string(chars[..charCount]) : string.Empty,
+                wroteBytes ? Encoding.UTF8.GetString(bytes[..byteCount]) : string.Empty
+            ];
+            await Assert.That(written.IndexesWhere(text => text != expected)).IsEmpty();
+        }
+
+        [Test]
+        public async Task SpanFormatting_RefusesADestinationOneTooShort()
+        {
+            var id = Centenarian;
+            var length = OfficialNumbers.Centenarian.Long.Length;
+            bool[] wrote =
+            [
+                id.TryFormat(new char[length - 1], out _, "L", CultureInfo.InvariantCulture),
+                id.TryFormat(new byte[length - 1], out _, "L", CultureInfo.InvariantCulture)
+            ];
+            await Assert.That(wrote).DoesNotContain(true);
         }
     }
 

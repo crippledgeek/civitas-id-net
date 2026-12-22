@@ -20,7 +20,7 @@ namespace Civitas.Id.Sweden.Core;
 ///     that rely on it.
 /// </remarks>
 [JsonConverter(typeof(PhysicalPersonIdJsonConverter))]
-public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, IUtf8SpanFormattable
+public abstract record PhysicalPersonId : SwedishOfficialId
 {
     /// <summary>Canonical 12-digit normalised form (YYYYMMDDXXXX).</summary>
     /// <remarks>
@@ -183,36 +183,6 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     [Pure]
     public override string ShortFormat() => _normalised[2..];
 
-    /// <inheritdoc />
-    public override string Format(PnrFormat format) => PnrFormatter.Write(RequestFor(format, ReferenceDate.Now));
-
-    /// <summary>
-    ///     Formats using <paramref name="timeProvider"/> for inferring the separator,
-    ///     "+" from the calendar year the person turns 100.
-    /// </summary>
-    /// <param name="format">The desired output format.</param>
-    /// <param name="timeProvider">Time provider for "as of" determination.</param>
-    /// <returns>The formatted ID string.</returns>
-    /// <exception cref="ArgumentNullException">
-    ///     Thrown when <paramref name="timeProvider"/> is <see langword="null"/>.
-    /// </exception>
-    /// <exception cref="InvalidOperationException">
-    ///     The format infers the separator of a person's number, and the host has no data for the time zone
-    ///     <c>Europe/Stockholm</c>.
-    /// </exception>
-    public string Format(PnrFormat format, TimeProvider timeProvider)
-        => PnrFormatter.Write(RequestFor(format, ReferenceDate.From(timeProvider)));
-
-    /// <summary>
-    ///     Formats using <paramref name="today"/> as the reference date for
-    ///     inferring the separator, "+" from the calendar year the person turns 100. Fully deterministic — no clock read.
-    /// </summary>
-    /// <param name="format">The desired output format.</param>
-    /// <param name="today">Reference date for separator inference.</param>
-    /// <returns>The formatted ID string.</returns>
-    [Pure]
-    public string Format(PnrFormat format, DateOnly today) => PnrFormatter.Write(RequestFor(format, ReferenceDate.At(today)));
-
     private protected override FormatRequest RequestFor(PnrFormat format, ReferenceDate writtenOn)
     {
         return new FormatRequest
@@ -232,126 +202,4 @@ public abstract record PhysicalPersonId : SwedishOfficialId, ISpanFormattable, I
     /// <returns>The canonical 12-digit YYYYMMDDXXXX string.</returns>
     public override string ToString() => _normalised;
 
-    /// <summary>
-    ///     Returns a culture-invariant <see cref="string"/> representation using
-    ///     the given format specifier. See <see cref="TryFormat(Span{char}, out int, ReadOnlySpan{char}, IFormatProvider?)"/> for the
-    ///     supported format strings.
-    /// </summary>
-    /// <param name="format">
-    ///     The format string. Recognised values: <c>null</c> / <c>""</c> / <c>"L"</c>
-    ///     = LongFormat; <c>"S"</c> = ShortFormat; <c>"LD"</c>/<c>"SD"</c>
-    ///     = long/short with '-' separator; <c>"LI"</c>/<c>"SI"</c> = long/short
-    ///     with the separator inferred: '+' from the calendar year the person turns 100, otherwise '-'.
-    /// </param>
-    /// <param name="formatProvider">Accepted and ignored — Swedish IDs are culture-invariant.</param>
-    /// <returns>The formatted ID string.</returns>
-    /// <exception cref="FormatException">When <paramref name="format"/> is not recognised.</exception>
-    /// <exception cref="InvalidOperationException">
-    ///     The format infers the separator of a person's number, and the host has no data for the time zone
-    ///     <c>Europe/Stockholm</c>.
-    /// </exception>
-    public string ToString(string? format, IFormatProvider? formatProvider)
-    {
-        return Format(PnrFormatter.FormatOf(format));
-    }
-
-    /// <summary>
-    ///     Tries to format the ID into <paramref name="destination"/> as a span
-    ///     of characters. Zero allocation when <paramref name="destination"/> is
-    ///     large enough.
-    /// </summary>
-    /// <param name="destination">The destination buffer to write to.</param>
-    /// <param name="charsWritten">The number of characters written on success.</param>
-    /// <param name="format">
-    ///     The format specifier. See <see cref="ToString(string?, IFormatProvider?)"/>
-    ///     for the supported values.
-    /// </param>
-    /// <param name="provider">Accepted and ignored — Swedish IDs are culture-invariant.</param>
-    /// <returns>
-    ///     <see langword="true"/> if the formatted value fit in
-    ///     <paramref name="destination"/>; otherwise <see langword="false"/>.
-    /// </returns>
-    /// <exception cref="InvalidOperationException">
-    ///     The format infers the separator of a person's number, and the host has no data for the time zone
-    ///     <c>Europe/Stockholm</c>.
-    /// </exception>
-    public bool TryFormat(
-        Span<char> destination,
-        out int charsWritten,
-        ReadOnlySpan<char> format,
-        IFormatProvider? provider)
-    {
-        return PnrFormatter.TryWrite(destination, RequestFor(PnrFormatter.FormatOf(format), ReferenceDate.Now), out charsWritten);
-    }
-
-    /// <summary>
-    ///     Writes the formatted ID into <paramref name="destination"/> using
-    ///     <paramref name="today"/> as the reference date for inferring the separator, '+' from
-    ///     the calendar year the person turns 100. Deterministic — does not read any clock.
-    /// </summary>
-    /// <param name="destination">The destination buffer to write to.</param>
-    /// <param name="format">The desired output format.</param>
-    /// <param name="today">The reference date whose year decides the '+' separator.</param>
-    /// <param name="charsWritten">The number of characters written on success.</param>
-    /// <returns>
-    ///     <see langword="true"/> if the formatted value fit in
-    ///     <paramref name="destination"/>; otherwise <see langword="false"/>.
-    /// </returns>
-    public bool TryFormat(
-        Span<char> destination,
-        PnrFormat format,
-        DateOnly today,
-        out int charsWritten)
-    {
-        return PnrFormatter.TryWrite(destination, RequestFor(format, ReferenceDate.At(today)), out charsWritten);
-    }
-
-    /// <summary>
-    ///     Tries to format the ID into <paramref name="utf8Destination"/> as a
-    ///     span of UTF-8 bytes. Swedish IDs are pure ASCII so the UTF-8 encoding
-    ///     is one byte per character; zero allocation when the destination is
-    ///     large enough.
-    /// </summary>
-    /// <param name="utf8Destination">The destination byte buffer.</param>
-    /// <param name="bytesWritten">The number of bytes written on success.</param>
-    /// <param name="format">The format specifier. See <see cref="ToString(string?, IFormatProvider?)"/>.</param>
-    /// <param name="provider">Accepted and ignored — Swedish IDs are culture-invariant.</param>
-    /// <returns>
-    ///     <see langword="true"/> if the formatted value fit; otherwise
-    ///     <see langword="false"/> with <paramref name="bytesWritten"/> = 0.
-    /// </returns>
-    /// <exception cref="InvalidOperationException">
-    ///     The format infers the separator of a person's number, and the host has no data for the time zone
-    ///     <c>Europe/Stockholm</c>.
-    /// </exception>
-    public bool TryFormat(
-        Span<byte> utf8Destination,
-        out int bytesWritten,
-        ReadOnlySpan<char> format,
-        IFormatProvider? provider)
-    {
-        return PnrFormatter.TryWrite(utf8Destination, RequestFor(PnrFormatter.FormatOf(format), ReferenceDate.Now), out bytesWritten);
-    }
-
-    /// <summary>
-    ///     Writes the formatted ID into <paramref name="utf8Destination"/> as UTF-8
-    ///     bytes using <paramref name="today"/> as the reference date for inferring the separator,
-    ///     '+' from the calendar year the person turns 100. Deterministic — does not read any clock.
-    /// </summary>
-    /// <param name="utf8Destination">The destination byte buffer.</param>
-    /// <param name="format">The desired output format.</param>
-    /// <param name="today">The reference date whose year decides the '+' separator.</param>
-    /// <param name="bytesWritten">The number of bytes written on success.</param>
-    /// <returns>
-    ///     <see langword="true"/> if the formatted value fit; otherwise
-    ///     <see langword="false"/>.
-    /// </returns>
-    public bool TryFormat(
-        Span<byte> utf8Destination,
-        PnrFormat format,
-        DateOnly today,
-        out int bytesWritten)
-    {
-        return PnrFormatter.TryWrite(utf8Destination, RequestFor(format, ReferenceDate.At(today)), out bytesWritten);
-    }
 }

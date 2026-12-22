@@ -229,6 +229,9 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   and 6 is not reused. (#128)
 
 ### Added
+- **Civitas.Id.Sweden**: `SwedishOfficialId` implements `ISpanFormattable` and `IUtf8SpanFormattable`, and every
+  `Format` and `TryFormat` overload, the date and clock ones included, can be called on a `SwedishOfficialId` without
+  first finding out which kind of number it is. (#171)
 - **Civitas.Id.Sweden**: `SwedishIdTypeConverter<TId>` and `SwedishIdJsonConverter<TId>`, the common base classes of
   the four type converters and of the JSON converters of the five ID types, which now derive from them instead of
   directly from `TypeConverter` and `JsonConverter<T>`. Their constructors are `private protected`, so code outside the
