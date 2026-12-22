@@ -32,6 +32,9 @@ internal static class SwedishIdParsing
     /// <summary>The digits of a number without its century, YYMMDDNNNN.</summary>
     public const int ShortLength = 10;
 
+    /// <summary>The digits of a century written before a number.</summary>
+    private const int CenturyLength = 2;
+
     /// <summary>
     ///     The first birth year accepted, for personnummer, samordningsnummer and sole traders. Library policy, not
     ///     law: Skatteverket's SKV 704 and the KU schema 12.0 give a person's number the centuries 18, 19 and 20.
@@ -441,11 +444,22 @@ internal static class SwedishIdParsing
         // Source has no surrounding whitespace, so equal lengths mean that s had none either.
         if (match.Source.Length == s.Length && match.Delimiter == '\0' && match.HasCentury == century.HasValue) return s;
 
-        const int centuryLength = 2;
-        Span<char> digits = stackalloc char[centuryLength + ShortLength];
-        century?.TryFormat(digits, out _, "D2", CultureInfo.InvariantCulture);
-        match.CopyTenDigitsTo(digits[centuryLength..]);
+        Span<char> tenDigits = stackalloc char[ShortLength];
+        match.CopyTenDigitsTo(tenDigits);
+        return century is { } known ? WithCentury(known, tenDigits) : new string(tenDigits);
+    }
 
-        return new string(century is null ? digits[centuryLength..] : digits);
+    /// <summary>The twelve digits of a number: <paramref name="century" /> in two digits before its ten.</summary>
+    /// <param name="century">The century, from 0 to 99.</param>
+    /// <param name="tenDigits">The number without its century.</param>
+    [Pure]
+    public static string WithCentury(int century, ReadOnlySpan<char> tenDigits)
+    {
+        Debug.Assert(century is >= 0 and < YearsPerCentury);
+        Debug.Assert(tenDigits.Length == ShortLength);
+        Span<char> digits = stackalloc char[CenturyLength + ShortLength];
+        century.TryFormat(digits, out _, "D2", CultureInfo.InvariantCulture);
+        tenDigits.CopyTo(digits[CenturyLength..]);
+        return new string(digits);
     }
 }

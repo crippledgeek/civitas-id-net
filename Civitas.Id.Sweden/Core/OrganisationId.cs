@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
 using Civitas.Id.Sweden.Errors;
@@ -183,7 +182,7 @@ public sealed record OrganisationId : SwedishOfficialId,
 
     /// <summary>A sole trader's personnummer or samordningsnummer in 12 digits; null for any other number.</summary>
     private string? BearerTwelveDigits => _personCentury is { } century
-        ? century.ToString("00", CultureInfo.InvariantCulture) + _tenDigits
+        ? SwedishIdParsing.WithCentury(century, _tenDigits)
         : null;
 
     /// <summary>Parses an organisation number string. Throws on failure.</summary>
