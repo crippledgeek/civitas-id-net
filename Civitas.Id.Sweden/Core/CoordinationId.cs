@@ -126,16 +126,6 @@ public sealed record CoordinationId : PhysicalPersonId,
         return new CoordinationId(normalised12);
     }
 
-    /// <summary>
-    ///     Returns this samordningsnummer viewed as a sole-proprietor organisation number.
-    /// </summary>
-    /// <returns>An <see cref="OrganisationId" /> whose <see cref="OrganisationId.IsPersonNumber" /> is true.</returns>
-    [Pure]
-    public OrganisationId ToOrganisationId()
-    {
-        return OrganisationId.FromPhysicalPersonId(ShortFormat(), Century);
-    }
-
     /// <summary>Parses a samordningsnummer string. Throws <see cref="InvalidIdNumberException" /> on failure.</summary>
     /// <param name="s">The input string to parse.</param>
     /// <returns>A <see cref="CoordinationId" /> instance.</returns>

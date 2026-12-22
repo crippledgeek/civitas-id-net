@@ -52,6 +52,19 @@ public class CrossConversionTests
         }
     }
 
+    public class PhysicalPersonToOrganisation
+    {
+        [Test]
+        public async Task ToOrganisationId_OnTheBaseType_RoundTripsEitherKind()
+        {
+            PhysicalPersonId[] people = [PersonalId.Parse(ValidPersonalId), CoordinationId.Parse(ValidCoordinationId)];
+
+            var back = people.Select(person => person.ToOrganisationId().ToPhysicalPersonId());
+
+            await Assert.That(back.SequenceEqual(people)).IsTrue();
+        }
+    }
+
     public class OrganisationToPersonOfficial
     {
         [Test]

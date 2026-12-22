@@ -43,7 +43,7 @@ public sealed record OrganisationId : SwedishOfficialId,
     /// <summary>The canonical 10-digit form (no separator, no "16" prefix).</summary>
     private readonly string _tenDigits;
 
-    private OrganisationId(string tenDigits, int? personCentury = null)
+    private OrganisationId(string tenDigits, int? personCentury)
     {
         _tenDigits = tenDigits;
         _personCentury = personCentury;
@@ -125,56 +125,17 @@ public sealed record OrganisationId : SwedishOfficialId,
     }
 
     /// <summary>
-    ///     Internal factory for constructing an <see cref="OrganisationId" /> from a person
-    ///     official ID (PersonalId or CoordinationId). Bypasses the month &gt;= 20 validation
-    ///     because the caller has already validated the digits as a person ID, birth year included.
+    ///     Constructs an <see cref="OrganisationId" /> from digits that are already valid, without checking them again.
+    ///     Used by <see cref="PhysicalPersonId.ToOrganisationId" />, the parser and the <c>Civitas.Id.Sweden.Fakers</c>
+    ///     package, which have just validated or generated the digits.
     /// </summary>
-    /// <param name="tenDigits">The 10-digit canonical form (no separator, no "16" prefix).</param>
-    /// <param name="personCentury">
-    ///     The 2-digit century captured at parse time (e.g. 19 or 20). Required for round-tripping
-    ///     back to <see cref="PhysicalPersonId" /> with the correct birth year.
-    /// </param>
-    /// <returns>An OrganisationId wrapping the provided digits.</returns>
-    /// <exception cref="ArgumentException">When <paramref name="tenDigits" /> is not exactly 10 characters.</exception>
-    internal static OrganisationId FromPhysicalPersonId(string tenDigits, int personCentury)
-    {
-        ArgumentNullException.ThrowIfNull(tenDigits);
-        return tenDigits.Length != 10
-            ? throw new ArgumentException("Expected exactly 10 digits.", nameof(tenDigits))
-            : new OrganisationId(tenDigits, personCentury);
-    }
-
-    /// <summary>
-    ///     Internal factory for constructing an <see cref="OrganisationId" /> from
-    ///     an already-validated 10-digit normalised string. Skips re-parsing —
-    ///     caller MUST guarantee validity (correct length, valid Luhn, first
-    ///     two digits from 10 and third digit from 2).
-    /// </summary>
-    /// <remarks>
-    ///     Used by the <c>Civitas.Id.Sweden.Fakers</c> companion package to
-    ///     avoid redundant validation when it just generated the input.
-    ///     External callers should use <see cref="Parse(string)" /> instead.
-    /// </remarks>
     /// <param name="tenDigitsNormalised">The 10-digit canonical form (no separator, no "16" prefix).</param>
-    /// <returns>An OrganisationId wrapping the provided digits.</returns>
-    internal static OrganisationId FromValidated(string tenDigitsNormalised)
-    {
-        Debug.Assert(tenDigitsNormalised is not null);
-        Debug.Assert(tenDigitsNormalised.Length == 10);
-        return new OrganisationId(tenDigitsNormalised);
-    }
-
-    /// <summary>
-    ///     Internal factory: constructs an <see cref="OrganisationId"/> from an
-    ///     already-validated 10-digit body and the optional person-century
-    ///     captured during Enskild firma parsing, which gives an accepted birth year with it.
-    /// </summary>
-    /// <param name="tenDigitsNormalised">A valid 10-digit canonical body.</param>
     /// <param name="personCentury">
-    ///     The 2-digit century if the input was parsed as Enskild firma;
-    ///     <see langword="null"/> for legal-person organisation numbers.
+    ///     The 2-digit century of a sole trader's personnummer or samordningsnummer, which
+    ///     <see cref="ToPhysicalPersonId" /> needs for the birth year; <see langword="null" /> for a legal person.
     /// </param>
-    internal static OrganisationId FromValidated(string tenDigitsNormalised, int? personCentury)
+    /// <returns>An OrganisationId wrapping the provided digits.</returns>
+    internal static OrganisationId FromValidated(string tenDigitsNormalised, int? personCentury = null)
     {
         Debug.Assert(tenDigitsNormalised is not null);
         Debug.Assert(tenDigitsNormalised.Length == 10);
