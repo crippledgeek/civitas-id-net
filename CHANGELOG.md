@@ -220,6 +220,13 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
   calls decided: called before `AddCivitasIdSwedenAspNetCore()`, `AddCivitasIdSwedenJson` set a format that the API
   did not write, with no error; called after, it replaced a `JsonFormat` that the app had set. Code that reads
   `JsonFormat` gets null where it got `LongFormat`. (#126)
+- **Civitas.Id.Sweden**: removed `NullableExtensions` (`Map`, `Filter`, `Match` and `Bind` on a nullable reference type,
+  in `Civitas.Id.Sweden.Extensions`). Nothing in the library used them, and they have nothing to do with ID numbers.
+  Write the expression instead: `x is null ? null : f(x)` for `Map` and `Bind` (or `x?.Member` when `f` reads a
+  member), `x is not null && p(x) ? x : null` for `Filter`, and `x is null ? none() : some(x)` for `Match`. (#128)
+- **Civitas.Id.Sweden**: removed `InvalidIdNumberReason.UnknownOrganisationForm`, which no parser reported, so code
+  that handled it never ran. Delete that case. The other reasons keep their numbers, `UnsupportedIdType` 7 included,
+  and 6 is not reused. (#128)
 
 ### Added
 - **Civitas.Id.Sweden**: `SwedishIdTypeConverter<TId>` and `SwedishIdJsonConverter<TId>`, the common base classes of

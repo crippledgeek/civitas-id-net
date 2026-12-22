@@ -5,6 +5,9 @@ namespace Civitas.Id.Sweden.Errors;
 ///     order empty, length, format, date, check digit. One exception: a month or a day that the type never has, such as
 ///     month 13, is found before the serial 000.
 /// </summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1027:Mark enums with FlagsAttribute",
+    Justification = "One reason, never a combination. CA1027 reads the gap at 6, kept so stored values keep their " +
+                    "meaning, as bit flags; its documentation says to suppress it when values are not to be combined.")]
 public enum InvalidIdNumberReason
 {
     /// <summary>Failure reason was not specified.</summary>
@@ -38,12 +41,12 @@ public enum InvalidIdNumberReason
     /// <summary>The Luhn check digit does not match the computed value.</summary>
     InvalidChecksum,
 
-    /// <summary>Not reported by any parser: a number with an unknown organisation form is accepted.</summary>
-    UnknownOrganisationForm,
+    // 6 was UnknownOrganisationForm, removed in 2.0 because no parser reported it. This value stays 7, so a reason
+    // that version 1 stored as a number still reads as the same reason.
 
     /// <summary>
     ///     The input did not match any supported Swedish ID type. Reading a number of any type reports this for
     ///     everything but empty input and a wrong length.
     /// </summary>
-    UnsupportedIdType
+    UnsupportedIdType = 7
 }
