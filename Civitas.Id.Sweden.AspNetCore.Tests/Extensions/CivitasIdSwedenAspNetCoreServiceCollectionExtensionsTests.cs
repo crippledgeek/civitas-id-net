@@ -243,7 +243,7 @@ public class CivitasIdSwedenAspNetCoreServiceCollectionExtensionsTests
         {
             const PnrFormat format = PnrFormat.ShortFormat;
             await HostStart.AssertFailsValidation(
-                services => AspNetCoreRegistration.Register(services, overload, format), FailureFor(format));
+                services => AspNetCoreRegistration.Register(services, overload, format), FailureFor(format)).ConfigureAwait(false);
         }
 
         private static string FailureFor(PnrFormat format) =>
@@ -308,7 +308,7 @@ public class CivitasIdSwedenAspNetCoreServiceCollectionExtensionsTests
                     jsonPackageFirst,
                     static s => s.AddCivitasIdSwedenAspNetCore(static o => o.JsonFormat = PnrFormat.LongFormat),
                     static s => s.AddCivitasIdSwedenJson(static o => o.PersonnummerFormat = rejected)),
-                JsonFormats.FailureFor(nameof(CivitasIdSwedenJsonOptions.PersonnummerFormat), rejected));
+                JsonFormats.FailureFor(nameof(CivitasIdSwedenJsonOptions.PersonnummerFormat), rejected)).ConfigureAwait(false);
         }
 
         // A named instance is one the app configures and reads itself.

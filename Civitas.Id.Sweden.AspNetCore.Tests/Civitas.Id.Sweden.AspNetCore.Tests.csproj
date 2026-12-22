@@ -3,8 +3,6 @@
   <PropertyGroup>
     <!-- The fewest tests a run may count: a little below the number the project runs. -->
     <MinimumExpectedTests>295</MinimumExpectedTests>
-    <!-- CA2007: ConfigureAwait is unnecessary in test code (no synchronization context). -->
-    <NoWarn>$(NoWarn);CA2007</NoWarn>
     <!-- Required for the AspNetCore OpenAPI XML-comment source generator
          (activated by the integration test that calls MapOpenApi). -->
     <InterceptorsNamespaces>$(InterceptorsNamespaces);Microsoft.AspNetCore.OpenApi.Generated</InterceptorsNamespaces>

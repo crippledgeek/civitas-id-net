@@ -18,7 +18,8 @@ public class UseCivitasIdSwedenTests
         [Test]
         public async Task UseCivitasIdSweden_ReturnsSameBuilder_ForFluentChaining()
         {
-            await using var ctx = new RegistrationProbeContext();
+            var ctx = new RegistrationProbeContext();
+            await using var ctxDisposal = ctx.ConfigureAwait(false);
             // Side-effect-only: ensures the convention runs without throwing.
             await Assert.That(ctx.Model).IsNotNull();
         }
@@ -46,7 +47,8 @@ public class UseCivitasIdSwedenTests
         public async Task ConfigureConventions_RegistersTheConverterOfThePropertysType(MappedProperty mapped)
         {
             ArgumentNullException.ThrowIfNull(mapped);
-            await using var ctx = new RegistrationProbeContext();
+            var ctx = new RegistrationProbeContext();
+            await using var ctxDisposal = ctx.ConfigureAwait(false);
             var property = ctx.Model.FindEntityType(typeof(ProbeEntity))!.FindProperty(mapped.Property)!;
 
             await Assert.That(property.GetValueConverter()?.GetType()).IsEqualTo(mapped.Converter);

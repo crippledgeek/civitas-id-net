@@ -3,12 +3,8 @@
   <PropertyGroup>
     <!-- The fewest tests a run may count: a little below the number the project runs. -->
     <MinimumExpectedTests>48</MinimumExpectedTests>
-    <!--
-      Same NoWarn set as Civitas.Id.Sweden.EntityFrameworkCore.Tests:
-      CA2007 — TUnit async runtime has no SynchronizationContext.
-      CA2000 — SQLite :memory: fixture intentionally keeps the connection open.
-    -->
-    <NoWarn>$(NoWarn);CA2007;CA2000</NoWarn>
+    <!-- CA2000: the SQLite :memory: fixture intentionally keeps the connection open. -->
+    <NoWarn>$(NoWarn);CA2000</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

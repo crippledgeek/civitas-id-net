@@ -10,16 +10,18 @@ public class ErrorPathTests
         [Test]
         public async Task Returns400_ForUnparseableTypedRouteValue()
         {
-            await using var fx = await IntegrationTestFixture.CreateAsync();
-            var res = await fx.Client.GetAsync(new Uri($"/customers/{OfficialNumbers.Modern.WithLettersInSerial}", UriKind.Relative));
+            var fx = await IntegrationTestFixture.CreateAsync().ConfigureAwait(false);
+            await using var fxDisposal = fx.ConfigureAwait(false);
+            var res = await fx.Client.GetAsync(new Uri($"/customers/{OfficialNumbers.Modern.WithLettersInSerial}", UriKind.Relative)).ConfigureAwait(false);
             await Assert.That(res.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         }
 
         [Test]
         public async Task Returns400_ForInvalidChecksum()
         {
-            await using var fx = await IntegrationTestFixture.CreateAsync();
-            var res = await fx.Client.GetAsync(new Uri($"/customers/{OfficialNumbers.Modern.WithWrongCheckDigit}", UriKind.Relative));
+            var fx = await IntegrationTestFixture.CreateAsync().ConfigureAwait(false);
+            await using var fxDisposal = fx.ConfigureAwait(false);
+            var res = await fx.Client.GetAsync(new Uri($"/customers/{OfficialNumbers.Modern.WithWrongCheckDigit}", UriKind.Relative)).ConfigureAwait(false);
             await Assert.That(res.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         }
     }
@@ -29,8 +31,9 @@ public class ErrorPathTests
         [Test]
         public async Task ExceptionHandler_Returns_ProblemDetailsContentType()
         {
-            await using var fx = await IntegrationTestFixture.CreateAsync();
-            var res = await fx.Client.GetAsync(new Uri($"/customers-strict/{OfficialNumbers.Modern.WithLettersInSerial}", UriKind.Relative));
+            var fx = await IntegrationTestFixture.CreateAsync().ConfigureAwait(false);
+            await using var fxDisposal = fx.ConfigureAwait(false);
+            var res = await fx.Client.GetAsync(new Uri($"/customers-strict/{OfficialNumbers.Modern.WithLettersInSerial}", UriKind.Relative)).ConfigureAwait(false);
 
             await Assert.That(res.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
             await Assert.That(res.Content.Headers.ContentType?.MediaType)
@@ -40,12 +43,13 @@ public class ErrorPathTests
         [Test]
         public async Task ExceptionHandler_BodyContainsReasonAndRedactedInput()
         {
-            await using var fx = await IntegrationTestFixture.CreateAsync();
-            var res = await fx.Client.GetAsync(new Uri($"/customers-strict/{OfficialNumbers.Modern.WithLettersInSerial}", UriKind.Relative));
+            var fx = await IntegrationTestFixture.CreateAsync().ConfigureAwait(false);
+            await using var fxDisposal = fx.ConfigureAwait(false);
+            var res = await fx.Client.GetAsync(new Uri($"/customers-strict/{OfficialNumbers.Modern.WithLettersInSerial}", UriKind.Relative)).ConfigureAwait(false);
 
             await Assert.That(res.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
 
-            var body = await res.Content.ReadFromJsonAsync<JsonNode>();
+            var body = await res.Content.ReadFromJsonAsync<JsonNode>().ConfigureAwait(false);
             await Assert.That(body).IsNotNull();
             await Assert.That(body!["title"]?.ToString()).IsEqualTo("Invalid Swedish ID number");
             await Assert.That(body["status"]?.GetValue<int>()).IsEqualTo(400);
@@ -59,12 +63,13 @@ public class ErrorPathTests
         [Test]
         public async Task MalformedPersonalIdBody_Returns400()
         {
-            await using var fx = await IntegrationTestFixture.CreateAsync();
+            var fx = await IntegrationTestFixture.CreateAsync().ConfigureAwait(false);
+            await using var fxDisposal = fx.ConfigureAwait(false);
             using var content = new StringContent(
                 $"\"{OfficialNumbers.Modern.WithLettersInSerial}\"",
                 System.Text.Encoding.UTF8,
                 "application/json");
-            var res = await fx.Client.PostAsync(new Uri("/customers", UriKind.Relative), content);
+            var res = await fx.Client.PostAsync(new Uri("/customers", UriKind.Relative), content).ConfigureAwait(false);
 
             await Assert.That(res.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         }

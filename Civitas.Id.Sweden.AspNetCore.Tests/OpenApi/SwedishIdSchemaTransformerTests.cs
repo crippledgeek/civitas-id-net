@@ -53,7 +53,7 @@ public class SwedishIdSchemaTransformerTests
                 : type == typeof(CoordinationId) ? OfficialNumbers.CentenarianSamordningsnummer.Long
                 : OfficialNumbers.Centenarian.Long;
 
-            await UnprintedAssert.AreEqual(Describe(type).Example!.GetValue<string>(), expected);
+            await UnprintedAssert.AreEqual(Describe(type).Example!.GetValue<string>(), expected).ConfigureAwait(false);
         }
 
         [Test]

@@ -52,7 +52,7 @@ public sealed class OpenApiOptInTests
     [Test]
     public async Task AddCivitasIdSwedenSchemas_AppliesTransformerToEmittedDoc()
     {
-        var doc = await DocumentOf(static e => e.MapPost("/probe", ([FromBody] PersonalId id) => Results.Ok(id)));
+        var doc = await DocumentOf(static e => e.MapPost("/probe", ([FromBody] PersonalId id) => Results.Ok(id))).ConfigureAwait(false);
 
         // The request body schema for PersonalId is a $ref into components.schemas.
         // The transformer mutates the schema referenced by that $ref.
@@ -82,7 +82,7 @@ public sealed class OpenApiOptInTests
     public async Task AddCivitasIdSwedenSchemas_DescribesPartialBirthDateWhereItIsUsed(string property)
     {
         var doc = await DocumentOf(static e => e.MapPost("/probe",
-            static ([FromBody] BirthDates dates) => new BirthDates(dates.Optional ?? default, dates.Known)));
+            static ([FromBody] BirthDates dates) => new BirthDates(dates.Optional ?? default, dates.Known))).ConfigureAwait(false);
 
         var schemas = doc.GetProperty("components").GetProperty("schemas");
         var schema = schemas.GetProperty("BirthDates").GetProperty("properties").GetProperty(property);
@@ -101,7 +101,7 @@ public sealed class OpenApiOptInTests
     public async Task AddCivitasIdSwedenSchemas_KeepsTheAppsOwnDescription()
     {
         var doc = await DocumentOf(static e => e.MapPost("/probe",
-            static ([FromBody] Described body) => new Described(body.Born)));
+            static ([FromBody] Described body) => new Described(body.Born))).ConfigureAwait(false);
 
         var schema = doc.GetProperty("components").GetProperty("schemas")
             .GetProperty(nameof(Described)).GetProperty("properties").GetProperty("born");
@@ -120,7 +120,7 @@ public sealed class OpenApiOptInTests
         var doc = await DocumentOf(e => e.MapGet("/probe", static () => Results.Ok())
             .Produces(StatusCodes.Status200OK, collection)
             .Produces(StatusCodes.Status201Created, typeof(Tuple<>).MakeGenericType(collection))
-            .Produces(StatusCodes.Status202Accepted, SwedishIdSchemaTransformer.WithoutNullable(element)));
+            .Produces(StatusCodes.Status202Accepted, SwedishIdSchemaTransformer.WithoutNullable(element))).ConfigureAwait(false);
 
         var expected = Resolved(doc, ResponseSchema(doc, StatusCodes.Status202Accepted));
         var response = ResponseSchema(doc, StatusCodes.Status200OK);
@@ -142,7 +142,7 @@ public sealed class OpenApiOptInTests
             {
                 if (context.JsonTypeInfo.Type == typeof(PersonalId)) schema.Description += Marked;
                 return Task.CompletedTask;
-            }));
+            })).ConfigureAwait(false);
 
         var items = ResponseSchema(doc, StatusCodes.Status200OK).GetProperty("items");
 

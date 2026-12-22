@@ -41,8 +41,8 @@ public class TypedParameterStatusTests
     [MethodDataSource(nameof(MalformedRequests))]
     public async Task Malformed_InDevelopment_AnswersAsInProduction(string path)
     {
-        var development = await GetAsync(Environments.Development, path);
-        var production = await GetAsync(Environments.Production, path);
+        var development = await GetAsync(Environments.Development, path).ConfigureAwait(false);
+        var production = await GetAsync(Environments.Production, path).ConfigureAwait(false);
 
         await Assert.That(development.Status).IsEqualTo(HttpStatusCode.BadRequest);
         await Assert.That(development.MediaType).IsEqualTo(MediaTypeNames.Application.ProblemJson);
@@ -58,7 +58,7 @@ public class TypedParameterStatusTests
     [MethodDataSource(nameof(EnvironmentNames))]
     public async Task Valid_Gives200(string environment)
     {
-        var response = await GetAsync(environment, "/personal/" + ValidId());
+        var response = await GetAsync(environment, "/personal/" + ValidId()).ConfigureAwait(false);
 
         await Assert.That(response.Status).IsEqualTo(HttpStatusCode.OK);
     }
@@ -102,7 +102,7 @@ public class TypedParameterStatusTests
     [MethodDataSource(nameof(EnvironmentNames))]
     public async Task OrdinaryException_Stays500(string environment)
     {
-        var response = await GetAsync(environment, "/boom/" + ValidId());
+        var response = await GetAsync(environment, "/boom/" + ValidId()).ConfigureAwait(false);
 
         await Assert.That(response.Status).IsEqualTo(HttpStatusCode.InternalServerError);
     }
@@ -112,7 +112,7 @@ public class TypedParameterStatusTests
     [MethodDataSource(nameof(EnvironmentNames))]
     public async Task BadHttpRequestException_AnswersWithItsOwnStatus(string environment)
     {
-        var response = await GetAsync(environment, "/toolarge/" + ValidId());
+        var response = await GetAsync(environment, "/toolarge/" + ValidId()).ConfigureAwait(false);
 
         await Assert.That(response.Status).IsEqualTo(HttpStatusCode.RequestEntityTooLarge);
     }
@@ -120,7 +120,7 @@ public class TypedParameterStatusTests
     [Test]
     public async Task EndpointWithoutId_InDevelopment_AlsoGives400()
     {
-        var response = await GetAsync(Environments.Development, "/number?n=" + NotAnId);
+        var response = await GetAsync(Environments.Development, "/number?n=" + NotAnId).ConfigureAwait(false);
 
         await Assert.That(response.Status).IsEqualTo(HttpStatusCode.BadRequest);
     }
@@ -130,7 +130,7 @@ public class TypedParameterStatusTests
     {
         var response = await GetAsync(Environments.Development, "/personal/" + NotAnId, static services =>
             services.Configure<ExceptionHandlerOptions>(static o =>
-                o.StatusCodeSelector = static _ => StatusCodes.Status418ImATeapot));
+                o.StatusCodeSelector = static _ => StatusCodes.Status418ImATeapot)).ConfigureAwait(false);
 
         await Assert.That((int)response.Status).IsEqualTo(StatusCodes.Status418ImATeapot);
     }
@@ -140,7 +140,7 @@ public class TypedParameterStatusTests
     {
         var response = await GetAsync(Environments.Development, "/personal/" + NotAnId, static services =>
             services.Configure<ExceptionHandlerOptions>(static o =>
-                o.ExceptionHandler = static context => context.Response.WriteAsync(AppErrorBody)));
+                o.ExceptionHandler = static context => context.Response.WriteAsync(AppErrorBody))).ConfigureAwait(false);
 
         await Assert.That(response.Status).IsEqualTo(HttpStatusCode.InternalServerError);
         await Assert.That(response.Body).IsEqualTo(AppErrorBody);
@@ -150,7 +150,7 @@ public class TypedParameterStatusTests
     public async Task AppSettingsPassedDirectly_AreKept()
     {
         var response = await GetAsync(Environments.Development, "/personal/" + NotAnId, use: static app =>
-            app.UseExceptionHandler(AppErrorPath));
+            app.UseExceptionHandler(AppErrorPath)).ConfigureAwait(false);
 
         await Assert.That(response.Status).IsEqualTo(HttpStatusCode.InternalServerError);
         await Assert.That(response.Body).IsEqualTo(AppErrorBody);
@@ -173,7 +173,7 @@ public class TypedParameterStatusTests
                         .Configure<ExceptionHandlerOptions>(static o => o.ExceptionHandlingPath = "/no-such-page"),
                     Use = static app => app.UseExceptionHandler()
                 };
-                await GetAsync(setup, "/personal/" + NotAnId);
+                await GetAsync(setup, "/personal/" + NotAnId).ConfigureAwait(false);
             })
             .ThrowsExactly<InvalidOperationException>();
     }
@@ -182,7 +182,7 @@ public class TypedParameterStatusTests
     public async Task AppExceptionHandlerService_StartsFromTheExceptionsStatus()
     {
         var response = await GetAsync(Environments.Development, "/personal/" + NotAnId, static services =>
-            services.AddSingleton<IExceptionHandler>(new WritingHandler()));
+            services.AddSingleton<IExceptionHandler>(new WritingHandler())).ConfigureAwait(false);
 
         await Assert.That(response.Status).IsEqualTo(HttpStatusCode.BadRequest);
         await Assert.That(response.Body).IsEqualTo(AppErrorBody);
@@ -191,8 +191,8 @@ public class TypedParameterStatusTests
     [Test]
     public async Task MalformedIdInBody_InDevelopment_AnswersAsInProduction()
     {
-        var development = await PostMalformedBodyAsync(Environments.Development);
-        var production = await PostMalformedBodyAsync(Environments.Production);
+        var development = await PostMalformedBodyAsync(Environments.Development).ConfigureAwait(false);
+        var production = await PostMalformedBodyAsync(Environments.Production).ConfigureAwait(false);
 
         await Assert.That(development.Status).IsEqualTo(HttpStatusCode.BadRequest);
         await Assert.That(development.MediaType).IsEqualTo(MediaTypeNames.Application.ProblemJson);
@@ -205,7 +205,7 @@ public class TypedParameterStatusTests
     public async Task AppHandlingPath_IsKept()
     {
         var response = await GetAsync(Environments.Development, "/personal/" + NotAnId, static services =>
-            services.Configure<ExceptionHandlerOptions>(static o => o.ExceptionHandlingPath = AppErrorPath));
+            services.Configure<ExceptionHandlerOptions>(static o => o.ExceptionHandlingPath = AppErrorPath)).ConfigureAwait(false);
 
         await Assert.That(response.Status).IsEqualTo(HttpStatusCode.InternalServerError);
         await Assert.That(response.Body).IsEqualTo(AppErrorBody);
@@ -215,7 +215,7 @@ public class TypedParameterStatusTests
     public async Task ThrowingInProduction_AlsoGives400()
     {
         var response = await GetAsync(Environments.Production, "/personal/" + NotAnId, static services =>
-            services.Configure<RouteHandlerOptions>(static o => o.ThrowOnBadRequest = true));
+            services.Configure<RouteHandlerOptions>(static o => o.ThrowOnBadRequest = true)).ConfigureAwait(false);
 
         await Assert.That(response.Status).IsEqualTo(HttpStatusCode.BadRequest);
         await Assert.That(response.Body).DoesNotContain(NotAnId);
@@ -255,14 +255,14 @@ public class TypedParameterStatusTests
     private static async Task<ProbeResponse> GetAsync(TestHostSetup setup, string path)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(path, UriKind.Relative));
-        return await SendAsync(setup, request);
+        return await SendAsync(setup, request).ConfigureAwait(false);
     }
 
     private static async Task<ProbeResponse> PostMalformedBodyAsync(string environment)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(BodyPath, UriKind.Relative));
         request.Content = new StringContent($"\"{NotAnId}\"", Encoding.UTF8, MediaTypeNames.Application.Json);
-        return await SendAsync(new TestHostSetup(environment), request);
+        return await SendAsync(new TestHostSetup(environment), request).ConfigureAwait(false);
     }
 
     private static async Task<ProbeResponse> SendAsync(TestHostSetup setup, HttpRequestMessage request)
@@ -270,14 +270,15 @@ public class TypedParameterStatusTests
         var builder = TestHostBuilder.Create(setup.Environment);
         builder.Services.AddCivitasIdSwedenAspNetCore();
         setup.Configure?.Invoke(builder.Services);
-        await using var app = builder.Build();
+        var app = builder.Build();
+        await using var appDisposal = app.ConfigureAwait(false);
         setup.Use(app);
         MapEndpoints(app);
-        await app.StartAsync();
+        await app.StartAsync().ConfigureAwait(false);
 
         using var client = app.GetTestClient();
-        using var response = await client.SendAsync(request);
-        return new ProbeResponse(response.StatusCode, await response.Content.ReadAsStringAsync())
+        using var response = await client.SendAsync(request).ConfigureAwait(false);
+        return new ProbeResponse(response.StatusCode, await response.Content.ReadAsStringAsync().ConfigureAwait(false))
         {
             MediaType = response.Content.Headers.ContentType?.MediaType
         };
@@ -316,7 +317,7 @@ public class TypedParameterStatusTests
         public async ValueTask<bool> TryHandleAsync(
             HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
         {
-            await httpContext.Response.WriteAsync(AppErrorBody, cancellationToken);
+            await httpContext.Response.WriteAsync(AppErrorBody, cancellationToken).ConfigureAwait(false);
             return true;
         }
     }

@@ -63,7 +63,7 @@ public class ProblemDetailsFallbackTests
     [MethodDataSource(nameof(AcceptedTypes))]
     public async Task WithoutCustomization_WritesTheLibraryProblem(string accept)
     {
-        var response = await ThrowAsync(accept, static _ => { });
+        var response = await ThrowAsync(accept, static _ => { }).ConfigureAwait(false);
 
         await Assert.That(response.Status).IsEqualTo(HttpStatusCode.BadRequest);
         await Assert.That(response.MediaType).IsEqualTo(MediaTypeNames.Application.ProblemJson);
@@ -83,7 +83,7 @@ public class ProblemDetailsFallbackTests
     [MethodDataSource(nameof(AcceptedTypes))]
     public async Task RemovedInput_IsNotSent(string accept)
     {
-        var response = await ThrowAsync(accept, Customize(static c => c.ProblemDetails.Extensions.Remove(InputKey)));
+        var response = await ThrowAsync(accept, Customize(static c => c.ProblemDetails.Extensions.Remove(InputKey))).ConfigureAwait(false);
 
         await Assert.That(response.Json.ContainsKey(InputKey)).IsFalse();
         await Assert.That(response.Json.ContainsKey(ReasonKey)).IsTrue();
@@ -93,7 +93,7 @@ public class ProblemDetailsFallbackTests
     [MethodDataSource(nameof(AcceptedTypes))]
     public async Task AddedExtension_IsSent(string accept)
     {
-        var response = await ThrowAsync(accept, Customize(static c => c.ProblemDetails.Extensions[AppKey] = AppValue));
+        var response = await ThrowAsync(accept, Customize(static c => c.ProblemDetails.Extensions[AppKey] = AppValue)).ConfigureAwait(false);
 
         await Assert.That(response.Json[AppKey]?.GetValue<string>()).IsEqualTo(AppValue);
     }
@@ -109,7 +109,7 @@ public class ProblemDetailsFallbackTests
             Status = StatusCodes.Status404NotFound,
             Instance = AppValue,
             Extensions = { [AppKey] = AppValue }
-        }));
+        })).ConfigureAwait(false);
 
         await Assert.That(response.Json[TypeKey]?.GetValue<string>()).IsEqualTo(FrameworkNotFoundType);
         await Assert.That(response.Json[TitleKey]?.GetValue<string>()).IsEqualTo(AppValue);
@@ -124,7 +124,7 @@ public class ProblemDetailsFallbackTests
     [MethodDataSource(nameof(UnclaimedTypes))]
     public async Task EmptyProblem_GetsTheResponseStatus(string accept)
     {
-        var response = await ThrowAsync(accept, Customize(static c => c.ProblemDetails = new ProblemDetails()));
+        var response = await ThrowAsync(accept, Customize(static c => c.ProblemDetails = new ProblemDetails())).ConfigureAwait(false);
 
         await Assert.That(response.Json).HasSingleItem();
         await Assert.That(response.Json[StatusKey]?.GetValue<int>()).IsEqualTo(StatusCodes.Status400BadRequest);
@@ -148,8 +148,8 @@ public class ProblemDetailsFallbackTests
             c.ProblemDetails.Extensions["id"] = id;
         });
 
-        var response = await ThrowAsync(accept, configure);
-        var normal = await ThrowAsync(MediaTypeNames.Application.Json, configure);
+        var response = await ThrowAsync(accept, configure).ConfigureAwait(false);
+        var normal = await ThrowAsync(MediaTypeNames.Application.Json, configure).ConfigureAwait(false);
 
         await Assert.That(response.WithoutTraceId).IsEqualTo(normal.WithoutTraceId);
         await Assert.That(response.Body).Contains($$"""
@@ -168,7 +168,7 @@ public class ProblemDetailsFallbackTests
         {
             Customize(c => c.ProblemDetails.Extensions[AppKey] = id)(services);
             services.Configure<CivitasIdSwedenAspNetCoreOptions>(static o => o.JsonFormat = PnrFormat.LongFormatWithSeparator);
-        });
+        }).ConfigureAwait(false);
 
         await UnprintedAssert.AreEqual(
             response.Json[AppKey]?.GetValue<string>(), OfficialNumbers.Modern.LongWithHyphen).ConfigureAwait(false);
@@ -180,7 +180,7 @@ public class ProblemDetailsFallbackTests
     {
         var problem = new DerivedProblem { Code = DerivedCode };
 
-        var response = await ThrowAsync(accept, Customize(c => c.ProblemDetails = problem));
+        var response = await ThrowAsync(accept, Customize(c => c.ProblemDetails = problem)).ConfigureAwait(false);
 
         await Assert.That(response.Json["code"]?.GetValue<int>()).IsEqualTo(problem.Code);
     }
@@ -189,7 +189,7 @@ public class ProblemDetailsFallbackTests
     [MethodDataSource(nameof(Unserializable))]
     public async Task Unserializable_SendsNoBody(string accept, Action<IServiceCollection> configure)
     {
-        var response = await ThrowAsync(accept, configure);
+        var response = await ThrowAsync(accept, configure).ConfigureAwait(false);
 
         await Assert.That(response.Body).IsEmpty();
         await Assert.That(response.Escaped).IsTypeOf<InvalidIdNumberException>();
@@ -200,7 +200,7 @@ public class ProblemDetailsFallbackTests
     public async Task Unserializable_LeavesTheHandler(string accept, Action<IServiceCollection> configure)
     {
         ArgumentNullException.ThrowIfNull(configure);
-        var (failure, length) = await HandleAsync(accept, configure);
+        var (failure, length) = await HandleAsync(accept, configure).ConfigureAwait(false);
 
         await Assert.That(failure).IsTypeOf<NotSupportedException>();
         await Assert.That(length).IsEqualTo(0);
@@ -233,7 +233,7 @@ public class ProblemDetailsFallbackTests
                 {
                     services.Configure<RouteHandlerOptions>(o => o.ThrowOnBadRequest = value);
                 }
-            });
+            }).ConfigureAwait(false);
 
         await Assert.That(response.Status).IsEqualTo(HttpStatusCode.BadRequest);
         await Assert.That(response.Body.Length == 0).IsEqualTo(throws);
@@ -245,7 +245,7 @@ public class ProblemDetailsFallbackTests
     {
         var contexts = new List<ProblemDetailsContext>();
 
-        await ThrowAsync(accept, Customize(contexts.Add));
+        await ThrowAsync(accept, Customize(contexts.Add)).ConfigureAwait(false);
 
         await Assert.That(contexts).HasSingleItem();
         await Assert.That(contexts[0].HttpContext).IsNotNull();
@@ -258,7 +258,7 @@ public class ProblemDetailsFallbackTests
     public async Task ClearedCustomization_WritesTheLibraryProblem(string accept)
     {
         var response = await ThrowAsync(accept, static services =>
-            services.PostConfigure<ProblemDetailsOptions>(static o => o.CustomizeProblemDetails = null));
+            services.PostConfigure<ProblemDetailsOptions>(static o => o.CustomizeProblemDetails = null)).ConfigureAwait(false);
 
         await Assert.That(response.Json[TypeKey]?.GetValue<string>()).IsEqualTo(LibraryInvalidIdType);
         await Assert.That(response.Json.ContainsKey(InputKey)).IsTrue();
@@ -271,7 +271,7 @@ public class ProblemDetailsFallbackTests
     [MethodDataSource(nameof(Failures))]
     public async Task ThrowingCustomization_SendsNoBody(string accept, Func<Exception> failure)
     {
-        var response = await ThrowAsync(accept, Customize(_ => throw failure()));
+        var response = await ThrowAsync(accept, Customize(_ => throw failure())).ConfigureAwait(false);
 
         await Assert.That(response.Body).IsEmpty();
         await Assert.That(response.Escaped).IsTypeOf<InvalidIdNumberException>();
@@ -284,7 +284,7 @@ public class ProblemDetailsFallbackTests
         ArgumentNullException.ThrowIfNull(failure);
         var expected = failure();
 
-        var (actual, length) = await HandleAsync(accept, Customize(_ => throw expected));
+        var (actual, length) = await HandleAsync(accept, Customize(_ => throw expected)).ConfigureAwait(false);
 
         await Assert.That(actual).IsSameReferenceAs(expected);
         await Assert.That(length).IsEqualTo(0);
@@ -297,8 +297,10 @@ public class ProblemDetailsFallbackTests
         services.AddLogging();
         services.AddCivitasIdSwedenAspNetCore();
         configure(services);
-        await using var provider = services.BuildServiceProvider();
-        await using var body = new MemoryStream();
+        var provider = services.BuildServiceProvider();
+        await using var providerDisposal = provider.ConfigureAwait(false);
+        var body = new MemoryStream();
+        await using var bodyDisposal = body.ConfigureAwait(false);
         var context = new DefaultHttpContext { RequestServices = provider, Response = { Body = body } };
         context.Request.Headers.Accept = accept;
         var handler = provider.GetServices<IExceptionHandler>().OfType<InvalidIdNumberExceptionHandler>().Single();
@@ -306,7 +308,7 @@ public class ProblemDetailsFallbackTests
         var failure = await Assert.That(async () => await handler.TryHandleAsync(
                 context,
                 new InvalidIdNumberException(NotAnId, InvalidIdNumberReason.InvalidFormat),
-                CancellationToken.None))
+                CancellationToken.None).ConfigureAwait(false))
             .Throws<Exception>();
 
         return (failure, body.Length);

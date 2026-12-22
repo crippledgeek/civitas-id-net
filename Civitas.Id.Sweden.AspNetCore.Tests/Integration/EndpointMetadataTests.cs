@@ -7,9 +7,10 @@ public class EndpointMetadataTests
     [Test]
     public async Task ProtectedEndpoints_Advertise400Response()
     {
-        await using var fx = await IntegrationTestFixture.CreateAsync();
+        var fx = await IntegrationTestFixture.CreateAsync().ConfigureAwait(false);
+        await using var fxDisposal = fx.ConfigureAwait(false);
         var doc = await fx.Client.GetFromJsonAsync<JsonNode>(
-            new Uri("/openapi/v1.json", UriKind.Relative));
+            new Uri("/openapi/v1.json", UriKind.Relative)).ConfigureAwait(false);
 
         var customerGet = doc?["paths"]?["/customers/{id}"]?["get"];
         await Assert.That(customerGet).IsNotNull();
@@ -22,9 +23,10 @@ public class EndpointMetadataTests
     [Test]
     public async Task ProtectedEndpoints_400Response_AdvertisesProblemJsonContentType()
     {
-        await using var fx = await IntegrationTestFixture.CreateAsync();
+        var fx = await IntegrationTestFixture.CreateAsync().ConfigureAwait(false);
+        await using var fxDisposal = fx.ConfigureAwait(false);
         var doc = await fx.Client.GetFromJsonAsync<JsonNode>(
-            new Uri("/openapi/v1.json", UriKind.Relative));
+            new Uri("/openapi/v1.json", UriKind.Relative)).ConfigureAwait(false);
 
         var customerGet = doc?["paths"]?["/customers/{id}"]?["get"];
         var problemContent = customerGet?["responses"]?["400"]?["content"]?["application/problem+json"];

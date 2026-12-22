@@ -64,7 +64,7 @@ public class InvalidIdNumberExceptionHandlerTests
             var ctx = MakeContext();
             var ex = new InvalidIdNumberException(OfficialNumbers.Modern.WithLettersInSerial, InvalidIdNumberReason.InvalidFormat);
 
-            var handled = await handler.TryHandleAsync(ctx, ex, CancellationToken.None);
+            var handled = await handler.TryHandleAsync(ctx, ex, CancellationToken.None).ConfigureAwait(false);
 
             await Assert.That(handled).IsTrue();
             await Assert.That(ctx.Response.StatusCode).IsEqualTo(StatusCodes.Status400BadRequest);
@@ -77,7 +77,7 @@ public class InvalidIdNumberExceptionHandlerTests
             var ctx = MakeContext();
             var ex = new InvalidOperationException("not ours");
 
-            var handled = await handler.TryHandleAsync(ctx, ex, CancellationToken.None);
+            var handled = await handler.TryHandleAsync(ctx, ex, CancellationToken.None).ConfigureAwait(false);
 
             await Assert.That(handled).IsFalse();
         }
@@ -89,10 +89,10 @@ public class InvalidIdNumberExceptionHandlerTests
             var ctx = MakeContext();
             var ex = new InvalidIdNumberException(OfficialNumbers.Modern.Long, InvalidIdNumberReason.InvalidChecksum);
 
-            await handler.TryHandleAsync(ctx, ex, CancellationToken.None);
+            await handler.TryHandleAsync(ctx, ex, CancellationToken.None).ConfigureAwait(false);
 
             ctx.Response.Body.Position = 0;
-            var body = await JsonSerializer.DeserializeAsync<JsonObject>(ctx.Response.Body);
+            var body = await JsonSerializer.DeserializeAsync<JsonObject>(ctx.Response.Body).ConfigureAwait(false);
             await Assert.That(body!["input"]?.ToString()).IsEqualTo("REDACTED");
         }
 
@@ -103,10 +103,10 @@ public class InvalidIdNumberExceptionHandlerTests
             var ctx = MakeContext();
             var ex = new InvalidIdNumberException(OfficialNumbers.Modern.Long, InvalidIdNumberReason.InvalidChecksum);
 
-            await handler.TryHandleAsync(ctx, ex, CancellationToken.None);
+            await handler.TryHandleAsync(ctx, ex, CancellationToken.None).ConfigureAwait(false);
 
             ctx.Response.Body.Position = 0;
-            var body = await JsonSerializer.DeserializeAsync<JsonObject>(ctx.Response.Body);
+            var body = await JsonSerializer.DeserializeAsync<JsonObject>(ctx.Response.Body).ConfigureAwait(false);
             await Assert.That(body!["input"]?.ToString()).IsEqualTo(ex.RedactedInput);
         }
 
@@ -116,10 +116,10 @@ public class InvalidIdNumberExceptionHandlerTests
             var handler = Make();
             var ctx = MakeContext();
 
-            await handler.TryHandleAsync(ctx, new InvalidIdNumberException(), CancellationToken.None);
+            await handler.TryHandleAsync(ctx, new InvalidIdNumberException(), CancellationToken.None).ConfigureAwait(false);
 
             ctx.Response.Body.Position = 0;
-            var body = await JsonSerializer.DeserializeAsync<JsonObject>(ctx.Response.Body);
+            var body = await JsonSerializer.DeserializeAsync<JsonObject>(ctx.Response.Body).ConfigureAwait(false);
             await Assert.That(body!["input"]?.ToString()).IsEqualTo("[null]");
         }
 
@@ -129,10 +129,10 @@ public class InvalidIdNumberExceptionHandlerTests
             var handler = Make(static s => $"<{s}>");
             var ctx = MakeContext();
 
-            await handler.TryHandleAsync(ctx, new InvalidIdNumberException(), CancellationToken.None);
+            await handler.TryHandleAsync(ctx, new InvalidIdNumberException(), CancellationToken.None).ConfigureAwait(false);
 
             ctx.Response.Body.Position = 0;
-            var body = await JsonSerializer.DeserializeAsync<JsonObject>(ctx.Response.Body);
+            var body = await JsonSerializer.DeserializeAsync<JsonObject>(ctx.Response.Body).ConfigureAwait(false);
             await Assert.That(body!["input"]?.ToString()).IsEqualTo("<[null]>");
         }
 
@@ -149,10 +149,10 @@ public class InvalidIdNumberExceptionHandlerTests
                 ctx.TraceIdentifier = "test-trace-1234";
                 var ex = new InvalidIdNumberException(OfficialNumbers.Modern.Long, InvalidIdNumberReason.InvalidChecksum);
 
-                await handler.TryHandleAsync(ctx, ex, CancellationToken.None);
+                await handler.TryHandleAsync(ctx, ex, CancellationToken.None).ConfigureAwait(false);
 
                 ctx.Response.Body.Position = 0;
-                var body = await JsonSerializer.DeserializeAsync<JsonObject>(ctx.Response.Body);
+                var body = await JsonSerializer.DeserializeAsync<JsonObject>(ctx.Response.Body).ConfigureAwait(false);
                 await Assert.That(body!["traceId"]?.ToString()).IsEqualTo("test-trace-1234");
             }
             finally
@@ -176,10 +176,10 @@ public class InvalidIdNumberExceptionHandlerTests
                 ctx.TraceIdentifier = "test-trace-1234";
                 var ex = new InvalidIdNumberException(OfficialNumbers.Modern.Long, InvalidIdNumberReason.InvalidChecksum);
 
-                await handler.TryHandleAsync(ctx, ex, CancellationToken.None);
+                await handler.TryHandleAsync(ctx, ex, CancellationToken.None).ConfigureAwait(false);
 
                 ctx.Response.Body.Position = 0;
-                var body = await JsonSerializer.DeserializeAsync<JsonObject>(ctx.Response.Body);
+                var body = await JsonSerializer.DeserializeAsync<JsonObject>(ctx.Response.Body).ConfigureAwait(false);
                 await Assert.That(body!["traceId"]?.ToString()).IsEqualTo(activity.TraceId.ToString());
                 await Assert.That(activity.TraceId).IsNotEqualTo(ambient?.TraceId ?? default);
             }
@@ -196,10 +196,10 @@ public class InvalidIdNumberExceptionHandlerTests
             var ctx = MakeContext();
             var ex = new InvalidIdNumberException(OfficialNumbers.Modern.WithLettersInSerial, InvalidIdNumberReason.InvalidChecksum);
 
-            await handler.TryHandleAsync(ctx, ex, CancellationToken.None);
+            await handler.TryHandleAsync(ctx, ex, CancellationToken.None).ConfigureAwait(false);
 
             ctx.Response.Body.Position = 0;
-            var body = await JsonSerializer.DeserializeAsync<JsonObject>(ctx.Response.Body);
+            var body = await JsonSerializer.DeserializeAsync<JsonObject>(ctx.Response.Body).ConfigureAwait(false);
             await Assert.That(body!["reason"]?.ToString()).IsEqualTo("InvalidChecksum");
         }
 
@@ -210,7 +210,7 @@ public class InvalidIdNumberExceptionHandlerTests
             var ex = new InvalidIdNumberException(OfficialNumbers.Modern.Long, InvalidIdNumberReason.InvalidChecksum);
 
             await Assert.That(async () =>
-                    await handler.TryHandleAsync(null!, ex, CancellationToken.None))
+                    await handler.TryHandleAsync(null!, ex, CancellationToken.None).ConfigureAwait(false))
                 .Throws<ArgumentNullException>();
         }
 
@@ -221,7 +221,7 @@ public class InvalidIdNumberExceptionHandlerTests
             var ctx = MakeContext();
 
             await Assert.That(async () =>
-                    await handler.TryHandleAsync(ctx, null!, CancellationToken.None))
+                    await handler.TryHandleAsync(ctx, null!, CancellationToken.None).ConfigureAwait(false))
                 .Throws<ArgumentNullException>();
         }
 
@@ -232,7 +232,7 @@ public class InvalidIdNumberExceptionHandlerTests
             var ctx = MakeContext();
             var ex = new InvalidIdNumberException("not-an-id", InvalidIdNumberReason.InvalidFormat);
 
-            await Assert.That(async () => await handler.TryHandleAsync(ctx, ex, CancellationToken.None))
+            await Assert.That(async () => await handler.TryHandleAsync(ctx, ex, CancellationToken.None).ConfigureAwait(false))
                 .ThrowsExactly<NotSupportedException>();
             await Assert.That(ctx.Response.Body.Length).IsEqualTo(0);
         }
@@ -260,11 +260,11 @@ public class InvalidIdNumberExceptionHandlerTests
             ctx.Request.Headers.Accept = "application/problem+json";
 
             var ex = new InvalidIdNumberException(OfficialNumbers.Modern.WithWrongCheckDigit, InvalidIdNumberReason.InvalidChecksum);
-            var handled = await handler.TryHandleAsync(ctx, ex, CancellationToken.None);
+            var handled = await handler.TryHandleAsync(ctx, ex, CancellationToken.None).ConfigureAwait(false);
 
             await Assert.That(handled).IsTrue();
             ctx.Response.Body.Position = 0;
-            var doc = await JsonDocument.ParseAsync(ctx.Response.Body);
+            var doc = await JsonDocument.ParseAsync(ctx.Response.Body).ConfigureAwait(false);
             await Assert.That(doc.RootElement.TryGetProperty("traceId", out var traceIdProp)).IsTrue();
             var traceId = traceIdProp.GetString();
             await Assert.That(traceId).IsNotNull();

@@ -38,7 +38,7 @@ public sealed class MvcJsonOptionsBridgeTests
                 .UseTestServer()
                 .ConfigureServices(s => s.AddCivitasIdSwedenAspNetCore())
                 .Configure(_ => { }))
-            .StartAsync();
+            .StartAsync().ConfigureAwait(false);
         // Reaching here without exception confirms the silent no-op.
         await Assert.That(host).IsNotNull();
 
@@ -58,21 +58,21 @@ public sealed class MvcJsonOptionsBridgeTests
     public async Task ConfiguredFormat_AppliesAcrossBothSurfaces()
     {
         using var host = await StartAsync(
-            static s => s.AddCivitasIdSwedenAspNetCore(o => o.JsonFormat = PnrFormat.LongFormatWithSeparator));
+            static s => s.AddCivitasIdSwedenAspNetCore(o => o.JsonFormat = PnrFormat.LongFormatWithSeparator)).ConfigureAwait(false);
         var client = host.GetTestClient();
 
         // MVC body deserializes 12-digit input and re-emits the configured format, hyphenated.
         var requestBody = $$"""{"id":"{{OfficialNumbers.Modern.Long}}"}""";
         using var content = JsonContent(requestBody);
-        var mvcResp = await client.PostAsync(new Uri(MvcPath, UriKind.Relative), content);
+        var mvcResp = await client.PostAsync(new Uri(MvcPath, UriKind.Relative), content).ConfigureAwait(false);
         mvcResp.EnsureSuccessStatusCode();
-        var mvcBody = await mvcResp.Content.ReadAsStringAsync();
+        var mvcBody = await mvcResp.Content.ReadAsStringAsync().ConfigureAwait(false);
         await UnprintedAssert.AreEqual(mvcBody, $$"""{"id":"{{OfficialNumbers.Modern.LongWithHyphen}}"}""").ConfigureAwait(false);
 
         // Minimal API emits the same format — proves the SAME PnrFormat option drives both surfaces.
         using var minimalContent = JsonContent(requestBody);
-        var minimalResp = await client.PostAsync(new Uri(MinimalPath, UriKind.Relative), minimalContent);
-        var minimalBody = await minimalResp.Content.ReadAsStringAsync();
+        var minimalResp = await client.PostAsync(new Uri(MinimalPath, UriKind.Relative), minimalContent).ConfigureAwait(false);
+        var minimalBody = await minimalResp.Content.ReadAsStringAsync().ConfigureAwait(false);
         await UnprintedAssert.AreEqual(minimalBody, mvcBody).ConfigureAwait(false);
     }
 
@@ -85,10 +85,10 @@ public sealed class MvcJsonOptionsBridgeTests
     {
         using var host = await StartAsync(s => s
             .AddCivitasIdSwedenAspNetCore()
-            .ConfigureHttpJsonOptions(o => o.SerializerOptions.RespectNullableAnnotations = respectNullable));
+            .ConfigureHttpJsonOptions(o => o.SerializerOptions.RespectNullableAnnotations = respectNullable)).ConfigureAwait(false);
         using var content = JsonContent("""{"id":null}""");
 
-        using var response = await host.GetTestClient().PostAsync(new Uri(path, UriKind.Relative), content);
+        using var response = await host.GetTestClient().PostAsync(new Uri(path, UriKind.Relative), content).ConfigureAwait(false);
 
         await Assert.That(response.StatusCode).IsEqualTo(expected);
     }
@@ -105,14 +105,14 @@ public sealed class MvcJsonOptionsBridgeTests
         await Assert.That(async () => _ = await PostInvalidIdAsync(s =>
         {
             if (withPackage) s.AddCivitasIdSwedenAspNetCore();
-        })).Throws<InvalidIdNumberException>();
+        }).ConfigureAwait(false)).Throws<InvalidIdNumberException>();
     }
 
     [Test]
     public async Task InvalidId_WithTheExceptionHandler_Gives400()
     {
         var status = await PostInvalidIdAsync(
-            static s => s.AddCivitasIdSwedenAspNetCore(), static app => app.UseExceptionHandler());
+            static s => s.AddCivitasIdSwedenAspNetCore(), static app => app.UseExceptionHandler()).ConfigureAwait(false);
 
         await Assert.That(status).IsEqualTo(HttpStatusCode.BadRequest);
     }
@@ -120,9 +120,9 @@ public sealed class MvcJsonOptionsBridgeTests
     private static async Task<HttpStatusCode> PostInvalidIdAsync(
         Action<IServiceCollection> configure, Action<IApplicationBuilder>? use = null)
     {
-        using var host = await StartAsync(configure, use);
+        using var host = await StartAsync(configure, use).ConfigureAwait(false);
         using var content = JsonContent($$"""{"id":"{{ProblemTestConstants.NotAnId}}"}""");
-        using var response = await host.GetTestClient().PostAsync(new Uri(MinimalPath, UriKind.Relative), content);
+        using var response = await host.GetTestClient().PostAsync(new Uri(MinimalPath, UriKind.Relative), content).ConfigureAwait(false);
         return response.StatusCode;
     }
 

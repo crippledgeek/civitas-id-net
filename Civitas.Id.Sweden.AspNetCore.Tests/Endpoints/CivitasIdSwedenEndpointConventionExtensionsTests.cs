@@ -12,7 +12,8 @@ public class CivitasIdSwedenEndpointConventionExtensionsTests
         public async Task Adds400ProblemDetailsMetadata()
         {
             var builder = WebApplication.CreateBuilder();
-            await using var app = builder.Build();
+            var app = builder.Build();
+            await using var appDisposal = app.ConfigureAwait(false);
 
             _ = app.MapGet("/test/{id}", (string id) => Results.Ok(id))
                 .WithCivitasIdSwedenMetadata();
@@ -31,7 +32,8 @@ public class CivitasIdSwedenEndpointConventionExtensionsTests
         public async Task ReturnsSameBuilder_ForChaining()
         {
             var builder = WebApplication.CreateBuilder();
-            await using var app = builder.Build();
+            var app = builder.Build();
+            await using var appDisposal = app.ConfigureAwait(false);
 
             var route = app.MapGet("/x", () => Results.Ok());
             var result = route.WithCivitasIdSwedenMetadata();

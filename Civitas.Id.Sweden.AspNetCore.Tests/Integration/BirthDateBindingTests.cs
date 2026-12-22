@@ -27,7 +27,7 @@ public sealed class BirthDateBindingTests
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(path, UriKind.Relative));
         request.Content = content;
 
-        await AssertBinds(request, text);
+        await AssertBinds(request, text).ConfigureAwait(false);
     }
 
     [Test]
@@ -38,7 +38,7 @@ public sealed class BirthDateBindingTests
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri($"{path}?{Field}={text}", UriKind.Relative));
 
-        await AssertBinds(request, text);
+        await AssertBinds(request, text).ConfigureAwait(false);
     }
 
     private static async Task AssertBinds(HttpRequestMessage request, string text)
@@ -46,20 +46,21 @@ public sealed class BirthDateBindingTests
         var builder = TestHostBuilder.Create(Environments.Production);
         builder.Services.AddCivitasIdSwedenAspNetCore();
         builder.Services.AddControllers().AddApplicationPart(typeof(BindingProbeController).Assembly);
-        await using var app = builder.Build();
+        var app = builder.Build();
+        await using var appDisposal = app.ConfigureAwait(false);
         app.MapControllers();
         app.MapGet(MinimalPath, static (PartialBirthDate born) => born);
         app.MapPost(MinimalPath, static ([FromForm] PartialBirthDate born) => born).DisableAntiforgery();
         app.MapPost(MinimalModelPath, static ([FromForm] BirthDateProbeModel model) => model.Born).DisableAntiforgery();
-        await app.StartAsync();
+        await app.StartAsync().ConfigureAwait(false);
 
         using var client = app.GetTestClient();
-        using var response = await client.SendAsync(request);
+        using var response = await client.SendAsync(request).ConfigureAwait(false);
 
         if (PartialBirthDate.TryParse(text, null, out var expected))
         {
             await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
-            await Assert.That(await response.Content.ReadFromJsonAsync<PartialBirthDate>()).IsEqualTo(expected);
+            await Assert.That(await response.Content.ReadFromJsonAsync<PartialBirthDate>().ConfigureAwait(false)).IsEqualTo(expected);
         }
         else
         {
