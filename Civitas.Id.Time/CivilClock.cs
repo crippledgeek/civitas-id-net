@@ -32,8 +32,7 @@ public sealed class CivilClock
     public TimeZoneInfo TimeZone => _lazyZone.Value;
 
     /// <summary>Returns today's civil calendar date in this jurisdiction (wall clock).</summary>
-    public DateOnly Today() =>
-        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZone).DateTime);
+    public DateOnly Today() => Today(TimeProvider.System);
 
     /// <summary>
     ///     Returns today's civil calendar date using <paramref name="timeProvider" /> for the UTC
