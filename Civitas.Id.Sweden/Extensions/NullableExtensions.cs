@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
 
 namespace Civitas.Id.Sweden.Extensions;
@@ -13,11 +12,13 @@ namespace Civitas.Id.Sweden.Extensions;
 ///     is the <c>TryParse</c> + <c>out</c> + nullable-flow pattern; these extensions are an
 ///     opt-in convenience for callers who prefer fluent monadic chaining.
 /// </remarks>
-[SuppressMessage(
-    "Design", "CA1034:Nested types should not be visible",
-    Justification = "C# 14 'extension(T)' block is compiled to a nested type by the language; not authored by us.")]
 public static class NullableExtensions
 {
+    // CA1034 reports the nested type the compiler emits for an extension block, which no code here declares. The
+    // .NET 10 analyzers have this false positive (dotnet/sdk#51681). Its fix, dotnet/sdk#51773, ships only in the
+    // .NET 11 analyzers (NetAnalyzers 11.0.x), which this repository does not take while it stays on the .NET 10 LTS.
+    // The .NET 10 backport is requested in dotnet/sdk#53984, still open. Remove this pragma when a .NET 10 SDK has it.
+#pragma warning disable CA1034
     extension<T>(T? source)
         where T : class
     {
@@ -75,4 +76,5 @@ public static class NullableExtensions
             return source is null ? null : f(source);
         }
     }
+#pragma warning restore CA1034
 }

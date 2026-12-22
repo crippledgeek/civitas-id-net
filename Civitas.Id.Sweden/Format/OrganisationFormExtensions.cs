@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
 
 namespace Civitas.Id.Sweden.Format;
@@ -6,9 +5,6 @@ namespace Civitas.Id.Sweden.Format;
 /// <summary>
 ///     Extension members and lookup helpers for <see cref="OrganisationForm" />.
 /// </summary>
-[SuppressMessage(
-    "Design", "CA1034:Nested types should not be visible",
-    Justification = "C# 14 'extension(T)' block is compiled to a nested type by the language; not authored by us.")]
 public static class OrganisationFormExtensions
 {
     /// <summary>
@@ -24,6 +20,11 @@ public static class OrganisationFormExtensions
         return form != OrganisationForm.Unspecified && Enum.IsDefined(form) ? form : null;
     }
 
+    // CA1034 reports the nested type the compiler emits for an extension block, which no code here declares. The
+    // .NET 10 analyzers have this false positive (dotnet/sdk#51681). Its fix, dotnet/sdk#51773, ships only in the
+    // .NET 11 analyzers (NetAnalyzers 11.0.x), which this repository does not take while it stays on the .NET 10 LTS.
+    // The .NET 10 backport is requested in dotnet/sdk#53984, still open. Remove this pragma when a .NET 10 SDK has it.
+#pragma warning disable CA1034
     extension(OrganisationForm form)
     {
         /// <summary>The two-digit form code, or 0 for <see cref="OrganisationForm.Unspecified" />.</summary>
@@ -77,4 +78,5 @@ public static class OrganisationFormExtensions
             _ => "Juridisk form ej utredd"
         };
     }
+#pragma warning restore CA1034
 }

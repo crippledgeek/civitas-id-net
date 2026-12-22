@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using Civitas.Id.Sweden.Json.Options;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Configuration;
@@ -12,11 +11,13 @@ namespace Civitas.Id.Sweden.Json.Extensions;
 /// Extension methods for registering the Civitas.Id.Sweden System.Text.Json integration.
 /// </summary>
 [PublicAPI]
-[SuppressMessage(
-    "Design", "CA1034:Nested types should not be visible",
-    Justification = "C# 14 'extension(T)' block is compiled to a nested type by the language; not authored by us.")]
 public static class CivitasIdSwedenJsonServiceCollectionExtensions
 {
+    // CA1034 reports the nested type the compiler emits for an extension block, which no code here declares. The
+    // .NET 10 analyzers have this false positive (dotnet/sdk#51681). Its fix, dotnet/sdk#51773, ships only in the
+    // .NET 11 analyzers (NetAnalyzers 11.0.x), which this repository does not take while it stays on the .NET 10 LTS.
+    // The .NET 10 backport is requested in dotnet/sdk#53984, still open. Remove this pragma when a .NET 10 SDK has it.
+#pragma warning disable CA1034
     extension(IServiceCollection services)
     {
         /// <summary>Registers and validates <see cref="CivitasIdSwedenJsonOptions"/> with their defaults.</summary>
@@ -69,6 +70,7 @@ public static class CivitasIdSwedenJsonServiceCollectionExtensions
             return services;
         }
     }
+#pragma warning restore CA1034
 
     /// <summary>
     /// Applies the rules every registration validates: <see cref="CivitasIdSwedenJsonOptions.PersonnummerFormat"/>
