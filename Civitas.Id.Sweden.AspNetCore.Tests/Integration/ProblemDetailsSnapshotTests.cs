@@ -32,7 +32,7 @@ public sealed partial class ProblemDetailsSnapshotTests
 
     [Test]
     public Task PersonalId_Malformed() =>
-        VerifyRejection("customers-strict", OfficialNumbers.Modern.Long[..^4] + "bad9", nameof(PersonalId_Malformed));
+        VerifyRejection("customers-strict", OfficialNumbers.Modern.WithLettersInSerial, nameof(PersonalId_Malformed));
 
     [Test]
     public Task PersonalId_InvalidChecksum() =>

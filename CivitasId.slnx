@@ -2,7 +2,7 @@
   <Folder Name="/tests/">
     <!-- AotSmokeTest: AspNetCore-flavored (Microsoft.NET.Sdk.Web); exercises full library family surface. -->
     <Project Path="tests/AotSmokeTest/AotSmokeTest.csproj" />
-    <!-- CoreAotSmokeTest: Core-only (Microsoft.NET.Sdk); exercises PersonalId/CoordinationId/OrganisationId. -->
+    <!-- CoreAotSmokeTest: core with the Fakers for its numbers (Microsoft.NET.Sdk); exercises PersonalId/CoordinationId/OrganisationId. -->
     <Project Path="tests/CoreAotSmokeTest/CoreAotSmokeTest.csproj" />
     <!-- NoTimeZoneProbe: for Civitas.Id.Sweden.Tests to run in a child process without time-zone data (#26). -->
     <Project Path="tests/NoTimeZoneProbe/NoTimeZoneProbe.csproj" />

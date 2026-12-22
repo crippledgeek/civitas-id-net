@@ -25,9 +25,13 @@ internal sealed class DefectCatalog
     private static readonly InclusiveRange YearsAboveMaximum =
         new(SwedishIdParsing.MaximumBirthYear + 1, DateOnly.MaxValue.Year);
 
+    /// <summary>One function for each step that changes a digit, 1 to 9, at index step - 1.</summary>
+    private static readonly Func<string, string>[] CheckDigitRaisers =
+        [.. Enumerable.Range(1, DecimalBase - 1).Select(CheckDigitRaisedBy)];
+
     /// <summary>Replaces the last digit with another one.</summary>
     private static readonly Func<string, Func<int, int, int>, string> BreakCheckDigit = (text, next) =>
-        text[..^1] + Digit((text[^1] - '0' + next(1, DecimalBase)) % DecimalBase);
+        CheckDigitRaisers[next(1, DecimalBase) - 1](text);
 
     private static readonly DefectRule WrongCheckDigit = new(IdDefect.WrongCheckDigit, InText(BreakCheckDigit));
 
@@ -90,6 +94,17 @@ internal sealed class DefectCatalog
     {
         IdDefect[] candidates = [.. _rules.Where(rule => rule.Allows(birthDate)).Select(rule => rule.Defect)];
         return candidates[next(0, candidates.Length)];
+    }
+
+    /// <summary>Raises the last digit of a text by <paramref name="step" />, modulo ten.</summary>
+    /// <param name="step">How far to raise it, 1 to 9: any other step would leave the digit as it was.</param>
+    /// <returns>The text with another last digit.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="step" /> is not 1 to 9.</exception>
+    public static Func<string, string> CheckDigitRaisedBy(int step)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(step, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(step, DecimalBase);
+        return text => text[..^1] + Digit((text[^1] - '0' + step) % DecimalBase);
     }
 
     /// <summary>

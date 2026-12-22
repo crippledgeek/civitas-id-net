@@ -29,7 +29,7 @@ public sealed class ResponseShapeTests
     public async Task Row1_MinimalApi_RouteParseFail_EmitsProblemDetails()
     {
         await using var fx = await IntegrationTestFixture.CreateAsync();
-        var resp = await fx.Client.GetAsync(new Uri("/customers/19811218bad9", UriKind.Relative));
+        var resp = await fx.Client.GetAsync(new Uri($"/customers/{OfficialNumbers.Modern.WithLettersInSerial}", UriKind.Relative));
 
         await Assert.That(resp.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
 
@@ -59,7 +59,7 @@ public sealed class ResponseShapeTests
         // handler — the throw routes through InvalidIdNumberExceptionHandler which
         // emits ProblemDetails (NOT HttpValidationProblemDetails) with reason+input
         // extensions.
-        var resp = await fx.Client.GetAsync(new Uri("/customers-strict/19811218bad9", UriKind.Relative));
+        var resp = await fx.Client.GetAsync(new Uri($"/customers-strict/{OfficialNumbers.Modern.WithLettersInSerial}", UriKind.Relative));
 
         await Assert.That(resp.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         var pd = await resp.Content.ReadFromJsonAsync<ProblemDetails>();
@@ -77,7 +77,7 @@ public sealed class ResponseShapeTests
         await using var fx = await IntegrationTestFixture.CreateAsync();
         var resp = await fx.Client.PostAsJsonAsync(
             new Uri("/legacy", UriKind.Relative),
-            new { id = "19811218bad9" });
+            new { id = OfficialNumbers.Modern.WithLettersInSerial });
 
         await Assert.That(resp.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         var vpd = await resp.Content.ReadFromJsonAsync<ValidationProblemDetails>();
@@ -94,7 +94,7 @@ public sealed class ResponseShapeTests
         // MVC records the converter's exception in ModelState, so it does not reach
         // InvalidIdNumberExceptionHandler and neither reason nor input is sent.
         using var content = new StringContent(
-            "{\"id\":\"19811218bad9\"}", Encoding.UTF8, "application/json");
+            $"{{\"id\":\"{OfficialNumbers.Modern.WithLettersInSerial}\"}}", Encoding.UTF8, "application/json");
         var resp = await fx.Client.PostAsync(new Uri("/customer-create", UriKind.Relative), content);
 
         await Assert.That(resp.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);

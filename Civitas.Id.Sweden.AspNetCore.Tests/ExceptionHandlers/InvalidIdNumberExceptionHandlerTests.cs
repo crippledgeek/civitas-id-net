@@ -62,7 +62,7 @@ public class InvalidIdNumberExceptionHandlerTests
         {
             var handler = Make();
             var ctx = MakeContext();
-            var ex = new InvalidIdNumberException("19811218bad9", InvalidIdNumberReason.InvalidFormat);
+            var ex = new InvalidIdNumberException(OfficialNumbers.Modern.WithLettersInSerial, InvalidIdNumberReason.InvalidFormat);
 
             var handled = await handler.TryHandleAsync(ctx, ex, CancellationToken.None);
 
@@ -194,7 +194,7 @@ public class InvalidIdNumberExceptionHandlerTests
         {
             var handler = Make();
             var ctx = MakeContext();
-            var ex = new InvalidIdNumberException("19811218bad9", InvalidIdNumberReason.InvalidChecksum);
+            var ex = new InvalidIdNumberException(OfficialNumbers.Modern.WithLettersInSerial, InvalidIdNumberReason.InvalidChecksum);
 
             await handler.TryHandleAsync(ctx, ex, CancellationToken.None);
 

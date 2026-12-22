@@ -1,13 +1,12 @@
-using System.Globalization;
+using Civitas.Id.Sweden.Fakers.Internal;
 
 namespace Civitas.Id.Sweden.Tests.Helpers;
 
 /// <summary>Makes a number invalid by its check digit alone.</summary>
 internal static class CheckDigits
 {
+    private const int OneHigher = 1;
+
     /// <summary>The digits with the last one raised by one, nine becoming zero.</summary>
-    public static string Replaced(string digits)
-    {
-        return digits[..^1] + ((digits[^1] - '0' + 1) % 10).ToString(CultureInfo.InvariantCulture);
-    }
+    public static readonly Func<string, string> Replaced = DefectCatalog.CheckDigitRaisedBy(OneHigher);
 }
