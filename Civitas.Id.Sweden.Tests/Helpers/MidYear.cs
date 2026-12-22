@@ -12,6 +12,6 @@ internal static class MidYear
 
     public static FakeTimeProvider ClockIn(int year)
     {
-        return new FakeTimeProvider(new DateTimeOffset(DateIn(year), new TimeOnly(12, 0), TimeSpan.Zero));
+        return NoonClock.On(DateIn(year));
     }
 }

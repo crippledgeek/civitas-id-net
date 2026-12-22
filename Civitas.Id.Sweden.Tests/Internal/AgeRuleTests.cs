@@ -1,6 +1,6 @@
-using System.Globalization;
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Internal;
+using Civitas.Id.Sweden.Tests.Helpers;
 
 namespace Civitas.Id.Sweden.Tests.Internal;
 
@@ -11,7 +11,7 @@ public class AgeRuleTests
 
     private static bool? IsAdult(PartialBirthDate birthDate, string todayIso)
     {
-        return AgeRule.IsAtLeast(birthDate, Adult, DateOnly.Parse(todayIso, CultureInfo.InvariantCulture));
+        return AgeRule.IsAtLeast(birthDate, Adult, Instants.Date(todayIso));
     }
 
     public class WholeDate
@@ -26,7 +26,7 @@ public class AgeRuleTests
         [Arguments("2008-02-29", "2008-02-28", false)]
         public async Task Limit_IsReachedOnTheBirthday(string birthIso, string todayIso, bool expected)
         {
-            var birthDate = PartialBirthDate.Of(DateOnly.Parse(birthIso, CultureInfo.InvariantCulture));
+            var birthDate = PartialBirthDate.Of(Instants.Date(birthIso));
 
             await Assert.That(IsAdult(birthDate, todayIso)).IsEqualTo(expected);
         }

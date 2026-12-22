@@ -3,7 +3,6 @@ using System.Text.Json;
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Internal;
-using Microsoft.Extensions.Time.Testing;
 
 namespace Civitas.Id.Sweden.Json.Tests.Converters;
 
@@ -94,7 +93,7 @@ public class ShortFormWindowTests
 
     private static JsonSerializerOptions OptionsOn(WritingDate date, PhysicalPersonId bearer, PnrFormat format) =>
         ConverterTesting.OptionsFromAdd(
-            format, new FakeTimeProvider(new DateTimeOffset(DateOf(date, bearer), new TimeOnly(12, 0), TimeSpan.Zero)));
+            format, NoonClock.On(DateOf(date, bearer)));
 
     private static async Task AssertReadsBack(PhysicalPersonId bearer, Through through, JsonSerializerOptions options)
     {
