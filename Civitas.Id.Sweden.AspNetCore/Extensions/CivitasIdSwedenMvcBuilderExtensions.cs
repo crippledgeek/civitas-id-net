@@ -48,7 +48,7 @@ public static class CivitasIdSwedenMvcBuilderExtensions
                 apiOpts.ClientErrorMapping[StatusCodes.Status400BadRequest] = new ClientErrorData
                 {
                     Title = "Bad Request",
-                    Link = $"{civitasOpts.Value.ProblemDetailsTypeBaseUri}{ProblemTypeFragments.BadRequest}"
+                    Link = ProblemTypeFragments.TypeUri(civitasOpts.Value, ProblemTypeFragments.BadRequest)
                 };
             });
 

@@ -66,7 +66,7 @@ internal sealed partial class InvalidIdNumberExceptionHandler(
 
         var problem = new ProblemDetails
         {
-            Type = $"{_opts.ProblemDetailsTypeBaseUri}{ProblemTypeFragments.InvalidIdNumber}",
+            Type = ProblemTypeFragments.TypeUri(_opts, ProblemTypeFragments.InvalidIdNumber),
             Title = ProblemTitle,
             Status = StatusCodes.Status400BadRequest,
             Detail = ProblemDetailMessage,

@@ -293,8 +293,9 @@ _When cut, rename this heading to `## [2.0.0] - YYYY-MM-DD` and add a fresh empt
 - **Civitas.Id.Sweden**: `PhysicalPersonIdJsonConverter`, which reads a personnummer or a samordningsnummer and rejects a
   legal person's number. `AddCivitasIdSwedenSchemas` describes `PhysicalPersonId` too. (#113)
 - **Civitas.Id.Sweden**: `CivitasIdSwedenJsonConverters`, a static class with `IsSupported(PnrFormat)`,
-  `RejectionReason(PnrFormat)`, which returns null for a supported format and the reason otherwise, and
-  `Add(IList<JsonConverter>, PnrFormat, TimeProvider?)`, which adds the five converters for a format. (#96, #113)
+  `RejectionReason(PnrFormat)`, which returns null for a supported format and the reason otherwise,
+  `RejectionMessage(string, PnrFormat)`, the failure an options rule reports for the option of that name, and
+  `Add(IList<JsonConverter>, PnrFormat, TimeProvider?)`, which adds the five converters for a format. (#96, #113, #171)
 - **Civitas.Id.Sweden**: `PersonalIdJsonConverter`, `CoordinationIdJsonConverter` and
   `SwedishOfficialIdJsonConverter` take a `PnrFormat` and an optional `TimeProvider`. The formats are `LongFormat`,
   `LongFormatWithSeparator`, `LongFormatWithStandardSeparator` and `ShortFormatWithSeparator`; the constructor

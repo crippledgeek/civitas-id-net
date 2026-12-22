@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Text.Json;
 using Civitas.Id.Sweden.AspNetCore.Extensions;
+using Civitas.Id.Sweden.AspNetCore.Internal;
 using Civitas.Id.Sweden.AspNetCore.OpenApi;
 using Civitas.Id.Sweden.Core;
 using Microsoft.AspNetCore.Mvc;
@@ -120,7 +121,7 @@ public sealed class OpenApiOptInTests
         var doc = await DocumentOf(e => e.MapGet("/probe", static () => Results.Ok())
             .Produces(StatusCodes.Status200OK, collection)
             .Produces(StatusCodes.Status201Created, typeof(Tuple<>).MakeGenericType(collection))
-            .Produces(StatusCodes.Status202Accepted, SwedishIdSchemaTransformer.WithoutNullable(element))).ConfigureAwait(false);
+            .Produces(StatusCodes.Status202Accepted, BoundTypes.WithoutNullable(element))).ConfigureAwait(false);
 
         var expected = Resolved(doc, ResponseSchema(doc, StatusCodes.Status202Accepted));
         var response = ResponseSchema(doc, StatusCodes.Status200OK);
