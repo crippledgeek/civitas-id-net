@@ -1,244 +1,35 @@
-using System.Globalization;
 using Civitas.Id.Sweden.Core;
-using Civitas.Id.Sweden.Errors;
-using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Internal;
 using Civitas.Id.Sweden.Tests.Helpers;
 
 namespace Civitas.Id.Sweden.Tests.Core;
 
 /// <summary>
-///     Tests for <see cref="PersonalId" />, grouped by concern via nested classes
-///     (Phil Haack pattern; TUnit-supported).
+///     Tests for <see cref="PersonalId" />: the ones shared with <see cref="CoordinationId" />, and the birth-date and age
+///     members only a personnummer has. Its own tests are grouped by concern via nested classes (Phil Haack pattern).
 /// </summary>
-public class PersonalIdTests
+[InheritsTests]
+public sealed class PersonalIdTests : PhysicalPersonIdTests<PersonalId>
 {
     private static readonly string ValidPin12 = OfficialNumbers.Centenarian.Long;
-    private static readonly string ValidPin10 = OfficialNumbers.Centenarian.Short;
 
-    // '+' is written from the calendar year the person turns 100, so YY=90 resolves to 1890 (same as ValidPin12).
-    private static readonly string ValidPin10WithPlus = OfficialNumbers.Centenarian.ShortWithPlus;
-    private static readonly string ValidPinMale = OfficialNumbers.CentenarianMale.Long;
-
-    public class Parsing
+    private protected override PersonIdType<PersonalId> Type { get; } = new()
     {
-        public static IEnumerable<string> IsValidAcceptsKnownValidInputs()
-        {
-            yield return ValidPin12;
-            yield return OfficialNumbers.Modern.Short;
-            yield return OfficialNumbers.Modern.ShortWithHyphen;
-        }
-
-        [Test]
-        [MethodDataSource(nameof(IsValidAcceptsKnownValidInputs))]
-        public async Task IsValid_AcceptsKnownValid(string input)
-        {
-            await Assert.That(PersonalId.IsValid(input)).IsTrue();
-        }
-
-        [Test]
-        [Arguments(null)]
-        [Arguments("")]
-        [Arguments("   ")]
-        [Arguments("abc")]
-        public async Task IsValid_RejectsInvalid(string? input)
-        {
-            await Assert.That(PersonalId.IsValid(input)).IsFalse();
-        }
-
-        [Test]
-        public async Task IsValid_RejectsWrongChecksum()
-        {
-            await Assert.That(PersonalId.IsValid(OfficialNumbers.Centenarian.WithWrongCheckDigit)).IsFalse();
-        }
-
-        [Test]
-        public async Task TryParse_Valid_ReturnsTrue()
-        {
-            var ok = PersonalId.TryParse(ValidPin12, out var id);
-            await Assert.That(ok).IsTrue();
-            await Assert.That(id).IsNotNull();
-        }
-
-        [Test]
-        public async Task TryParse_Invalid_ReturnsFalse()
-        {
-            var ok = PersonalId.TryParse("nonsense", out var id);
-            await Assert.That(ok).IsFalse();
-            await Assert.That(id).IsNull();
-        }
-
-        [Test]
-        public async Task Parse_Valid_ReturnsInstance()
-        {
-            var id = PersonalId.Parse(ValidPin12);
-            await Assert.That(id).IsNotNull();
-        }
-
-        [Test]
-        public async Task Parse_Invalid_ThrowsInvalidIdNumberException()
-        {
-            await Assert.That(() => PersonalId.Parse("nonsense"))
-                .Throws<InvalidIdNumberException>();
-        }
-
-        [Test]
-        public async Task Parse_Null_ThrowsArgumentNullException()
-        {
-            await Assert.That(() => PersonalId.Parse(null!))
-                .Throws<ArgumentNullException>();
-        }
-
-        [Test]
-        public async Task TwoEqualPins_AreEqual()
-        {
-            // ValidPin12 encodes century explicitly (1890); ValidPin10WithPlus
-            // resolves to the same 1890 century: '+' is written from the calendar year the person turns 100.
-            var a = PersonalId.Parse(ValidPin12);
-            var b = PersonalId.Parse(ValidPin10WithPlus);
-            await UnprintedAssert.AreEqual(a, b).ConfigureAwait(false);
-            await Assert.That(a.GetHashCode()).IsEqualTo(b.GetHashCode());
-        }
-
-        [Test]
-        public async Task RejectsCoordinationDay()
-        {
-            // Valid but for its day, which is the real day + 60 (samordningsnummer territory)
-            await Assert.That(PersonalId.IsValid(OfficialNumbers.CentenarianSamordningsnummer.Long)).IsFalse();
-        }
-
-        [Test]
-        public async Task RejectsOrganisationMonth()
-        {
-            // An aktiebolag's number after a person's century: its month, 60, is a legal person's
-            await Assert.That(PersonalId.IsValid(LegalPersonNumbers.Aktiebolag.WithPersonCentury)).IsFalse();
-        }
-
-        [Test]
-        public async Task TwelveDigitForm_PreservesExplicitCentury()
-        {
-            var id = PersonalId.Parse(ValidPin12);
-            await Assert.That(id.LongFormat()).IsEqualTo(ValidPin12);
-        }
-
-        [Test]
-        public async Task PlusSeparator_ResolvesToPreviousCentury()
-        {
-            // '+' is written from the calendar year the person turns 100 — century inference shifts back.
-            // Year 90 with the current year 2026 would otherwise infer 1990; '+' shifts to 1890.
-            var id = PersonalId.Parse(ValidPin10WithPlus);
-            await UnprintedAssert.AreEqual(id.LongFormat(), OfficialNumbers.Centenarian.Long).ConfigureAwait(false);
-        }
-    }
-
-    public class ParsingWithExplicitToday
-    {
-        [Test]
-        public async Task Parse_StringDateOnly_TwelveDigit_ParsesRegardlessOfToday()
-        {
-            // 12-digit input has explicit century; today is irrelevant for century inference.
-            var idFar = PersonalId.Parse(ValidPin12, new DateOnly(2099, 1, 1));
-            var idNear = PersonalId.Parse(ValidPin12, new DateOnly(1900, 1, 1));
-            await Assert.That(idFar).IsEqualTo(idNear);
-            await Assert.That(idFar.BirthDate.Year).IsEqualTo(1890);
-        }
-
-        [Test]
-        public async Task TryParse_StringDateOnly_NullInput_ReturnsFalseAndNullResult()
-        {
-            var ok = PersonalId.TryParse(null, new DateOnly(2026, 5, 10), out var result);
-            await Assert.That(ok).IsFalse();
-            await Assert.That(result).IsNull();
-        }
-
-        [Test]
-        public async Task TryParse_StringDateOnly_ValidInput_ReturnsTrueAndNonNullResult()
-        {
-            var ok = PersonalId.TryParse(ValidPin12, new DateOnly(2026, 5, 10), out var result);
-            await Assert.That(ok).IsTrue();
-            await Assert.That(result).IsNotNull();
-        }
-
-        [Test]
-        public async Task Parse_SpanDateOnly_EquivalentToStringOverload()
-        {
-            var today = new DateOnly(2026, 5, 10);
-            var fromString = PersonalId.Parse(ValidPin12, today);
-            var fromSpan = PersonalId.Parse(ValidPin12.AsSpan(), today);
-            await Assert.That(fromSpan).IsEqualTo(fromString);
-        }
-
-        [Test]
-        public async Task TryParse_SpanDateOnly_EquivalentToStringOverload()
-        {
-            var today = new DateOnly(2026, 5, 10);
-
-            var okString = PersonalId.TryParse(ValidPin12, today, out var fromString);
-            var okSpan = PersonalId.TryParse(ValidPin12.AsSpan(), today, out var fromSpan);
-
-            await Assert.That(okString).IsTrue();
-            await Assert.That(okSpan).IsTrue();
-            await Assert.That(fromSpan).IsEqualTo(fromString);
-        }
-    }
-
-    public class ParsableContract
-    {
-        [Test]
-        public async Task IParsable_Parse_DelegatesToConvenience()
-        {
-            var result = ParseGeneric<PersonalId>(ValidPin12);
-            await Assert.That(result).IsNotNull();
-        }
-
-        [Test]
-        public async Task IParsable_TryParse_DelegatesToConvenience()
-        {
-            var ok = TryParseGeneric<PersonalId>(ValidPin12, out var id);
-            await Assert.That(ok).IsTrue();
-            await Assert.That(id).IsNotNull();
-        }
-
-        [Test]
-        public async Task ISpanParsable_TryParse_AcceptsSpan()
-        {
-            var ok = PersonalId.TryParse(ValidPin12.AsSpan(), CultureInfo.InvariantCulture, out var id);
-            await Assert.That(ok).IsTrue();
-            await Assert.That(id).IsNotNull();
-        }
-
-        [Test]
-        public async Task ISpanParsable_Parse_ThrowsOnInvalidSpan()
-        {
-            await Assert.That(() => PersonalId.Parse("garbage".AsSpan(), CultureInfo.InvariantCulture))
-                .Throws<InvalidIdNumberException>();
-        }
-
-        [Test]
-        public async Task ISpanParsable_TryParse_ReturnsFalseOnInvalid()
-        {
-            var ok = PersonalId.TryParse("nonsense".AsSpan(), CultureInfo.InvariantCulture, out var id);
-            await Assert.That(ok).IsFalse();
-            await Assert.That(id).IsNull();
-        }
-
-        [Test]
-        public async Task ISpanParsable_Parse_AcceptsValidSpan()
-        {
-            var id = PersonalId.Parse(ValidPin12.AsSpan(), CultureInfo.InvariantCulture);
-            await Assert.That(id).IsNotNull();
-        }
-
-        private static T ParseGeneric<T>(string input) where T : IParsable<T>
-        {
-            return T.Parse(input, null);
-        }
-
-        private static bool TryParseGeneric<T>(string input, out T? value) where T : IParsable<T>
-        {
-            return T.TryParse(input, null, out value);
-        }
-    }
+        IsValid = PersonalId.IsValid,
+        Parse = PersonalId.Parse,
+        TryParse = PersonalId.TryParse,
+        ParseOn = PersonalId.Parse,
+        TryParseOn = PersonalId.TryParse,
+        ParseSpanOn = PersonalId.Parse,
+        TryParseSpanOn = PersonalId.TryParse,
+        ParseWith = PersonalId.Parse,
+        TryParseWith = PersonalId.TryParse,
+        Born = GeneratedNumbers.Person,
+        Centenarian = OfficialNumbers.Centenarian,
+        OtherGender = OfficialNumbers.CentenarianMale,
+        Modern = OfficialNumbers.Modern,
+        OtherKind = OfficialNumbers.CentenarianSamordningsnummer
+    };
 
     public class Properties
     {
@@ -246,25 +37,7 @@ public class PersonalIdTests
         public async Task BirthDate_Computed()
         {
             var id = PersonalId.Parse(ValidPin12);
-            await Assert.That(id.BirthDate).IsEqualTo(new DateOnly(1890, 1, 1));
-        }
-
-        [Test]
-        public async Task IsFemale_ForEvenGenderDigit()
-        {
-            // Gender digit '0' (position 10), even → female
-            var id = PersonalId.Parse(ValidPin12);
-            await Assert.That(id.IsFemale).IsTrue();
-            await Assert.That(id.IsMale).IsFalse();
-        }
-
-        [Test]
-        public async Task IsMale_ForOddGenderDigit()
-        {
-            // Gender digit '1' (position 10), odd → male
-            var id = PersonalId.Parse(ValidPinMale);
-            await Assert.That(id.IsMale).IsTrue();
-            await Assert.That(id.IsFemale).IsFalse();
+            await UnprintedAssert.AreEqual(id.BirthDate, OfficialNumbers.Centenarian.BirthDate).ConfigureAwait(false);
         }
     }
 
@@ -325,93 +98,6 @@ public class PersonalIdTests
             // Born 1890 → adult today regardless of date
             var id = PersonalId.Parse(ValidPin12);
             await Assert.That(id.IsAdult()).IsTrue();
-        }
-    }
-
-    public class Formatting
-    {
-        [Test]
-        public async Task LongFormat_TwelveDigits()
-        {
-            var id = PersonalId.Parse(ValidPin12);
-            await Assert.That(id.LongFormat()).IsEqualTo(OfficialNumbers.Centenarian.Long);
-        }
-
-        [Test]
-        public async Task ShortFormat_TenDigits()
-        {
-            var id = PersonalId.Parse(ValidPin12);
-            await UnprintedAssert.AreEqual(id.ShortFormat(), OfficialNumbers.Centenarian.Short).ConfigureAwait(false);
-        }
-
-        [Test]
-        public async Task Format_LongFormat()
-        {
-            var id = PersonalId.Parse(ValidPin12);
-            await Assert.That(id.Format(PnrFormat.LongFormat)).IsEqualTo(OfficialNumbers.Centenarian.Long);
-        }
-
-        [Test]
-        public async Task Format_ShortFormat()
-        {
-            var id = PersonalId.Parse(ValidPin12);
-            await UnprintedAssert.AreEqual(id.Format(PnrFormat.ShortFormat), OfficialNumbers.Centenarian.Short)
-                .ConfigureAwait(false);
-        }
-
-        [Test]
-        public async Task Format_LongFormatWithStandardSeparator_AlwaysHyphen()
-        {
-            var id = PersonalId.Parse(ValidPin12);
-            await Assert.That(id.Format(PnrFormat.LongFormatWithStandardSeparator))
-                .IsEqualTo(OfficialNumbers.Centenarian.LongWithHyphen);
-        }
-
-        [Test]
-        public async Task Format_ShortFormatWithStandardSeparator_AlwaysHyphen()
-        {
-            var id = PersonalId.Parse(ValidPin12);
-            await UnprintedAssert.AreEqual(id.Format(PnrFormat.ShortFormatWithStandardSeparator), OfficialNumbers.Centenarian.ShortWithHyphen)
-                .ConfigureAwait(false);
-
-            var under100 = PersonalId.Parse(OfficialNumbers.Modern.Long);
-            await UnprintedAssert.AreEqual(under100.Format(PnrFormat.ShortFormatWithStandardSeparator), OfficialNumbers.Modern.ShortWithHyphen)
-                .ConfigureAwait(false);
-        }
-
-        [Test]
-        public async Task Format_LongFormatWithSeparator_PlusForCentenarian()
-        {
-            var id = PersonalId.Parse(ValidPin12);
-            var formatted = id.Format(PnrFormat.LongFormatWithSeparator);
-            await Assert.That(formatted).IsEqualTo(OfficialNumbers.Centenarian.LongWithPlus);
-        }
-
-        [Test]
-        public async Task Format_ShortFormatWithSeparator_PlusForCentenarian()
-        {
-            var id = PersonalId.Parse(ValidPin12);
-            var formatted = id.Format(PnrFormat.ShortFormatWithSeparator);
-            await UnprintedAssert.AreEqual(formatted, OfficialNumbers.Centenarian.ShortWithPlus).ConfigureAwait(false);
-        }
-
-        [Test]
-        public async Task Format_LongFormatWithSeparator_HyphenForUnderHundred()
-        {
-            // The short form parsed today → century inferred as 1990 → age ~35 → '-'
-            var id = PersonalId.Parse(ValidPin10);
-            var formatted = id.Format(PnrFormat.LongFormatWithSeparator);
-            await Assert.That(id.BirthDate).IsEqualTo(new DateOnly(1990, 1, 1));
-            await UnprintedAssert.AreEqual(formatted, "19" + OfficialNumbers.Centenarian.ShortWithHyphen)
-                .ConfigureAwait(false);
-        }
-
-        [Test]
-        public async Task Format_InvalidEnumValue_ThrowsArgumentOutOfRange()
-        {
-            var id = PersonalId.Parse(ValidPin12);
-            await Assert.That(() => id.Format(UndefinedFormat.Value))
-                .Throws<ArgumentOutOfRangeException>();
         }
     }
 
@@ -500,59 +186,6 @@ public class PersonalIdTests
         }
     }
 
-    public class TimeProviderParsing
-    {
-        [Test]
-        public async Task Parse_NullTimeProvider_Throws()
-        {
-            await Assert.That(() => PersonalId.Parse(OfficialNumbers.EighteenIn2026.ShortWithHyphen, (TimeProvider)null!))
-                .Throws<ArgumentNullException>();
-        }
-
-        [Test]
-        public async Task TryParse_InvalidInput_ReturnsFalse()
-        {
-            var fake = MidYear.ClockIn(2026);
-            var ok = PersonalId.TryParse("not-a-pnr", fake, out var id);
-
-            await Assert.That(ok).IsFalse();
-            await Assert.That(id).IsNull();
-        }
-
-        [Test]
-        public async Task TryParse_NullTimeProvider_Throws()
-        {
-            await Assert.That(() => PersonalId.TryParse(OfficialNumbers.EighteenIn2026.ShortWithHyphen, (TimeProvider)null!, out _))
-                .Throws<ArgumentNullException>();
-        }
-    }
-
-    public class TimeProviderFormatting
-    {
-        private static readonly string EighteenIn2026 = OfficialNumbers.EighteenIn2026.Long;
-
-        [Test]
-        public async Task Format_NullTimeProvider_Throws()
-        {
-            var id = PersonalId.Parse(EighteenIn2026);
-            await Assert.That(() => id.Format(PnrFormat.LongFormatWithSeparator, null!))
-                .Throws<ArgumentNullException>();
-        }
-
-        [Test]
-        public async Task Format_NonSeparatorEnumValue_UsesProviderForConsistencyButResultIsTimeIndependent()
-        {
-            // ShortFormat doesn't embed a "+/-" — result identical with/without provider.
-            var fake = MidYear.ClockIn(2026);
-            var id = PersonalId.Parse(EighteenIn2026);
-
-            var withProvider = id.Format(PnrFormat.ShortFormat, fake);
-            var withoutProvider = id.Format(PnrFormat.ShortFormat);
-
-            await Assert.That(withProvider).IsEqualTo(withoutProvider);
-        }
-    }
-
     public class StockholmPin
     {
         [Test]
@@ -574,19 +207,6 @@ public class PersonalIdTests
             var id = PersonalId.Parse(GeneratedNumbers.Person(birthDate).LongFormat());
             await Assert.That(id.IsAdult()).IsTrue();
             await Assert.That(id.GetAge()).IsEqualTo(18);
-        }
-
-        [Test]
-        public async Task ZeroArgFormat_LongFormatWithSeparator_DelegatesThroughSwedenClock()
-        {
-            var today = SwedenClock.Today();
-            // Born a hundred years and a day ago, so the person turns 100 this year or turned 100 earlier.
-            var birthDate = today.AddYears(-CentenarySeparator.CentenaryAge).AddDays(-1);
-            var id = PersonalId.Parse(GeneratedNumbers.Person(birthDate).LongFormat());
-
-            var formatted = id.Format(PnrFormat.LongFormatWithSeparator);
-
-            await UnprintedAssert.HasSeparator(formatted, '+').ConfigureAwait(false);
         }
 
         [Test]
