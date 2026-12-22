@@ -2,6 +2,7 @@ using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Errors;
 using Civitas.Id.Sweden.Fakers;
 using Civitas.Id.Sweden.Fakers.Internal;
+using Civitas.Id.Sweden.Internal;
 using Civitas.Id.Sweden.Tests.Helpers;
 
 namespace Civitas.Id.Sweden.Tests.Fakers;
@@ -178,9 +179,10 @@ public class DefectCatalogTests
             var defect = Enum.Parse<IdDefect>(defectName);
             var years = SamplesOf(kind, defect).Select(s => DefectInspection.FullYear(s.Id.Text)).ToList();
 
-            await Assert.That(years.Select(year => year / 100).Distinct().Order()
+            await Assert.That(years.Select(year => year / SwedishIdParsing.YearsPerCentury).Distinct().Order()
                 .SequenceEqual(Enumerable.Range(firstCentury, lastCentury - firstCentury + 1))).IsTrue();
-            await Assert.That(years.Select(year => year % 100).Distinct().Order().SequenceEqual(Enumerable.Range(0, 100)))
+            await Assert.That(years.Select(year => year % SwedishIdParsing.YearsPerCentury).Distinct().Order()
+                .SequenceEqual(Enumerable.Range(0, SwedishIdParsing.YearsPerCentury)))
                 .IsTrue();
         }
 
@@ -343,9 +345,6 @@ public class DefectCatalogTests
 
     public class TenDigits
     {
-        private const int CenturyDigits = 2;
-        private const int TenDigitLength = 10;
-
         /// <summary>The published digits after the century with only the check digit broken; no parser accepts it.</summary>
         [Test]
         public async Task WithWrongCheckDigit_IsTheTenDigitFormWithAnotherCheckDigit()
@@ -358,8 +357,8 @@ public class DefectCatalogTests
             ];
 
             await Assert.That(samples.IndexesWhere(s => s.Id.Defect != IdDefect.WrongCheckDigit)).IsEmpty();
-            await Assert.That(samples.IndexesWhere(s => s.Id.Text.Length != TenDigitLength)).IsEmpty();
-            await Assert.That(samples.IndexesWhere(s => s.Id.Text[..^1] != s.Valid[CenturyDigits..^1])).IsEmpty();
+            await Assert.That(samples.IndexesWhere(s => s.Id.Text.Length != NumberLayout.ShortLength)).IsEmpty();
+            await Assert.That(samples.IndexesWhere(s => s.Id.Text[..^1] != s.Valid[NumberLayout.CenturyLength..^1])).IsEmpty();
             await Assert.That(samples.IndexesWhere(s => s.Id.Text[^1] == s.Valid[^1])).IsEmpty();
             await Assert.That(samples.IndexesWhere(s => ParserProbe.AcceptedBy(s.Id.Text).Count > 0)).IsEmpty();
         }

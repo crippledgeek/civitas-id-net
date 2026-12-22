@@ -192,9 +192,9 @@ public sealed class PersonalIdTests : PhysicalPersonIdTests<PersonalId>
         public async Task GetAge_OnLeapDay_PersonBornOn28FebruaryEighteenYearsEarlierIsAdult()
         {
             var leapDay = new DateOnly(2028, 2, 29);
-            var id = PersonalId.Parse(GeneratedNumbers.Person(leapDay.AddYears(-18)).LongFormat(), leapDay);
+            var id = PersonalId.Parse(GeneratedNumbers.Person(leapDay.AddYears(-Majority.Age)).LongFormat(), leapDay);
 
-            await Assert.That(id.GetAge(leapDay)).IsEqualTo(18);
+            await Assert.That(id.GetAge(leapDay)).IsEqualTo(Majority.Age);
             await Assert.That(id.IsAdult(leapDay)).IsTrue();
         }
 
@@ -203,10 +203,10 @@ public sealed class PersonalIdTests : PhysicalPersonIdTests<PersonalId>
         {
             var today = SwedenClock.Today();
             // On 29 February the person is born on 28 February, eighteen years earlier.
-            var birthDate = today.AddYears(-18);
+            var birthDate = today.AddYears(-Majority.Age);
             var id = PersonalId.Parse(GeneratedNumbers.Person(birthDate).LongFormat());
             await Assert.That(id.IsAdult()).IsTrue();
-            await Assert.That(id.GetAge()).IsEqualTo(18);
+            await Assert.That(id.GetAge()).IsEqualTo(Majority.Age);
         }
 
         [Test]

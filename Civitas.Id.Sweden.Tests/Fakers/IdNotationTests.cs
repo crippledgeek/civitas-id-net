@@ -18,7 +18,6 @@ public class IdNotationTests
     private const int PersonNotations = 5;
     private const int LegalPersonNotations = 7;
     private const int LongestAccepted = 100;
-    private const int DigitsAfterPlus = 4;
 
     private const int Serial = 120;
     private const int GenderDigit = 4;
@@ -68,9 +67,9 @@ public class IdNotationTests
     private static async Task AssertPlusAsync(string text, ValidGeneratedId id)
     {
         await UnprintedAssert.HasSeparator(text, '+').ConfigureAwait(false);
-        await UnprintedAssert.AreEqual(text[..^(DigitsAfterPlus + 1)], id.Text[..^DigitsAfterPlus])
+        await UnprintedAssert.AreEqual(text[..^(NumberLayout.SuffixLength + 1)], id.Text[..^NumberLayout.SuffixLength])
             .ConfigureAwait(false);
-        await UnprintedAssert.AreEqual(text[^DigitsAfterPlus..], id.Text[^DigitsAfterPlus..]).ConfigureAwait(false);
+        await UnprintedAssert.AreEqual(text[^NumberLayout.SuffixLength..], id.Text[^NumberLayout.SuffixLength..]).ConfigureAwait(false);
     }
 
     [Test]
@@ -176,9 +175,9 @@ public class IdNotationTests
 
         var zeroSerial = LegalPerson.Render(IdNotation.ZeroSerialLegalPerson);
         await Assert.That(zeroSerial.Length).IsEqualTo(LegalPerson.Text.Length);
-        await UnprintedAssert.AreEqual(zeroSerial[..^DigitsAfterPlus], LegalPerson.Text[..^DigitsAfterPlus])
+        await UnprintedAssert.AreEqual(zeroSerial[..^NumberLayout.SuffixLength], LegalPerson.Text[..^NumberLayout.SuffixLength])
             .ConfigureAwait(false);
-        await UnprintedAssert.AreEqual(zeroSerial[^DigitsAfterPlus..^1], "000").ConfigureAwait(false);
+        await UnprintedAssert.AreEqual(zeroSerial[^NumberLayout.SuffixLength..^1], "000").ConfigureAwait(false);
         await Assert.That(IndependentLuhn.IsValid(zeroSerial)).IsTrue();
     }
 }

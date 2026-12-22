@@ -121,7 +121,7 @@ public sealed class InvariantTests
         var faker = new CoordinationIdFaker(seed);
         var id = faker.Generate();
         var longFormat = id.LongFormat(); // YYYYMMDDXXXX with DD in [61, 91]
-        var dayDigits = int.Parse(longFormat.AsSpan(6, 2), CultureInfo.InvariantCulture);
+        var dayDigits = int.Parse(longFormat.AsSpan()[BodyParts.DayInLongForm], CultureInfo.InvariantCulture);
         return dayDigits is >= 61 and <= 91;
     }
 

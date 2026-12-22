@@ -1,5 +1,7 @@
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.Fakers.Internal;
+using Civitas.Id.Sweden.Internal;
+using Civitas.Id.Sweden.Tests.Helpers;
 
 namespace Civitas.Id.Sweden.Tests.Fakers;
 
@@ -84,7 +86,7 @@ public class GenerationTests
             var birth = new DateOnly(2008, 5, 8);
             var built = Generation.DraftPersonnummer(birth, 0, 1).Render();
 
-            await Assert.That(built.Length).IsEqualTo(12);
+            await Assert.That(built.Length).IsEqualTo(NumberLayout.LongLength);
             await Assert.That(PersonalId.IsValid(built)).IsTrue();
         }
     }
@@ -97,8 +99,8 @@ public class GenerationTests
             var birth = new DateOnly(2008, 5, 8);
             var built = Generation.DraftSamordningsnummer(birth, 0, 1).Render();
 
-            await Assert.That(built.Length).IsEqualTo(12);
-            await Assert.That(built.Substring(6, 2)).IsEqualTo("68");
+            await Assert.That(built.Length).IsEqualTo(NumberLayout.LongLength);
+            await Assert.That(built[BodyParts.DayInLongForm]).IsEqualTo("68");
             await Assert.That(CoordinationId.IsValid(built)).IsTrue();
         }
     }

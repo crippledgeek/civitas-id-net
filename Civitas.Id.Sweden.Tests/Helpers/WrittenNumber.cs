@@ -1,10 +1,10 @@
+using Civitas.Id.Sweden.Internal;
+
 namespace Civitas.Id.Sweden.Tests.Helpers;
 
 /// <summary>What a number as a file writes it holds, whatever its prefix and separator.</summary>
 internal static class WrittenNumber
 {
-    private const int OrganisationLength = 10;
-
     /// <summary>The ASCII digits of the text, in order.</summary>
     public static string Digits(string text)
     {
@@ -14,6 +14,6 @@ internal static class WrittenNumber
     /// <summary>The organisation number inside the text: its last ten digits.</summary>
     public static string LastTenDigits(string text)
     {
-        return Digits(text)[^OrganisationLength..];
+        return Digits(text)[^NumberLayout.ShortLength..];
     }
 }

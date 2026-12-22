@@ -6,6 +6,7 @@ namespace Civitas.Id.Sweden.Tests.Helpers;
 /// </summary>
 internal sealed record LegalPersonNumber
 {
+    /// <summary>Lag (1974:174) 4 §. Written out because this file is also built into test projects without the library's internals.</summary>
     private const int Length = 10;
 
     public LegalPersonNumber(string digits)
