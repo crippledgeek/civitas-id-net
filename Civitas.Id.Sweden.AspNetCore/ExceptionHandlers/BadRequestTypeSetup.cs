@@ -36,7 +36,7 @@ internal sealed class BadRequestTypeSetup(IOptions<CivitasIdSwedenAspNetCoreOpti
             && (string.IsNullOrEmpty(problem.Type)
                 || string.Equals(problem.Type, FrameworkRfc9110BadRequestType, StringComparison.Ordinal)))
         {
-            problem.Type = $"{libraryOptions.Value.ProblemDetailsTypeBaseUri}{ProblemTypeFragments.BadRequest}";
+            problem.Type = ProblemTypeFragments.TypeUri(libraryOptions.Value, ProblemTypeFragments.BadRequest);
         }
     }
 }
