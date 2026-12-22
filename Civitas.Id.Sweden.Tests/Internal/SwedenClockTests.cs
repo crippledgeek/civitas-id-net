@@ -1,4 +1,5 @@
 using Civitas.Id.Sweden.Internal;
+using Civitas.Id.Sweden.Tests.Helpers;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Civitas.Id.Sweden.Tests.Internal;
@@ -70,22 +71,19 @@ public class SwedenClockTests
             await Assert.That(ok).IsTrue();
         }
 
+        /// <summary>
+        ///     Summer time runs from 01:00 UTC on the last Sunday of March to 01:00 UTC on the last Sunday of October
+        ///     (förordning (2001:127) om sommartid): two hours ahead of UTC then, one hour otherwise.
+        /// </summary>
         [Test]
-        public async Task TimeZone_Observes_DST_Transition_To_CEST()
+        [Arguments("2026-03-29T00:59:59Z", 1)]
+        [Arguments("2026-03-29T01:00:00Z", 2)]
+        [Arguments("2026-10-25T00:59:59Z", 2)]
+        [Arguments("2026-10-25T01:00:00Z", 1)]
+        public async Task TimeZone_ChangesOffset_AtTheClockChanges(string instantIso, int hoursAheadOfUtc)
         {
-            // Last Sunday of March, summer offset = +02:00 by July
-            var summerInstant = new DateTime(2026, 7, 1, 12, 0, 0, DateTimeKind.Unspecified);
-            var offset = SwedenClock.TimeZone.GetUtcOffset(summerInstant);
-            await Assert.That(offset).IsEqualTo(TimeSpan.FromHours(2));
-        }
-
-        [Test]
-        public async Task TimeZone_Observes_DST_Transition_To_CET()
-        {
-            // Last Sunday of October through last Sunday of March, winter offset = +01:00
-            var winterInstant = new DateTime(2026, 1, 15, 12, 0, 0, DateTimeKind.Unspecified);
-            var offset = SwedenClock.TimeZone.GetUtcOffset(winterInstant);
-            await Assert.That(offset).IsEqualTo(TimeSpan.FromHours(1));
+            var offset = SwedenClock.TimeZone.GetUtcOffset(Instants.Parse(instantIso));
+            await Assert.That(offset).IsEqualTo(TimeSpan.FromHours(hoursAheadOfUtc));
         }
     }
 }
