@@ -88,6 +88,24 @@ public static class CivitasIdSwedenJsonConverters
         : UndefinedReason;
 
     /// <summary>
+    /// The failure an options rule reports when the option named <paramref name="optionName"/> holds
+    /// <paramref name="format"/>: <c>"{optionName} {format}: {reason}"</c>, the reason being
+    /// <see cref="RejectionReason"/>; or <see langword="null"/> when JSON can write <paramref name="format"/>.
+    /// </summary>
+    /// <param name="optionName">The name of the option that holds the format.</param>
+    /// <param name="format">The format to test.</param>
+    /// <returns><see langword="null"/> for the four accepted formats; the failure otherwise.</returns>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="optionName"/> is <see langword="null"/>, empty or white space.
+    /// </exception>
+    [Pure]
+    public static string? RejectionMessage(string optionName, PnrFormat format)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(optionName);
+        return RejectionReason(format) is { } reason ? $"{optionName} {format}: {reason}" : null;
+    }
+
+    /// <summary>
     /// Adds the converters for <see cref="Core.PersonalId"/>, <see cref="Core.CoordinationId"/>,
     /// <see cref="Core.PhysicalPersonId"/>, <see cref="Core.OrganisationId"/> and
     /// <see cref="Core.SwedishOfficialId"/>, in that order, with persons written in <paramref name="format"/>. Without

@@ -26,6 +26,8 @@ public class CivitasIdSwedenJsonConvertersTests
 
     public class RejectionReason
     {
+        private const string OptionName = "Format";
+
         [Test]
         [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.AcceptedFormats))]
         public async Task RejectionReason_IsNullForAnAcceptedFormat(PnrFormat format)
@@ -60,6 +62,31 @@ public class CivitasIdSwedenJsonConvertersTests
             var ex = await Assert.That(() => CivitasIdSwedenJsonConverters.Add([], format))
                 .Throws<ArgumentOutOfRangeException>();
             await Assert.That(ex!.Message).StartsWith($"JSON cannot write {format}: {JsonFormats.ReasonFor(format)}.");
+        }
+
+        [Test]
+        [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.AcceptedFormats))]
+        public async Task RejectionMessage_IsNullForAnAcceptedFormat(PnrFormat format)
+        {
+            await Assert.That(CivitasIdSwedenJsonConverters.RejectionMessage(OptionName, format)).IsNull();
+        }
+
+        [Test]
+        [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.RejectedFormats))]
+        public async Task RejectionMessage_NamesTheOptionTheFormatAndTheReason(PnrFormat format)
+        {
+            await Assert.That(CivitasIdSwedenJsonConverters.RejectionMessage(OptionName, format))
+                .IsEqualTo(JsonFormats.FailureFor(OptionName, format));
+        }
+
+        [Test]
+        [Arguments(null)]
+        [Arguments("")]
+        [Arguments(" ")]
+        public async Task RejectionMessage_RequiresAnOptionName(string? optionName)
+        {
+            await Assert.That(() => CivitasIdSwedenJsonConverters.RejectionMessage(optionName!, PnrFormat.ShortFormat))
+                .Throws<ArgumentException>();
         }
 
         [Test]
