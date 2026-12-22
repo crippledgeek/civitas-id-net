@@ -259,8 +259,8 @@ var ids = new[] { PersonalId.Parse("189001019802"), PersonalId.Parse("1890010298
 var rows = await connection.QueryAsync<Customer>(
     "SELECT * FROM Customer WHERE TaxpayerId IN @ids;", new { ids });   // throws with Microsoft.Data.Sqlite
 
-// Right — pre-convert to canonical strings:
-var ids = personalIdList.Select(id => id.LongFormat()).ToList();
+// Right — pre-convert to the stored strings:
+var ids = personalIdList.Select(id => id.ToRoundTripString()).ToList();
 var rows = await connection.QueryAsync<Customer>(
     "SELECT * FROM Customer WHERE TaxpayerId IN @ids;", new { ids });   // works
 ```
