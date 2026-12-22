@@ -1,5 +1,6 @@
 using System.Globalization;
 using Civitas.Id.Sweden.Fakers;
+using Civitas.Id.Sweden.Internal;
 
 namespace Civitas.Id.Sweden.Tests.Helpers;
 
@@ -7,15 +8,10 @@ namespace Civitas.Id.Sweden.Tests.Helpers;
 internal static class DefectInspection
 {
     /// <summary>The parts are positions in the last ten digits, which leave out any century.</summary>
-    private const int BodyLength = 10;
+    private const int BodyLength = NumberLayout.ShortLength;
 
-    private static readonly Range FirstTwoDigits = ..2;
-    private static readonly Range MonthDigits = 2..4;
-    private static readonly Range DayDigits = 4..6;
-    private static readonly Range SerialDigits = 6..9;
-
-    private const int DigitsAfterSeparator = 4;
-    private const int YearLength = 4;
+    private const int DigitsAfterSeparator = NumberLayout.SuffixLength;
+    private const int YearLength = NumberLayout.CenturyLength + NumberLayout.FieldLength;
     private const int February = 2;
 
     /// <summary>Written here and not taken from the library, so that a wrong one there is seen.</summary>
@@ -44,8 +40,8 @@ internal static class DefectInspection
             IdDefect.WrongCheckDigit =>
                 text.Length == valid.Length && text[..^1] == valid[..^1] && char.IsAsciiDigit(text[^1]) &&
                 !IndependentLuhn.IsValid(text),
-            IdDefect.ImpossibleMonth => KeepsAllBut(MonthDigits, text, valid) && ImpossibleMonths.Contains(Month(text)),
-            IdDefect.ImpossibleDay => KeepsAllBut(DayDigits, text, valid) &&
+            IdDefect.ImpossibleMonth => KeepsAllBut(BodyParts.Month, text, valid) && ImpossibleMonths.Contains(Month(text)),
+            IdDefect.ImpossibleDay => KeepsAllBut(BodyParts.Day, text, valid) &&
                                       (IsCoordinationDay(Day(valid))
                                           ? ImpossibleCoordinationDays
                                           : ImpossiblePersonalDays).Contains(Day(text)),
@@ -54,8 +50,8 @@ internal static class DefectInspection
                 IsRealDateInYear(text, valid, static year => year < BirthYearCases.FirstAcceptedYear),
             IdDefect.BirthYearAboveMaximum =>
                 IsRealDateInYear(text, valid, static year => year > BirthYearCases.LastAcceptedYear),
-            IdDefect.SerialZero => KeepsAllBut(SerialDigits, text, valid) && Part(SerialDigits, text) == 0,
-            IdDefect.LeadingZero => KeepsAllBut(FirstTwoDigits, text, valid) && text[0] == '0' && text[1] == valid[1],
+            IdDefect.SerialZero => KeepsAllBut(BodyParts.Serial, text, valid) && Part(BodyParts.Serial, text) == 0,
+            IdDefect.LeadingZero => KeepsAllBut(BodyParts.Year, text, valid) && text[0] == '0' && text[1] == valid[1],
             IdDefect.TooShort => text.Length == valid.Length - 1 && IsSubsequence(text, valid),
             IdDefect.TooLong =>
                 text.Length == valid.Length + 1 && text.All(char.IsAsciiDigit) && IsSubsequence(valid, text),
@@ -70,12 +66,12 @@ internal static class DefectInspection
 
     public static int Month(string text)
     {
-        return Part(MonthDigits, text);
+        return Part(BodyParts.Month, text);
     }
 
     public static int Day(string text)
     {
-        return Part(DayDigits, text);
+        return Part(BodyParts.Day, text);
     }
 
     public static int FullYear(string text)

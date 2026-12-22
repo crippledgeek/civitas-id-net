@@ -30,7 +30,7 @@ public class FutureBirthDateTests
 
     private static IReadOnlyList<string> ShortForms(BirthYearCases cases)
     {
-        return cases.ShortForms(Year % 100);
+        return cases.ShortForms(Year % SwedishIdParsing.YearsPerCentury);
     }
 
     private static FakeTimeProvider DayBeforeAt(int utcHour)
@@ -67,7 +67,7 @@ public class FutureBirthDateTests
         public async Task Plus_IsReadACenturyEarlier()
         {
             foreach (var (cases, parse) in Kinds)
-                await Assert.That(parse(ShortForms(cases)[2], DayBefore).WholeBirthDate()).IsEqualTo(Birth.AddYears(-100));
+                await Assert.That(parse(ShortForms(cases)[2], DayBefore).WholeBirthDate()).IsEqualTo(Birth.AddYears(-SwedishIdParsing.YearsPerCentury));
         }
 
         /// <summary>The date is the Swedish one, an hour ahead of UTC in December.</summary>
@@ -108,7 +108,7 @@ public class FutureBirthDateTests
         {
             foreach (var (cases, parse) in Kinds)
             {
-                var draft = cases.Draft with { Century = null, Year = Year % 100 };
+                var draft = cases.Draft with { Century = null, Year = Year % SwedishIdParsing.YearsPerCentury };
                 var wrongCheckDigit = DefectCatalog
                     .TenDigitsWithWrongCheckDigit(cases.Draft.BornIn(Year), new Random(Seed).Next).Text;
 

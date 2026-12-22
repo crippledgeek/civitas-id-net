@@ -8,7 +8,6 @@ namespace Civitas.Id.Sweden.Tests.Core;
 /// <summary>What a person's number says about age, for either kind. A number is never printed.</summary>
 public class AgeFromKnownPartsTests
 {
-    private const int AdultAge = 18;
     private static readonly DateOnly Birth = new(2008, 7, 5);
     private static readonly IReadOnlyList<PhysicalPersonId> People = BornOn(Birth);
 
@@ -42,7 +41,7 @@ public class AgeFromKnownPartsTests
             await Assert.That(answers.HasAge).IsTrue();
             await Assert.That(answers.Age).IsEqualTo(expected);
             await Assert.That(answers.HasAdult).IsTrue();
-            await Assert.That(answers.Adult).IsEqualTo(expected >= AdultAge);
+            await Assert.That(answers.Adult).IsEqualTo(expected >= Majority.Age);
         }
     }
 
@@ -72,11 +71,11 @@ public class AgeFromKnownPartsTests
     public async Task Birthday_ChangesBothAnswers(string birthIso, DayOfWeek eighteenthBirthdayWeekday)
     {
         var birth = Instants.Date(birthIso);
-        var eighteenthBirthday = birth.AddYears(AdultAge);
+        var eighteenthBirthday = birth.AddYears(Majority.Age);
         await Assert.That(eighteenthBirthday.DayOfWeek).IsEqualTo(eighteenthBirthdayWeekday);
 
-        await AssertAge(birth, AdultAge - 1, On(eighteenthBirthday.AddDays(-1))).ConfigureAwait(false);
-        await AssertAge(birth, AdultAge, On(eighteenthBirthday)).ConfigureAwait(false);
+        await AssertAge(birth, Majority.Age - 1, On(eighteenthBirthday.AddDays(-1))).ConfigureAwait(false);
+        await AssertAge(birth, Majority.Age, On(eighteenthBirthday)).ConfigureAwait(false);
     }
 
     /// <summary>Nobody has an age before birth, but nobody is an adult then either.</summary>
@@ -173,6 +172,6 @@ public class AgeFromKnownPartsTests
     public async Task NoArgument_UsesTodayInSweden()
     {
         // Half a year from a birthday, so that midnight during the test changes nothing.
-        await AssertAge(SwedenClock.Today().AddYears(-AdultAge).AddMonths(-6), AdultAge, Today).ConfigureAwait(false);
+        await AssertAge(SwedenClock.Today().AddYears(-Majority.Age).AddMonths(-6), Majority.Age, Today).ConfigureAwait(false);
     }
 }

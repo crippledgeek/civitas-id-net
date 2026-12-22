@@ -7,11 +7,9 @@ namespace Civitas.Id.Sweden.Tests.Internal;
 /// <summary>An age limit gets an answer only when every date that the known parts allow gives the same one.</summary>
 public class AgeRuleTests
 {
-    private const int Adult = 18;
-
     private static bool? IsAdult(PartialBirthDate birthDate, string todayIso)
     {
-        return AgeRule.IsAtLeast(birthDate, Adult, Instants.Date(todayIso));
+        return AgeRule.IsAtLeast(birthDate, Majority.Age, Instants.Date(todayIso));
     }
 
     public class WholeDate
@@ -87,7 +85,7 @@ public class AgeRuleTests
 
             await Assert.That(AgeRule.TryGetAnswer(AgeRule.AgeOn(birthDate, today), out var age)).IsFalse();
             await Assert.That(age).IsEqualTo(0);
-            await Assert.That(AgeRule.TryGetAnswer(AgeRule.IsAtLeast(birthDate, Adult, today), out var adult))
+            await Assert.That(AgeRule.TryGetAnswer(AgeRule.IsAtLeast(birthDate, Majority.Age, today), out var adult))
                 .IsFalse();
             await Assert.That(adult).IsFalse();
         }
@@ -99,7 +97,7 @@ public class AgeRuleTests
             var birthDate = PartialBirthDate.OfYear(2008);
             var today = new DateOnly(2026, 12, 31);
 
-            await Assert.That(AgeRule.TryGetAnswer(AgeRule.IsAtLeast(birthDate, Adult, today), out var adult))
+            await Assert.That(AgeRule.TryGetAnswer(AgeRule.IsAtLeast(birthDate, Majority.Age, today), out var adult))
                 .IsTrue();
             await Assert.That(adult).IsTrue();
             await Assert.That(AgeRule.AgeOn(birthDate, today)).IsNull();

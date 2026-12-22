@@ -1,13 +1,12 @@
 using System.Globalization;
 using Civitas.Id.Sweden.Fakers.Internal;
+using Civitas.Id.Sweden.Internal;
 
 namespace Civitas.Id.Sweden.Tests.Helpers;
 
 /// <summary>Numbers from the pinned files, split into the parts a draft holds.</summary>
 internal static class OfficialDrafts
 {
-    private const int TwelveDigits = 12;
-
     public static IReadOnlyList<IdDraft> Personnummer { get; } = Of<OfficialPersonnummer>();
 
     public static IReadOnlyList<IdDraft> Samordningsnummer { get; } = Of<OfficialSamordningsnummer>();
@@ -21,15 +20,15 @@ internal static class OfficialDrafts
     public static IdDraft Of(string digits)
     {
         ArgumentNullException.ThrowIfNull(digits);
-        var hasCentury = digits.Length == TwelveDigits;
-        var body = hasCentury ? digits[2..] : digits;
+        var hasCentury = digits.Length == NumberLayout.LongLength;
+        var body = hasCentury ? digits[NumberLayout.CenturyLength..] : digits;
         return new IdDraft
         {
-            Century = hasCentury ? Number(digits[..2]) : null,
-            Year = Number(body[..2]),
-            Month = Number(body[2..4]),
-            Day = Number(body[4..6]),
-            Serial = Number(body[6..9])
+            Century = hasCentury ? Number(digits[..NumberLayout.CenturyLength]) : null,
+            Year = Number(body[BodyParts.Year]),
+            Month = Number(body[BodyParts.Month]),
+            Day = Number(body[BodyParts.Day]),
+            Serial = Number(body[BodyParts.Serial])
         };
     }
 
