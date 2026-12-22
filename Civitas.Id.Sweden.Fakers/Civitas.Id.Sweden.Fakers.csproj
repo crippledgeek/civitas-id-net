@@ -1,19 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <IsPackable>true</IsPackable>
-    <IsAotCompatible>true</IsAotCompatible>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
-    <AnalysisMode>All</AnalysisMode>
-    <AnalysisLevel>latest</AnalysisLevel>
-    <Deterministic>true</Deterministic>
-    <PublishRepositoryUrl>true</PublishRepositoryUrl>
-    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IsAotCompatible>true</IsAotCompatible>
     <PackageId>Civitas.Id.Sweden.Fakers</PackageId>
     <Description>Algorithmic fakers for Swedish official ID numbers (personnummer, samordningsnummer, organisationsnummer): valid ones, and invalid ones with a known defect. Default constructor uses cryptographically secure RNG (System.Security.Cryptography.RandomNumberGenerator). Seeded and caller-injected Random overloads exist for deterministic test fixtures; do not rely on them for security-sensitive values.</Description>
   </PropertyGroup>

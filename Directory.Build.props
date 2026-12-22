@@ -1,5 +1,23 @@
 <Project>
-  <!-- The test-project settings live in Directory.Build.targets, where the testing platform's mark of a test project
-       is already set. This file stays so that MSBuild stops its search for a Directory.Build.props here: without it,
-       a checkout nested in another one, such as a git worktree inside the repository, would import the outer one. -->
+  <!-- The settings every project shares. A project file sets only what differs from them. Test-project
+       and package settings live in Directory.Build.targets, where a project's own IsPackable and the testing
+       platform's mark of a test project are already set.
+       This file also stops MSBuild's search for a Directory.Build.props here: without it, a checkout nested in another
+       one, such as a git worktree inside the repository, would import the outer one. -->
+
+  <PropertyGroup>
+    <!-- .NET 10 is the LTS release, supported until 2028-11-14 (.NET 11 is STS). Every project targets it, and
+         Directory.Build.targets fails a build that targets anything else. Moving to another .NET is a deliberate
+         change made together here, in global.json (the SDK) and in .github/dependabot.yml (the Microsoft.* hold). -->
+    <CivitasTargetFramework>net10.0</CivitasTargetFramework>
+    <TargetFramework>$(CivitasTargetFramework)</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <AnalysisMode>All</AnalysisMode>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <!-- Only the packages say true. -->
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
 </Project>

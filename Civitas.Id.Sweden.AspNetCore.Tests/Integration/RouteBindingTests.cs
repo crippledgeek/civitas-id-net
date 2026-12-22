@@ -11,8 +11,9 @@ public class RouteBindingTests
         [Test]
         public async Task ValidPersonalId_Returns200()
         {
-            await using var fx = await IntegrationTestFixture.CreateAsync();
-            var res = await fx.Client.GetAsync(new Uri($"/customers/{OfficialNumbers.Modern.Long}", UriKind.Relative));
+            var fx = await IntegrationTestFixture.CreateAsync().ConfigureAwait(false);
+            await using var fxDisposal = fx.ConfigureAwait(false);
+            var res = await fx.Client.GetAsync(new Uri($"/customers/{OfficialNumbers.Modern.Long}", UriKind.Relative)).ConfigureAwait(false);
             await Assert.That(res.StatusCode).IsEqualTo(HttpStatusCode.OK);
         }
 
@@ -20,22 +21,24 @@ public class RouteBindingTests
         [Test]
         public async Task FutureBirthDate_Returns400()
         {
-            await using var fx = await IntegrationTestFixture.CreateAsync();
+            var fx = await IntegrationTestFixture.CreateAsync().ConfigureAwait(false);
+            await using var fxDisposal = fx.ConfigureAwait(false);
             var unborn = GeneratedNumbers.Person(SwedenClock.Today().AddYears(1));
-            var bound = await fx.Client.GetAsync(new Uri($"/lookup?id={unborn}", UriKind.Relative));
+            var bound = await fx.Client.GetAsync(new Uri($"/lookup?id={unborn}", UriKind.Relative)).ConfigureAwait(false);
             await Assert.That(bound.StatusCode).IsEqualTo(HttpStatusCode.OK);
-            var res = await fx.Client.GetAsync(new Uri($"/customers/{unborn}", UriKind.Relative));
+            var res = await fx.Client.GetAsync(new Uri($"/customers/{unborn}", UriKind.Relative)).ConfigureAwait(false);
             await Assert.That(res.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         }
 
         [Test]
         public async Task ValidOrganisationId_Returns200_LegalPerson()
         {
-            await using var fx = await IntegrationTestFixture.CreateAsync();
-            var res = await fx.Client.GetAsync(new Uri($"/orgs/{LegalPersonNumbers.Aktiebolag.Digits}", UriKind.Relative));
+            var fx = await IntegrationTestFixture.CreateAsync().ConfigureAwait(false);
+            await using var fxDisposal = fx.ConfigureAwait(false);
+            var res = await fx.Client.GetAsync(new Uri($"/orgs/{LegalPersonNumbers.Aktiebolag.Digits}", UriKind.Relative)).ConfigureAwait(false);
             await Assert.That(res.StatusCode).IsEqualTo(HttpStatusCode.OK);
 
-            var body = await res.Content.ReadFromJsonAsync<JsonNode>();
+            var body = await res.Content.ReadFromJsonAsync<JsonNode>().ConfigureAwait(false);
             await Assert.That(body).IsNotNull();
             await Assert.That(body!["isPersonNumber"]?.GetValue<bool>()).IsFalse();
             await Assert.That(body["series"]?.GetValue<string>()).IsEqualTo("LimitedCompany");
@@ -45,7 +48,8 @@ public class RouteBindingTests
         [Test]
         public async Task UnknownBirthDateParts_ComeBackInTheBody()
         {
-            await using var fx = await IntegrationTestFixture.CreateAsync();
+            var fx = await IntegrationTestFixture.CreateAsync().ConfigureAwait(false);
+            await using var fxDisposal = fx.ConfigureAwait(false);
             var client = fx.Client;
             var people = UnknownBirthDateParts.People.Select(id => (Path: "/any/", Number: id.ToRoundTripString()));
             var soleTraders = UnknownBirthDateParts.SoleTraders
@@ -53,10 +57,10 @@ public class RouteBindingTests
 
             var comeBack = await Task.WhenAll(people.Concat(soleTraders).Select(async request =>
             {
-                var res = await client.GetAsync(new Uri(request.Path + request.Number, UriKind.Relative));
-                var body = await res.Content.ReadAsStringAsync();
+                var res = await client.GetAsync(new Uri(request.Path + request.Number, UriKind.Relative)).ConfigureAwait(false);
+                var body = await res.Content.ReadAsStringAsync().ConfigureAwait(false);
                 return res.StatusCode == HttpStatusCode.OK && body.Contains(request.Number, StringComparison.Ordinal);
-            }));
+            })).ConfigureAwait(false);
 
             await Assert.That(comeBack.IndexesWhere(same => !same)).IsEmpty();
         }
@@ -64,11 +68,12 @@ public class RouteBindingTests
         [Test]
         public async Task PolymorphicId_DispatchesToPersonalId()
         {
-            await using var fx = await IntegrationTestFixture.CreateAsync();
-            var res = await fx.Client.GetAsync(new Uri($"/any/{OfficialNumbers.Modern.Long}", UriKind.Relative));
+            var fx = await IntegrationTestFixture.CreateAsync().ConfigureAwait(false);
+            await using var fxDisposal = fx.ConfigureAwait(false);
+            var res = await fx.Client.GetAsync(new Uri($"/any/{OfficialNumbers.Modern.Long}", UriKind.Relative)).ConfigureAwait(false);
             await Assert.That(res.StatusCode).IsEqualTo(HttpStatusCode.OK);
 
-            var body = await res.Content.ReadFromJsonAsync<JsonNode>();
+            var body = await res.Content.ReadFromJsonAsync<JsonNode>().ConfigureAwait(false);
             await Assert.That(body).IsNotNull();
             await Assert.That(body!["type"]?.ToString()).IsEqualTo("PersonalId");
         }
@@ -76,11 +81,12 @@ public class RouteBindingTests
         [Test]
         public async Task PolymorphicId_DispatchesToOrganisationId()
         {
-            await using var fx = await IntegrationTestFixture.CreateAsync();
-            var res = await fx.Client.GetAsync(new Uri($"/any/{LegalPersonNumbers.Aktiebolag.Digits}", UriKind.Relative));
+            var fx = await IntegrationTestFixture.CreateAsync().ConfigureAwait(false);
+            await using var fxDisposal = fx.ConfigureAwait(false);
+            var res = await fx.Client.GetAsync(new Uri($"/any/{LegalPersonNumbers.Aktiebolag.Digits}", UriKind.Relative)).ConfigureAwait(false);
             await Assert.That(res.StatusCode).IsEqualTo(HttpStatusCode.OK);
 
-            var body = await res.Content.ReadFromJsonAsync<JsonNode>();
+            var body = await res.Content.ReadFromJsonAsync<JsonNode>().ConfigureAwait(false);
             await Assert.That(body).IsNotNull();
             await Assert.That(body!["type"]?.ToString()).IsEqualTo("OrganisationId");
         }
@@ -91,8 +97,9 @@ public class RouteBindingTests
         [Test]
         public async Task ValidPersonalId_Returns200()
         {
-            await using var fx = await IntegrationTestFixture.CreateAsync();
-            var res = await fx.Client.GetAsync(new Uri($"/lookup?id={OfficialNumbers.Modern.Long}", UriKind.Relative));
+            var fx = await IntegrationTestFixture.CreateAsync().ConfigureAwait(false);
+            await using var fxDisposal = fx.ConfigureAwait(false);
+            var res = await fx.Client.GetAsync(new Uri($"/lookup?id={OfficialNumbers.Modern.Long}", UriKind.Relative)).ConfigureAwait(false);
             await Assert.That(res.StatusCode).IsEqualTo(HttpStatusCode.OK);
         }
     }
@@ -102,7 +109,8 @@ public class RouteBindingTests
         [Test]
         public async Task ValidPersonalIdAsBody_Returns201()
         {
-            await using var fx = await IntegrationTestFixture.CreateAsync();
+            var fx = await IntegrationTestFixture.CreateAsync().ConfigureAwait(false);
+            await using var fxDisposal = fx.ConfigureAwait(false);
 
             // Top-level PersonalId in body — exercises CivitasIdSwedenJsonContext
             // via the chained TypeInfoResolver registered by AddCivitasIdSwedenAspNetCore.
@@ -110,7 +118,7 @@ public class RouteBindingTests
                 $"\"{OfficialNumbers.Modern.Long}\"",
                 System.Text.Encoding.UTF8,
                 "application/json");
-            var res = await fx.Client.PostAsync(new Uri("/customers", UriKind.Relative), content);
+            var res = await fx.Client.PostAsync(new Uri("/customers", UriKind.Relative), content).ConfigureAwait(false);
 
             await Assert.That(res.StatusCode).IsEqualTo(HttpStatusCode.Created);
         }
@@ -118,16 +126,17 @@ public class RouteBindingTests
         [Test]
         public async Task RoundTripsTypedIdInResponseBody()
         {
-            await using var fx = await IntegrationTestFixture.CreateAsync();
+            var fx = await IntegrationTestFixture.CreateAsync().ConfigureAwait(false);
+            await using var fxDisposal = fx.ConfigureAwait(false);
             using var content = new StringContent(
                 $"\"{OfficialNumbers.Modern.Long}\"",
                 System.Text.Encoding.UTF8,
                 "application/json");
-            var res = await fx.Client.PostAsync(new Uri("/customers", UriKind.Relative), content);
+            var res = await fx.Client.PostAsync(new Uri("/customers", UriKind.Relative), content).ConfigureAwait(false);
 
             await Assert.That(res.StatusCode).IsEqualTo(HttpStatusCode.Created);
 
-            var body = await res.Content.ReadFromJsonAsync<JsonNode>();
+            var body = await res.Content.ReadFromJsonAsync<JsonNode>().ConfigureAwait(false);
             await Assert.That(body).IsNotNull();
             await Assert.That(body!["id"]?.ToString()).IsEqualTo(OfficialNumbers.Modern.Long);
         }

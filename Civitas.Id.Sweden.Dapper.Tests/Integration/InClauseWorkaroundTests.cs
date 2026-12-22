@@ -28,8 +28,9 @@ public class InClauseWorkaroundTests
     [Test]
     public async Task InClause_WithPreStringifiedCollection_ReturnsExpectedRows()
     {
-        await using var c = SqliteSchema.OpenInMemory();
-        await c.ExecuteAsync(SqliteSchema.CreateCustomer);
+        var c = SqliteSchema.OpenInMemory();
+        await using var cDisposal = c.ConfigureAwait(false);
+        await c.ExecuteAsync(SqliteSchema.CreateCustomer).ConfigureAwait(false);
 
         var customers = new[]
         {
@@ -41,7 +42,7 @@ public class InClauseWorkaroundTests
         {
             await c.ExecuteAsync(
                 SqliteSchema.InsertCustomer,
-                cust);
+                cust).ConfigureAwait(false);
         }
 
         // Documented workaround: project to IEnumerable<string> of the stored forms.
@@ -49,7 +50,7 @@ public class InClauseWorkaroundTests
 
         var found = (await c.QueryAsync<Customer>(
             ByTaxpayerIds,
-            new { ids = wantedIds })).ToList();
+            new { ids = wantedIds }).ConfigureAwait(false)).ToList();
 
         await Assert.That(found.Count).IsEqualTo(2);
     }
@@ -77,9 +78,10 @@ public class InClauseWorkaroundTests
     // inside the asserted call.
     private static async Task QueryByTaxpayerIds(PersonalId[] ids)
     {
-        await using var c = SqliteSchema.OpenInMemory();
-        await c.ExecuteAsync(SqliteSchema.CreateCustomer);
+        var c = SqliteSchema.OpenInMemory();
+        await using var cDisposal = c.ConfigureAwait(false);
+        await c.ExecuteAsync(SqliteSchema.CreateCustomer).ConfigureAwait(false);
 
-        _ = await c.QueryAsync<Customer>(ByTaxpayerIds, new { ids });
+        _ = await c.QueryAsync<Customer>(ByTaxpayerIds, new { ids }).ConfigureAwait(false);
     }
 }

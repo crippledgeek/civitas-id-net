@@ -33,7 +33,7 @@ public sealed partial class SourceSyntaxRules
 
         foreach (var file in sourceFiles)
         {
-            var content = await File.ReadAllTextAsync(file);
+            var content = await File.ReadAllTextAsync(file).ConfigureAwait(false);
             var hasExtBlock = ExtensionBlockRegex().IsMatch(content);
             await Assert.That(hasExtBlock).IsFalse()
                 .Because($"File {file} introduces a C# 14 extension(T) block — reverted to classic 'this T' per Finding 8.");

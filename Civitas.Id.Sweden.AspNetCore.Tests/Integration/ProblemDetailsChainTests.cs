@@ -43,7 +43,7 @@ public class ProblemDetailsChainTests
     [MethodDataSource(nameof(BadRequestCases))]
     public async Task BadRequest_BothRun(string path, Order order)
     {
-        var problem = await GetAsync(path, services => Register(services, order));
+        var problem = await GetAsync(path, services => Register(services, order)).ConfigureAwait(false);
 
         await Assert.That(problem[TypeKey]?.GetValue<string>()).IsEqualTo(LibraryBadRequestType);
         await Assert.That(problem[AppKey]?.GetValue<string>()).IsEqualTo(AppValue);
@@ -53,7 +53,7 @@ public class ProblemDetailsChainTests
     [MethodDataSource(nameof(BadRequestPaths))]
     public async Task WithoutAppCustomization_LibraryTypeIsSet(string path)
     {
-        var problem = await GetAsync(path, static services => services.AddCivitasIdSwedenAspNetCore());
+        var problem = await GetAsync(path, static services => services.AddCivitasIdSwedenAspNetCore()).ConfigureAwait(false);
 
         await Assert.That(problem[TypeKey]?.GetValue<string>()).IsEqualTo(LibraryBadRequestType);
         await Assert.That(problem.ContainsKey(AppKey)).IsFalse();
@@ -63,7 +63,7 @@ public class ProblemDetailsChainTests
     [MethodDataSource(nameof(NotFoundCases))]
     public async Task OtherStatus_KeepsItsTypeAndRunsTheApp(string path, Order order)
     {
-        var problem = await GetAsync(path, services => Register(services, order));
+        var problem = await GetAsync(path, services => Register(services, order)).ConfigureAwait(false);
 
         await Assert.That(problem[TypeKey]?.GetValue<string>()).IsEqualTo(FrameworkNotFoundType);
         await Assert.That(problem[AppKey]?.GetValue<string>()).IsEqualTo(AppValue);
@@ -74,7 +74,7 @@ public class ProblemDetailsChainTests
     public async Task CustomBaseUri_ReachesTheResponse(string path)
     {
         var problem = await GetAsync(path, static services =>
-            services.AddCivitasIdSwedenAspNetCore(static o => o.ProblemDetailsTypeBaseUri = CustomBaseUri));
+            services.AddCivitasIdSwedenAspNetCore(static o => o.ProblemDetailsTypeBaseUri = CustomBaseUri)).ConfigureAwait(false);
 
         await Assert.That(problem[TypeKey]?.GetValue<string>()).IsEqualTo(CustomBadRequestType);
     }
@@ -90,7 +90,7 @@ public class ProblemDetailsChainTests
                 services.AddProblemDetails(static o => o.CustomizeProblemDetails = static c =>
                     c.ProblemDetails = new ProblemDetails { Type = CustomBadRequestType });
                 services.AddCivitasIdSwedenAspNetCore();
-            });
+            }).ConfigureAwait(false);
 
         await Assert.That(problem[TypeKey]?.GetValue<string>()).IsEqualTo(LibraryBadRequestType);
     }
@@ -104,7 +104,7 @@ public class ProblemDetailsChainTests
             services.AddProblemDetails(static o => o.CustomizeProblemDetails = static c =>
                 c.ProblemDetails.Type = FrameworkBadRequestType);
             services.AddCivitasIdSwedenAspNetCore();
-        });
+        }).ConfigureAwait(false);
 
         await Assert.That(problem[TypeKey]?.GetValue<string>()).IsEqualTo(FrameworkBadRequestType);
     }
@@ -117,7 +117,7 @@ public class ProblemDetailsChainTests
         {
             services.AddCivitasIdSwedenAspNetCore();
             services.PostConfigure<ProblemDetailsOptions>(static o => o.CustomizeProblemDetails = Mark);
-        });
+        }).ConfigureAwait(false);
 
         await Assert.That(problem[AppKey]?.GetValue<string>()).IsEqualTo(AppValue);
         await Assert.That(problem[TypeKey]?.GetValue<string>()).IsEqualTo(FrameworkBadRequestType);
@@ -134,7 +134,7 @@ public class ProblemDetailsChainTests
                 services.AddProblemDetails(static o => o.CustomizeProblemDetails = static _ =>
                     throw new InvalidOperationException(AppKey));
                 services.AddCivitasIdSwedenAspNetCore();
-            });
+            }).ConfigureAwait(false);
 
         await Assert.That(response.Escaped).IsTypeOf<InvalidOperationException>();
         await Assert.That(response.Escaped!.Message).IsEqualTo(AppKey);
@@ -170,7 +170,8 @@ public class ProblemDetailsChainTests
         services.AddLogging();
         services.AddControllers();
         services.AddCivitasIdSwedenAspNetCore();
-        await using var provider = services.BuildServiceProvider();
+        var provider = services.BuildServiceProvider();
+        await using var providerDisposal = provider.ConfigureAwait(false);
 
         var problem = provider.GetRequiredService<ProblemDetailsFactory>()
             .CreateProblemDetails(null!, StatusCodes.Status400BadRequest);
@@ -199,7 +200,7 @@ public class ProblemDetailsChainTests
 
     private static async Task<JsonObject> GetAsync(string path, Action<IServiceCollection> configure)
     {
-        var response = await ProblemProbeHost.SendAsync(new ProblemProbeHost.ProbeRequest(path), configure);
+        var response = await ProblemProbeHost.SendAsync(new ProblemProbeHost.ProbeRequest(path), configure).ConfigureAwait(false);
         return response.Json;
     }
 }

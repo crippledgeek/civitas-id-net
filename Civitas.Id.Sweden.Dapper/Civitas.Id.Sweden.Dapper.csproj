@@ -1,10 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <IsPackable>true</IsPackable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!--
       IsAotCompatible deliberately omitted.
       Vanilla Dapper 2.x uses runtime IL generation and reflection that are
@@ -14,14 +12,6 @@
       Tracked as a follow-up Civitas.Id.Sweden.Dapper.Aot v1.1 package.
       See spec D7.
     -->
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
-    <AnalysisMode>All</AnalysisMode>
-    <AnalysisLevel>latest</AnalysisLevel>
-    <Deterministic>true</Deterministic>
-    <PublishRepositoryUrl>true</PublishRepositoryUrl>
-    <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <PackageId>Civitas.Id.Sweden.Dapper</PackageId>
     <Description>Dapper 2.x TypeHandlers for the Civitas.Id.Sweden official ID types (personnummer, samordningsnummer, organisationsnummer).</Description>
     <!-- Drop "aot" from the inherited global PackageTags — this companion is

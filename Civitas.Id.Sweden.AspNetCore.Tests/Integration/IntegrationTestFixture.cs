@@ -57,14 +57,14 @@ internal sealed class IntegrationTestFixture : IAsyncDisposable
             .WithCivitasIdSwedenMetadata()
             .MapTestEndpoints();
 
-        await app.StartAsync();
+        await app.StartAsync().ConfigureAwait(false);
         return new IntegrationTestFixture(app, app.GetTestClient());
     }
 
     public async ValueTask DisposeAsync()
     {
         Client.Dispose();
-        await _app.StopAsync();
-        await _app.DisposeAsync();
+        await _app.StopAsync().ConfigureAwait(false);
+        await _app.DisposeAsync().ConfigureAwait(false);
     }
 }

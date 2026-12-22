@@ -18,7 +18,8 @@ public sealed class MvcBuilderExtensionsTests
         var services = new ServiceCollection();
         services.AddCivitasIdSwedenAspNetCore();
         services.AddControllers().AddCivitasIdSweden();
-        await using var sp = services.BuildServiceProvider();
+        var sp = services.BuildServiceProvider();
+        await using var spDisposal = sp.ConfigureAwait(false);
         var apiOpts = sp.GetRequiredService<IOptions<ApiBehaviorOptions>>().Value;
 
         await Assert.That(apiOpts.ClientErrorMapping[StatusCodes.Status400BadRequest].Link).IsNotNull();
@@ -32,7 +33,8 @@ public sealed class MvcBuilderExtensionsTests
         var services = new ServiceCollection();
         services.AddCivitasIdSwedenAspNetCore();
         services.AddControllers().AddCivitasIdSweden().AddCivitasIdSweden();
-        await using var sp = services.BuildServiceProvider();
+        var sp = services.BuildServiceProvider();
+        await using var spDisposal = sp.ConfigureAwait(false);
         var apiOpts = sp.GetRequiredService<IOptions<ApiBehaviorOptions>>().Value;
 
         // Only one ClientErrorData per 400 — last-write-wins, not duplicated.
@@ -53,7 +55,8 @@ public sealed class MvcBuilderExtensionsTests
                 Title = "Consumer override",
                 Link = "https://consumer.example/errors/400"
             });
-        await using var sp = services.BuildServiceProvider();
+        var sp = services.BuildServiceProvider();
+        await using var spDisposal = sp.ConfigureAwait(false);
         var apiOpts = sp.GetRequiredService<IOptions<ApiBehaviorOptions>>().Value;
 
         await Assert.That(apiOpts.ClientErrorMapping[StatusCodes.Status400BadRequest].Link)

@@ -36,7 +36,8 @@ public class MigrationSmokeTests
         public async Task IdProperty_HasMaxLengthTwelveAscii(StoredProperty stored)
         {
             ArgumentNullException.ThrowIfNull(stored);
-            await using var ctx = SqliteFixture.NewInMemoryContext();
+            var ctx = SqliteFixture.NewInMemoryContext();
+            await using var ctxDisposal = ctx.ConfigureAwait(false);
             var prop = ctx.Model.FindEntityType(stored.Entity)!.FindProperty(stored.Property)!;
 
             await Assert.That(prop.GetMaxLength()).IsEqualTo(12);
@@ -58,7 +59,8 @@ public class MigrationSmokeTests
         [Test]
         public async Task OptionalCoordinationId_IsRegisteredAndNullable()
         {
-            await using var ctx = SqliteFixture.NewInMemoryContext();
+            var ctx = SqliteFixture.NewInMemoryContext();
+            await using var ctxDisposal = ctx.ConfigureAwait(false);
             var entityType = ctx.Model.FindEntityType(typeof(Customer))!;
             var prop = entityType.FindProperty(nameof(Customer.OptionalCoordinationId))!;
 

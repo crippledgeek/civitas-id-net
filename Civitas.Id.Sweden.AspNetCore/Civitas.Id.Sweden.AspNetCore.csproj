@@ -1,21 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <IsPackable>true</IsPackable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <IsAotCompatible>true</IsAotCompatible>
     <!-- The configuration overloads bind in this assembly, so only this project can replace the reflection binder. -->
     <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
-    <AnalysisMode>All</AnalysisMode>
-    <AnalysisLevel>latest</AnalysisLevel>
-    <Deterministic>true</Deterministic>
-    <PublishRepositoryUrl>true</PublishRepositoryUrl>
-    <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <!-- IL3058: shared-framework copy of Microsoft.AspNetCore.Http.Abstractions.dll
          is [IsTrimmable=true] but doesn't carry the newer opt-in [IsAotCompatible]
          metadata attribute. Suppress the noise warning that VerifyReferenceAotCompatibility

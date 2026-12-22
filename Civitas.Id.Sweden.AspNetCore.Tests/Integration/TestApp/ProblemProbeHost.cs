@@ -24,7 +24,8 @@ internal static class ProblemProbeHost
         var builder = TestHostBuilder.Create(probe.Environment);
         configure(builder.Services);
         builder.Services.AddControllers().AddApplicationPart(typeof(ProblemProbeController).Assembly);
-        await using var app = builder.Build();
+        var app = builder.Build();
+        await using var appDisposal = app.ConfigureAwait(false);
 
         // The test client gives no response once an exception escapes, so the exception stops
         // here and the bytes written before it can be read.
@@ -33,7 +34,7 @@ internal static class ProblemProbeHost
         {
             try
             {
-                await next(context);
+                await next(context).ConfigureAwait(false);
             }
             catch (Exception exception) when (exception is FormatException or InvalidOperationException or NotSupportedException)
             {
@@ -52,13 +53,13 @@ internal static class ProblemProbeHost
         app.MapGet(NotFoundPath, () => Results.Problem(statusCode: StatusCodes.Status404NotFound));
         app.MapGet(ThrowPath, string () =>
             throw new InvalidIdNumberException(ProblemTestConstants.NotAnId, InvalidIdNumberReason.InvalidFormat));
-        await app.StartAsync();
+        await app.StartAsync().ConfigureAwait(false);
 
         using var client = app.GetTestClient();
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(probe.Path, UriKind.Relative));
         request.Headers.Accept.ParseAdd(probe.Accept);
-        using var response = await client.SendAsync(request);
-        return new ProbeResponse(response.StatusCode, await response.Content.ReadAsStringAsync())
+        using var response = await client.SendAsync(request).ConfigureAwait(false);
+        return new ProbeResponse(response.StatusCode, await response.Content.ReadAsStringAsync().ConfigureAwait(false))
         {
             MediaType = response.Content.Headers.ContentType?.MediaType,
             Escaped = escaped

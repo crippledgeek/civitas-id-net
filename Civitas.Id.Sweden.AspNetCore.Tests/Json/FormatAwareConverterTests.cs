@@ -37,14 +37,14 @@ public sealed class FormatAwareConverterTests
     [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.AcceptedThroughEachOverload))]
     public async Task HttpJsonOptions_WriteTheConfiguredFormat(RegistrationOverload overload, PnrFormat format)
     {
-        await AssertWritesTheConfiguredFormat(overload, format, SerializerOf(JsonSurface.Http));
+        await AssertWritesTheConfiguredFormat(overload, format, SerializerOf(JsonSurface.Http)).ConfigureAwait(false);
     }
 
     [Test]
     [MethodDataSource(typeof(JsonFormats), nameof(JsonFormats.AcceptedThroughEachOverload))]
     public async Task MvcJsonOptions_WriteTheConfiguredFormat(RegistrationOverload overload, PnrFormat format)
     {
-        await AssertWritesTheConfiguredFormat(overload, format, SerializerOf(JsonSurface.Mvc));
+        await AssertWritesTheConfiguredFormat(overload, format, SerializerOf(JsonSurface.Mvc)).ConfigureAwait(false);
     }
 
     [Test]
@@ -57,8 +57,10 @@ public sealed class FormatAwareConverterTests
         var yearBefore = CentenaryYears.Before(bearer);
         var yearTurning100 = CentenaryYears.Turning100(bearer);
 
-        await using var beforeProvider = Provider(overload, format, MidYear.ClockIn(yearBefore));
-        await using var afterProvider = Provider(overload, format, MidYear.ClockIn(yearTurning100));
+        var beforeProvider = Provider(overload, format, MidYear.ClockIn(yearBefore));
+        await using var beforeProviderDisposal = beforeProvider.ConfigureAwait(false);
+        var afterProvider = Provider(overload, format, MidYear.ClockIn(yearTurning100));
+        await using var afterProviderDisposal = afterProvider.ConfigureAwait(false);
         var serializerOf = SerializerOf(surface);
         var writtenBefore = JsonFormats.Written(bearer, serializerOf(beforeProvider));
         var writtenAfter = JsonFormats.Written(bearer, serializerOf(afterProvider));
@@ -79,7 +81,8 @@ public sealed class FormatAwareConverterTests
         const PnrFormat format = PnrFormat.LongFormatWithSeparator;
         var bearer = PersonalId.Parse(OfficialNumbers.Modern.Long);
 
-        await using var provider = Provider(overload, format, null);
+        var provider = Provider(overload, format, null);
+        await using var providerDisposal = provider.ConfigureAwait(false);
 
         await JsonFormats.AssertWrites(bearer, HttpSerializer(provider), bearer.Format(format)).ConfigureAwait(false);
     }
@@ -96,17 +99,18 @@ public sealed class FormatAwareConverterTests
     private static async Task AssertWritesTheConfiguredFormat(
         RegistrationOverload overload, PnrFormat format, Func<IServiceProvider, JsonSerializerOptions> serializerOf)
     {
-        await using var provider = Provider(overload, format, Clock);
+        var provider = Provider(overload, format, Clock);
+        await using var providerDisposal = provider.ConfigureAwait(false);
         var options = serializerOf(provider);
         var personnummer = PersonalId.Parse(OfficialNumbers.Centenarian.Long);
         var modern = PersonalId.Parse(OfficialNumbers.Modern.Long);
         var samordningsnummer = CoordinationId.Parse(OfficialNumbers.CentenarianSamordningsnummer.Long);
         var soleTrader = OrganisationId.Parse(SoleTraders.Number(SoleTrader.CentenarianPersonnummer).Long);
 
-        await AssertWritesAndReadsBack(personnummer, options, personnummer.Format(format, Clock));
-        await AssertWritesAndReadsBack(modern, options, modern.Format(format, Clock));
-        await AssertWritesAndReadsBack(samordningsnummer, options, samordningsnummer.Format(format, Clock));
-        await AssertWritesAndReadsBack(soleTrader, options, soleTrader.ToRoundTripString());
+        await AssertWritesAndReadsBack(personnummer, options, personnummer.Format(format, Clock)).ConfigureAwait(false);
+        await AssertWritesAndReadsBack(modern, options, modern.Format(format, Clock)).ConfigureAwait(false);
+        await AssertWritesAndReadsBack(samordningsnummer, options, samordningsnummer.Format(format, Clock)).ConfigureAwait(false);
+        await AssertWritesAndReadsBack(soleTrader, options, soleTrader.ToRoundTripString()).ConfigureAwait(false);
     }
 
     private static async Task AssertWritesAndReadsBack<T>(T id, JsonSerializerOptions options, string expected)

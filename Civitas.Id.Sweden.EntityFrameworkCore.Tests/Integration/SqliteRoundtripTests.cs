@@ -20,13 +20,14 @@ public class SqliteRoundtripTests
         [Test]
         public async Task SaveAndReload_PersonalId_Roundtrips()
         {
-            await using var ctx = SqliteFixture.NewInMemoryContext();
+            var ctx = SqliteFixture.NewInMemoryContext();
+            await using var ctxDisposal = ctx.ConfigureAwait(false);
             var original = PersonalId.Parse(OfficialNumbers.Centenarian.Long);
             ctx.Customers.Add(new Customer { TaxpayerId = original });
-            await ctx.SaveChangesAsync();
+            await ctx.SaveChangesAsync().ConfigureAwait(false);
             ctx.ChangeTracker.Clear();
 
-            var loaded = await ctx.Customers.SingleAsync();
+            var loaded = await ctx.Customers.SingleAsync().ConfigureAwait(false);
 
             await Assert.That(loaded.TaxpayerId).IsEqualTo(original);
         }
@@ -38,16 +39,17 @@ public class SqliteRoundtripTests
         [Test]
         public async Task SaveAndReload_NullCoordinationId_StaysNull()
         {
-            await using var ctx = SqliteFixture.NewInMemoryContext();
+            var ctx = SqliteFixture.NewInMemoryContext();
+            await using var ctxDisposal = ctx.ConfigureAwait(false);
             ctx.Customers.Add(new Customer
             {
                 TaxpayerId = PersonalId.Parse(OfficialNumbers.Centenarian.Long),
                 OptionalCoordinationId = null
             });
-            await ctx.SaveChangesAsync();
+            await ctx.SaveChangesAsync().ConfigureAwait(false);
             ctx.ChangeTracker.Clear();
 
-            var loaded = await ctx.Customers.SingleAsync();
+            var loaded = await ctx.Customers.SingleAsync().ConfigureAwait(false);
 
             await Assert.That(loaded.OptionalCoordinationId).IsNull();
         }
@@ -59,17 +61,18 @@ public class SqliteRoundtripTests
         [Test]
         public async Task SaveAndReload_NonNullCoordinationId_Roundtrips()
         {
-            await using var ctx = SqliteFixture.NewInMemoryContext();
+            var ctx = SqliteFixture.NewInMemoryContext();
+            await using var ctxDisposal = ctx.ConfigureAwait(false);
             var coord = CoordinationId.Parse(OfficialNumbers.CentenarianSamordningsnummer.Long);
             ctx.Customers.Add(new Customer
             {
                 TaxpayerId = PersonalId.Parse(OfficialNumbers.Centenarian.Long),
                 OptionalCoordinationId = coord
             });
-            await ctx.SaveChangesAsync();
+            await ctx.SaveChangesAsync().ConfigureAwait(false);
             ctx.ChangeTracker.Clear();
 
-            var loaded = await ctx.Customers.SingleAsync();
+            var loaded = await ctx.Customers.SingleAsync().ConfigureAwait(false);
 
             await Assert.That(loaded.OptionalCoordinationId).IsEqualTo(coord);
         }
@@ -85,13 +88,14 @@ public class SqliteRoundtripTests
         [Test]
         public async Task SaveAndReload_LegalPersonOrganisationId_Roundtrips()
         {
-            await using var ctx = SqliteFixture.NewInMemoryContext();
+            var ctx = SqliteFixture.NewInMemoryContext();
+            await using var ctxDisposal = ctx.ConfigureAwait(false);
             var original = OrganisationId.Parse(LegalPersonNumbers.Aktiebolag.Digits);
             ctx.Companies.Add(new Company { OrgId = original });
-            await ctx.SaveChangesAsync();
+            await ctx.SaveChangesAsync().ConfigureAwait(false);
             ctx.ChangeTracker.Clear();
 
-            var loaded = await ctx.Companies.SingleAsync();
+            var loaded = await ctx.Companies.SingleAsync().ConfigureAwait(false);
 
             await Assert.That(loaded.OrgId).IsEqualTo(original);
         }
@@ -104,13 +108,14 @@ public class SqliteRoundtripTests
         [Test]
         public async Task SaveAndReload_EnskildFirmaOrganisationId_Roundtrips()
         {
-            await using var ctx = SqliteFixture.NewInMemoryContext();
+            var ctx = SqliteFixture.NewInMemoryContext();
+            await using var ctxDisposal = ctx.ConfigureAwait(false);
             var original = OrganisationId.Parse(OfficialNumbers.Modern.Long);
             ctx.Companies.Add(new Company { OrgId = original });
-            await ctx.SaveChangesAsync();
+            await ctx.SaveChangesAsync().ConfigureAwait(false);
             ctx.ChangeTracker.Clear();
 
-            var loaded = await ctx.Companies.SingleAsync();
+            var loaded = await ctx.Companies.SingleAsync().ConfigureAwait(false);
 
             await Assert.That(loaded.OrgId).IsEqualTo(original);
         }
@@ -129,16 +134,17 @@ public class SqliteRoundtripTests
         [Test]
         public async Task Where_PersonalIdEquality_TranslatesToSql()
         {
-            await using var ctx = SqliteFixture.NewInMemoryContext();
+            var ctx = SqliteFixture.NewInMemoryContext();
+            await using var ctxDisposal = ctx.ConfigureAwait(false);
             var target = PersonalId.Parse(OfficialNumbers.Centenarian.Long);
             var other = PersonalId.Parse(OfficialNumbers.CentenarianMale.Long);
             ctx.Customers.AddRange(
                 new Customer { TaxpayerId = target },
                 new Customer { TaxpayerId = other });
-            await ctx.SaveChangesAsync();
+            await ctx.SaveChangesAsync().ConfigureAwait(false);
             ctx.ChangeTracker.Clear();
 
-            var hit = await ctx.Customers.SingleAsync(c => c.TaxpayerId == target);
+            var hit = await ctx.Customers.SingleAsync(c => c.TaxpayerId == target).ConfigureAwait(false);
 
             await Assert.That(hit.TaxpayerId).IsEqualTo(target);
         }
@@ -150,7 +156,8 @@ public class SqliteRoundtripTests
         [Test]
         public async Task Where_PersonalIdInClause_TranslatesToSql()
         {
-            await using var ctx = SqliteFixture.NewInMemoryContext();
+            var ctx = SqliteFixture.NewInMemoryContext();
+            await using var ctxDisposal = ctx.ConfigureAwait(false);
             var a = PersonalId.Parse(OfficialNumbers.Centenarian.Long);
             var b = PersonalId.Parse(OfficialNumbers.CentenarianMale.Long);
             var c = PersonalId.Parse(OfficialNumbers.OtherCentenarian.Long);
@@ -158,7 +165,7 @@ public class SqliteRoundtripTests
                 new Customer { TaxpayerId = a },
                 new Customer { TaxpayerId = b },
                 new Customer { TaxpayerId = c });
-            await ctx.SaveChangesAsync();
+            await ctx.SaveChangesAsync().ConfigureAwait(false);
             ctx.ChangeTracker.Clear();
 
             // Cast to IEnumerable<PersonalId> to pin the LINQ Contains overload
@@ -167,7 +174,7 @@ public class SqliteRoundtripTests
             IEnumerable<PersonalId> search = [a, b];
             var hits = await ctx.Customers
                 .Where(cust => search.Contains(cust.TaxpayerId))
-                .ToListAsync();
+                .ToListAsync().ConfigureAwait(false);
 
             await Assert.That(hits.Count).IsEqualTo(2);
         }
@@ -179,13 +186,14 @@ public class SqliteRoundtripTests
         [Test]
         public async Task Where_OrganisationIdEquality_LegalPerson_TranslatesToSql()
         {
-            await using var ctx = SqliteFixture.NewInMemoryContext();
+            var ctx = SqliteFixture.NewInMemoryContext();
+            await using var ctxDisposal = ctx.ConfigureAwait(false);
             var target = OrganisationId.Parse(LegalPersonNumbers.Aktiebolag.Digits);
             ctx.Companies.Add(new Company { OrgId = target });
-            await ctx.SaveChangesAsync();
+            await ctx.SaveChangesAsync().ConfigureAwait(false);
             ctx.ChangeTracker.Clear();
 
-            var hit = await ctx.Companies.SingleAsync(c => c.OrgId == target);
+            var hit = await ctx.Companies.SingleAsync(c => c.OrgId == target).ConfigureAwait(false);
 
             await Assert.That(hit.OrgId).IsEqualTo(target);
         }

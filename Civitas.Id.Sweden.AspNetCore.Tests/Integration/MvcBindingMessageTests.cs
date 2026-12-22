@@ -29,7 +29,7 @@ public sealed class MvcBindingMessageTests
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(Probe + path, UriKind.Relative));
 
-        await AssertMessage(request, message);
+        await AssertMessage(request, message).ConfigureAwait(false);
     }
 
     [Test]
@@ -38,7 +38,7 @@ public sealed class MvcBindingMessageTests
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(Probe + "form", UriKind.Relative));
         request.Content = new FormUrlEncodedContent([new KeyValuePair<string, string>("id", NotAnId)]);
 
-        await AssertMessage(request, WithoutName);
+        await AssertMessage(request, WithoutName).ConfigureAwait(false);
     }
 
     [Test]
@@ -47,18 +47,19 @@ public sealed class MvcBindingMessageTests
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(Probe + "header", UriKind.Relative));
         request.Headers.Add("id", NotAnId);
 
-        await AssertMessage(request, WithoutName);
+        await AssertMessage(request, WithoutName).ConfigureAwait(false);
     }
 
     [Test]
     public async Task RejectedId_InAJsonBody_IsNotRepeated()
     {
-        await using var fixture = await IntegrationTestFixture.CreateAsync();
+        var fixture = await IntegrationTestFixture.CreateAsync().ConfigureAwait(false);
+        await using var fixtureDisposal = fixture.ConfigureAwait(false);
         using var response = await fixture.Client.PostAsJsonAsync(
-            new Uri("/customer-create", UriKind.Relative), new { id = NotAnId });
+            new Uri("/customer-create", UriKind.Relative), new { id = NotAnId }).ConfigureAwait(false);
 
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
-        await Assert.That(await response.Content.ReadAsStringAsync()).DoesNotContain(NotAnId);
+        await Assert.That(await response.Content.ReadAsStringAsync().ConfigureAwait(false)).DoesNotContain(NotAnId);
     }
 
     /// <summary>MVC binds the abstract types only if the app registers a converter for them.</summary>
@@ -71,7 +72,8 @@ public sealed class MvcBindingMessageTests
         services.AddLogging();
         services.AddCivitasIdSwedenAspNetCore();
         services.AddControllers();
-        await using var provider = services.BuildServiceProvider();
+        var provider = services.BuildServiceProvider();
+        await using var providerDisposal = provider.ConfigureAwait(false);
 
         var messages = provider.GetRequiredService<IModelMetadataProvider>()
             .GetMetadataForType(type).ModelBindingMessageProvider;
@@ -86,7 +88,7 @@ public sealed class MvcBindingMessageTests
         var response = await ProblemProbeHost.SendAsync(
             new ProblemProbeHost.ProbeRequest(
                 ProblemProbeHost.MvcPath + ProblemProbeController.ValidatedAction + "?number=" + NotAnId),
-            static services => services.AddCivitasIdSwedenAspNetCore());
+            static services => services.AddCivitasIdSwedenAspNetCore()).ConfigureAwait(false);
 
         await Assert.That(OnlyMessage(response.Body)).IsEqualTo($"The value '{NotAnId}' is not valid.");
     }
@@ -101,16 +103,17 @@ public sealed class MvcBindingMessageTests
             static services => services
                 .AddCivitasIdSwedenAspNetCore()
                 .Configure<MvcOptions>(static o =>
-                    o.ModelBindingMessageProvider.SetNonPropertyUnknownValueIsInvalidAccessor(static () => translated)));
+                    o.ModelBindingMessageProvider.SetNonPropertyUnknownValueIsInvalidAccessor(static () => translated))).ConfigureAwait(false);
 
         await Assert.That(OnlyMessage(response.Body)).IsEqualTo(translated);
     }
 
     private static async Task AssertMessage(HttpRequestMessage request, string message)
     {
-        await using var fixture = await IntegrationTestFixture.CreateAsync();
-        using var response = await fixture.Client.SendAsync(request);
-        var body = await response.Content.ReadAsStringAsync();
+        var fixture = await IntegrationTestFixture.CreateAsync().ConfigureAwait(false);
+        await using var fixtureDisposal = fixture.ConfigureAwait(false);
+        using var response = await fixture.Client.SendAsync(request).ConfigureAwait(false);
+        var body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
 
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         await Assert.That(body).DoesNotContain(NotAnId);

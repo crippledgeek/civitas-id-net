@@ -33,7 +33,8 @@ public class NullParameterTests
     public async Task Execute_ANullId_SendsATypedNull(NullId given)
     {
         ArgumentNullException.ThrowIfNull(given);
-        await using var connection = new RecordingConnection();
+        var connection = new RecordingConnection();
+        await using var connectionDisposal = connection.ConfigureAwait(false);
         await connection.ExecuteAsync("SELECT @Id;", given.Parameters).ConfigureAwait(false);
 
         var sent = connection.LastCommand!.Parameters[0];

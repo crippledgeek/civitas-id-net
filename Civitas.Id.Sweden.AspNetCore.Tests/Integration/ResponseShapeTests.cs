@@ -28,13 +28,14 @@ public sealed class ResponseShapeTests
     [Test]
     public async Task Row1_MinimalApi_RouteParseFail_EmitsProblemDetails()
     {
-        await using var fx = await IntegrationTestFixture.CreateAsync();
-        var resp = await fx.Client.GetAsync(new Uri($"/customers/{OfficialNumbers.Modern.WithLettersInSerial}", UriKind.Relative));
+        var fx = await IntegrationTestFixture.CreateAsync().ConfigureAwait(false);
+        await using var fxDisposal = fx.ConfigureAwait(false);
+        var resp = await fx.Client.GetAsync(new Uri($"/customers/{OfficialNumbers.Modern.WithLettersInSerial}", UriKind.Relative)).ConfigureAwait(false);
 
         await Assert.That(resp.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
 
         // Read once into a string so we can both ReadFromJson and probe raw JSON.
-        var body = await resp.Content.ReadAsStringAsync();
+        var body = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
         var pd = System.Text.Json.JsonSerializer.Deserialize<ProblemDetails>(body);
         await Assert.That(pd).IsNotNull();
         await Assert.That(pd!.Type).IsNotNull();
@@ -54,15 +55,16 @@ public sealed class ResponseShapeTests
     [Test]
     public async Task Row2_MinimalApi_ThrownException_EmitsProblemDetails_WithReasonExtension()
     {
-        await using var fx = await IntegrationTestFixture.CreateAsync();
+        var fx = await IntegrationTestFixture.CreateAsync().ConfigureAwait(false);
+        await using var fxDisposal = fx.ConfigureAwait(false);
         // /customers-strict/{idString} calls PersonalId.Parse(idString) inside the
         // handler — the throw routes through InvalidIdNumberExceptionHandler which
         // emits ProblemDetails (NOT HttpValidationProblemDetails) with reason+input
         // extensions.
-        var resp = await fx.Client.GetAsync(new Uri($"/customers-strict/{OfficialNumbers.Modern.WithLettersInSerial}", UriKind.Relative));
+        var resp = await fx.Client.GetAsync(new Uri($"/customers-strict/{OfficialNumbers.Modern.WithLettersInSerial}", UriKind.Relative)).ConfigureAwait(false);
 
         await Assert.That(resp.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
-        var pd = await resp.Content.ReadFromJsonAsync<ProblemDetails>();
+        var pd = await resp.Content.ReadFromJsonAsync<ProblemDetails>().ConfigureAwait(false);
         await Assert.That(pd).IsNotNull();
         await Assert.That(pd!.Type).IsEqualTo(LibraryInvalidIdType);
         await Assert.That(pd.Extensions.ContainsKey(ReasonKey)).IsTrue();
@@ -74,13 +76,14 @@ public sealed class ResponseShapeTests
     [Test]
     public async Task Row3_MvcController_ApiControllerModelStateFail_EmitsValidationProblemDetails()
     {
-        await using var fx = await IntegrationTestFixture.CreateAsync();
+        var fx = await IntegrationTestFixture.CreateAsync().ConfigureAwait(false);
+        await using var fxDisposal = fx.ConfigureAwait(false);
         var resp = await fx.Client.PostAsJsonAsync(
             new Uri("/legacy", UriKind.Relative),
-            new { id = OfficialNumbers.Modern.WithLettersInSerial });
+            new { id = OfficialNumbers.Modern.WithLettersInSerial }).ConfigureAwait(false);
 
         await Assert.That(resp.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
-        var vpd = await resp.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+        var vpd = await resp.Content.ReadFromJsonAsync<ValidationProblemDetails>().ConfigureAwait(false);
         await Assert.That(vpd).IsNotNull();
         await Assert.That(vpd!.Type).IsEqualTo(LibraryBadRequestType);
         await Assert.That(vpd.Errors).IsNotEmpty();
@@ -90,15 +93,16 @@ public sealed class ResponseShapeTests
     [Test]
     public async Task Row4_MvcController_FromBodyJsonParseFail_EmitsValidationProblemDetails()
     {
-        await using var fx = await IntegrationTestFixture.CreateAsync();
+        var fx = await IntegrationTestFixture.CreateAsync().ConfigureAwait(false);
+        await using var fxDisposal = fx.ConfigureAwait(false);
         // MVC records the converter's exception in ModelState, so it does not reach
         // InvalidIdNumberExceptionHandler and neither reason nor input is sent.
         using var content = new StringContent(
             $"{{\"id\":\"{OfficialNumbers.Modern.WithLettersInSerial}\"}}", Encoding.UTF8, "application/json");
-        var resp = await fx.Client.PostAsync(new Uri("/customer-create", UriKind.Relative), content);
+        var resp = await fx.Client.PostAsync(new Uri("/customer-create", UriKind.Relative), content).ConfigureAwait(false);
 
         await Assert.That(resp.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
-        var vpd = await resp.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+        var vpd = await resp.Content.ReadFromJsonAsync<ValidationProblemDetails>().ConfigureAwait(false);
         await Assert.That(vpd).IsNotNull();
         await Assert.That(vpd!.Type).IsEqualTo(LibraryBadRequestType);
         await Assert.That(vpd.Errors.Keys).IsEquivalentTo([string.Empty, "dto"]);

@@ -24,11 +24,11 @@ public sealed class StartupValidatorTests
 
         var app = builder.Build();
 
-        var ex = await Assert.That(async () => await app.StartAsync())
+        var ex = await Assert.That(async () => await app.StartAsync().ConfigureAwait(false))
             .Throws<InvalidOperationException>();
         await Assert.That(ex!.Message).Contains("ProblemDetails");
 
-        await app.DisposeAsync();
+        await app.DisposeAsync().ConfigureAwait(false);
     }
 
     [Test]
@@ -38,8 +38,8 @@ public sealed class StartupValidatorTests
         builder.Services.AddCivitasIdSwedenAspNetCore();
 
         var app = builder.Build();
-        await app.StartAsync();
-        await app.StopAsync();
-        await app.DisposeAsync();
+        await app.StartAsync().ConfigureAwait(false);
+        await app.StopAsync().ConfigureAwait(false);
+        await app.DisposeAsync().ConfigureAwait(false);
     }
 }

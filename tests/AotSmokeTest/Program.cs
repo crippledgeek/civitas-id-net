@@ -92,7 +92,7 @@ typed.MapGet("/orgs/{id}", (OrganisationId id) => Results.Text(id.LongFormat()))
 const string testBaseUrl = "http://127.0.0.1:5454";
 
 app.Urls.Add(testBaseUrl);
-await app.StartAsync();
+await app.StartAsync().ConfigureAwait(false);
 
 var aspNetCoreOptions = app.Services.GetRequiredService<IOptions<CivitasIdSwedenAspNetCoreOptions>>().Value;
 Assert.Equal(aspNetCoreOptions.JsonFormat, PnrFormat.LongFormatWithSeparator, "JsonFormat from configuration");
@@ -113,32 +113,32 @@ Console.WriteLine("  ✓ Options bound from configuration");
 using var http = new HttpClient();
 http.BaseAddress = new Uri(testBaseUrl);
 
-var validResp = await http.GetAsync(new Uri($"/customers/{SmokeNumbers.Personnummer}", UriKind.Relative));
+var validResp = await http.GetAsync(new Uri($"/customers/{SmokeNumbers.Personnummer}", UriKind.Relative)).ConfigureAwait(false);
 if (!validResp.IsSuccessStatusCode)
     throw new InvalidOperationException($"Expected 200, got {(int)validResp.StatusCode}");
 Console.WriteLine("  ✓ Valid PersonalId route → 200");
 
-var orgResp = await http.GetAsync(new Uri($"/orgs/{SmokeNumbers.Organisationsnummer}", UriKind.Relative));
+var orgResp = await http.GetAsync(new Uri($"/orgs/{SmokeNumbers.Organisationsnummer}", UriKind.Relative)).ConfigureAwait(false);
 if (!orgResp.IsSuccessStatusCode)
     throw new InvalidOperationException($"Expected 200 for org, got {(int)orgResp.StatusCode}");
 Console.WriteLine("  ✓ Valid OrganisationId route → 200");
 
-var badResp = await http.GetAsync(new Uri($"/customers/{SmokeNumbers.Malformed}", UriKind.Relative));
+var badResp = await http.GetAsync(new Uri($"/customers/{SmokeNumbers.Malformed}", UriKind.Relative)).ConfigureAwait(false);
 if ((int)badResp.StatusCode != 400)
     throw new InvalidOperationException($"Expected 400, got {(int)badResp.StatusCode}");
 Console.WriteLine("  ✓ Malformed PersonalId route → 400");
 
 // OpenAPI document
-var openApiResp = await http.GetAsync(new Uri("/openapi/v1.json", UriKind.Relative));
+var openApiResp = await http.GetAsync(new Uri("/openapi/v1.json", UriKind.Relative)).ConfigureAwait(false);
 if (!openApiResp.IsSuccessStatusCode)
     throw new InvalidOperationException($"Expected 200 from OpenAPI doc, got {(int)openApiResp.StatusCode}");
-var openApiRaw = await openApiResp.Content.ReadAsStringAsync();
+var openApiRaw = await openApiResp.Content.ReadAsStringAsync().ConfigureAwait(false);
 var openApiBody = JsonNode.Parse(openApiRaw);
 if (openApiBody?["paths"] is null)
     throw new InvalidOperationException("OpenAPI doc missing 'paths' node");
 Console.WriteLine("  ✓ OpenAPI document available");
 
-await app.StopAsync();
+await app.StopAsync().ConfigureAwait(false);
 
 // ── 6. Caveat 3 probe — Mvc.JsonOptions setup registered without AddControllers ───
 // AddCivitasIdSwedenAspNetCore() above registers BOTH IConfigureOptions<Http.Json.JsonOptions>

@@ -8,16 +8,18 @@ public class OpenApiDocumentTests
     [Test]
     public async Task DocumentIsAvailable()
     {
-        await using var fx = await IntegrationTestFixture.CreateAsync();
-        var res = await fx.Client.GetAsync(new Uri("/openapi/v1.json", UriKind.Relative));
+        var fx = await IntegrationTestFixture.CreateAsync().ConfigureAwait(false);
+        await using var fxDisposal = fx.ConfigureAwait(false);
+        var res = await fx.Client.GetAsync(new Uri("/openapi/v1.json", UriKind.Relative)).ConfigureAwait(false);
         await Assert.That(res.StatusCode).IsEqualTo(HttpStatusCode.OK);
     }
 
     [Test]
     public async Task DocumentIsValidJson_WithOpenApiVersionField()
     {
-        await using var fx = await IntegrationTestFixture.CreateAsync();
-        var doc = await fx.Client.GetFromJsonAsync<JsonNode>(new Uri("/openapi/v1.json", UriKind.Relative));
+        var fx = await IntegrationTestFixture.CreateAsync().ConfigureAwait(false);
+        await using var fxDisposal = fx.ConfigureAwait(false);
+        var doc = await fx.Client.GetFromJsonAsync<JsonNode>(new Uri("/openapi/v1.json", UriKind.Relative)).ConfigureAwait(false);
 
         await Assert.That(doc).IsNotNull();
         await Assert.That(doc!["openapi"]).IsNotNull();
@@ -26,8 +28,9 @@ public class OpenApiDocumentTests
     [Test]
     public async Task DocumentEnumerates_MappedTypedRoutes()
     {
-        await using var fx = await IntegrationTestFixture.CreateAsync();
-        var doc = await fx.Client.GetFromJsonAsync<JsonNode>(new Uri("/openapi/v1.json", UriKind.Relative));
+        var fx = await IntegrationTestFixture.CreateAsync().ConfigureAwait(false);
+        await using var fxDisposal = fx.ConfigureAwait(false);
+        var doc = await fx.Client.GetFromJsonAsync<JsonNode>(new Uri("/openapi/v1.json", UriKind.Relative)).ConfigureAwait(false);
 
         var paths = doc?["paths"];
         await Assert.That(paths).IsNotNull();

@@ -1,10 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <IsPackable>true</IsPackable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!--
       IsAotCompatible deliberately omitted.
       EF Core 10's NativeAOT support is documented as "highly experimental,
@@ -13,14 +11,6 @@
       this companion cannot make the guarantee. Revisit when EF stabilises.
       See spec D7.
     -->
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
-    <AnalysisMode>All</AnalysisMode>
-    <AnalysisLevel>latest</AnalysisLevel>
-    <Deterministic>true</Deterministic>
-    <PublishRepositoryUrl>true</PublishRepositoryUrl>
-    <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <PackageId>Civitas.Id.Sweden.EntityFrameworkCore</PackageId>
     <Description>EF Core 10 ValueConverters for the Civitas.Id.Sweden official ID types (personnummer, samordningsnummer, organisationsnummer).</Description>
     <!-- PackageReadmeFile + the README None-include are provided by Directory.Build.targets. -->

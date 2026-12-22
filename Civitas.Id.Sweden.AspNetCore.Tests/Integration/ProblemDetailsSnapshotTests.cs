@@ -19,9 +19,10 @@ public sealed partial class ProblemDetailsSnapshotTests
     // The masking is checked before Verify, which prints the whole body when a snapshot differs.
     private static async Task VerifyRejection(string route, string rejected, string snapshot)
     {
-        await using var fx = await IntegrationTestFixture.CreateAsync();
-        var resp = await fx.Client.GetAsync(new Uri($"/{route}/{rejected}", UriKind.Relative));
-        var body = ScrubTraceId(await resp.Content.ReadAsStringAsync());
+        var fx = await IntegrationTestFixture.CreateAsync().ConfigureAwait(false);
+        await using var fxDisposal = fx.ConfigureAwait(false);
+        var resp = await fx.Client.GetAsync(new Uri($"/{route}/{rejected}", UriKind.Relative)).ConfigureAwait(false);
+        var body = ScrubTraceId(await resp.Content.ReadAsStringAsync().ConfigureAwait(false));
         var masked = body.Contains($"\"input\":\"{new string('*', rejected.Length)}\"", StringComparison.Ordinal)
             && !body.Contains(rejected, StringComparison.Ordinal);
         await Assert.That(masked).IsTrue();
