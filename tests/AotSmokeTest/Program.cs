@@ -145,7 +145,8 @@ await app.StopAsync().ConfigureAwait(false);
 // AND IConfigureOptions<Mvc.JsonOptions>. The MVC option is a silent no-op when AddControllers
 // is not invoked (Mvc.JsonOptions is never resolved by the framework without the MVC pipeline).
 // This section asserts that the registration itself does not trip IL2026/IL3050 trimming
-// warnings under PublishAot=true — that's verified at publish time by the surrounding script.
+// warnings under PublishAot=true. The aot-smoke job in .github/workflows/ci.yml checks it:
+// TreatWarningsAsErrors fails the native publish on such a warning.
 var mvcJsonSetupRegistered = builder.Services.Any(d =>
     d.ServiceType == typeof(IConfigureOptions<Microsoft.AspNetCore.Mvc.JsonOptions>)
     && d.ImplementationType?.FullName == "Civitas.Id.Sweden.AspNetCore.Json.CivitasIdMvcJsonOptionsSetup");
