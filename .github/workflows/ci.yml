@@ -71,6 +71,33 @@ jobs:
       # Passes when concrete types outside the library that derive from a closed type fail to compile.
       - run: tests/HierarchyClosed/check.sh
 
+  # `dotnet build` does not run the AOT compiler, so a break that shows only in a native build needs this job.
+  # TreatWarningsAsErrors (Directory.Build.props) reaches the AOT compiler as --warnaserror, so a trim or AOT warning
+  # fails the publish; each executable then has to exit with 0.
+  aot-smoke:
+    runs-on: ubuntu-latest
+    # The web smoke app starts a host and calls it; a hang must not hold the runner for GitHub's 6-hour default.
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0  # v7.0.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@9a946fdbd5fb07b82b2f5a4466058b876ab72bb2  # v5.3.0
+        with:
+          global-json-file: global.json
+
+      - uses: actions/cache@2c8a9bd7457de244a408f35966fab2fb45fda9c8  # v6.0.0
+        with:
+          path: ${{ github.workspace }}/.nuget/packages
+          key: ${{ runner.os }}-nuget-aot-${{ hashFiles('global.json', 'Directory.Packages.props', '**/*.csproj', '.config/dotnet-tools.json') }}
+          restore-keys: ${{ runner.os }}-nuget-
+
+      - run: dotnet publish tests/CoreAotSmokeTest/CoreAotSmokeTest.csproj -c Release -r linux-x64 -o artifacts/aot/core
+      - run: dotnet publish tests/AotSmokeTest/AotSmokeTest.csproj -c Release -r linux-x64 -o artifacts/aot/web
+      - run: artifacts/aot/core/CoreAotSmokeTest
+      - run: artifacts/aot/web/AotSmokeTest
+
   # Separate from the gate so coverage instrumentation never slows the pass/fail signal.
   # Intentionally has no `needs: build-test` — it runs in parallel and (via if: always
   # on the upload) preserves coverage even when the gate is red, so coverage is a signal,

@@ -6,11 +6,6 @@
     <IsAotCompatible>true</IsAotCompatible>
     <!-- The configuration overloads bind in this assembly, so only this project can replace the reflection binder. -->
     <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
-    <!-- IL3058: shared-framework copy of Microsoft.AspNetCore.Http.Abstractions.dll
-         is [IsTrimmable=true] but doesn't carry the newer opt-in [IsAotCompatible]
-         metadata attribute. Suppress the noise warning that VerifyReferenceAotCompatibility
-         would emit; the assembly is verified trim-safe by the ASP.NET Core team. -->
-    <NoWarn>$(NoWarn);IL3058</NoWarn>
     <PackageId>Civitas.Id.Sweden.AspNetCore</PackageId>
     <Description>ASP.NET Core 10 integration for Civitas.Id.Sweden: IExceptionHandler, ProblemDetails, OpenAPI schema transformer, Mvc.JsonOptions bridge.</Description>
   </PropertyGroup>
