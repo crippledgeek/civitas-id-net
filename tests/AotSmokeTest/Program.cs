@@ -9,6 +9,7 @@ using Civitas.Id.Sweden.AspNetCore.OpenApi;
 using Civitas.Id.Sweden.AspNetCore.Options;
 using Civitas.Id.Sweden.Core;
 using Civitas.Id.Sweden.DataAnnotations;
+using Civitas.Id.Sweden.Fakers;
 using Civitas.Id.Sweden.Format;
 using Civitas.Id.Sweden.Json;
 using Civitas.Id.Sweden.Json.Converters;
@@ -122,7 +123,7 @@ if (!orgResp.IsSuccessStatusCode)
     throw new InvalidOperationException($"Expected 200 for org, got {(int)orgResp.StatusCode}");
 Console.WriteLine("  ✓ Valid OrganisationId route → 200");
 
-var badResp = await http.GetAsync(new Uri("/customers/19811218bad9", UriKind.Relative));
+var badResp = await http.GetAsync(new Uri($"/customers/{SmokeNumbers.Malformed}", UriKind.Relative));
 if ((int)badResp.StatusCode != 400)
     throw new InvalidOperationException($"Expected 400, got {(int)badResp.StatusCode}");
 Console.WriteLine("  ✓ Malformed PersonalId route → 400");
@@ -156,12 +157,18 @@ Console.WriteLine("  ✓ Mvc.JsonOptions setup registered (Caveat 3 — AOT-clea
 Console.WriteLine("=== AOT smoke test PASS ===");
 return 0;
 
-// Person numbers from Skatteverket's published test sets, and an aktiebolag from the organisationsnummer/meta test data.
+// Generated numbers, so the smoke test holds none written by hand; the organisation number is a legal person's.
 internal static class SmokeNumbers
 {
-    public const string Personnummer = "189001019802";
-    public const string Samordningsnummer = "191401682396";
-    public const string Organisationsnummer = "5560160680";
+    private const int Seed = 1;
+
+    public static readonly string Personnummer = PersonalIdFaker.WithSeed(Seed).Generate().LongFormat();
+    public static readonly string Samordningsnummer = CoordinationIdFaker.WithSeed(Seed).Generate().LongFormat();
+    public static readonly string Organisationsnummer =
+        OrganisationIdFaker.WithSeed(Seed).GenerateOrganisationNumber().LongFormat();
+
+    /// <summary>A personnummer with one digit too many, so text that no reader takes for a number.</summary>
+    public static readonly string Malformed = PersonalIdFaker.WithSeed(Seed).Generate(IdDefect.TooLong).Text;
 }
 
 internal static class DataAnnotationsProbe

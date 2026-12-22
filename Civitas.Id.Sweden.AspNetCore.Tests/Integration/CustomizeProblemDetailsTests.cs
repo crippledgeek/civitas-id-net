@@ -19,7 +19,7 @@ public sealed class CustomizeProblemDetailsTests
         // Use a route-bind failure path (IParsable<T> route binding) that doesn't
         // go through IExceptionHandler — the framework's own 400 path produces an
         // empty ProblemDetails that CustomizeProblemDetails must enrich.
-        var resp = await fx.Client.GetAsync(new Uri("/customers/19811218bad9", UriKind.Relative));
+        var resp = await fx.Client.GetAsync(new Uri($"/customers/{OfficialNumbers.Modern.WithLettersInSerial}", UriKind.Relative));
         await Assert.That(resp.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         var pd = await resp.Content.ReadFromJsonAsync<ProblemDetails>();
         await Assert.That(pd).IsNotNull();
@@ -33,7 +33,7 @@ public sealed class CustomizeProblemDetailsTests
         await using var fx = await IntegrationTestFixture.CreateAsync();
         var resp = await fx.Client.PostAsJsonAsync(
             new Uri("/legacy", UriKind.Relative),
-            new { id = "19811218bad9" });
+            new { id = OfficialNumbers.Modern.WithLettersInSerial });
         await Assert.That(resp.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         var vpd = await resp.Content.ReadFromJsonAsync<ValidationProblemDetails>();
         await Assert.That(vpd).IsNotNull();

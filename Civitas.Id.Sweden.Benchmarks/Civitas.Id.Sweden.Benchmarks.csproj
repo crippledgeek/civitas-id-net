@@ -30,6 +30,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Civitas.Id.Sweden\Civitas.Id.Sweden.csproj" />
+    <ProjectReference Include="..\Civitas.Id.Sweden.Fakers\Civitas.Id.Sweden.Fakers.csproj" />
   </ItemGroup>
 
 </Project>

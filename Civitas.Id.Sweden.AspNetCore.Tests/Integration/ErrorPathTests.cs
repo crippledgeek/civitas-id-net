@@ -11,7 +11,7 @@ public class ErrorPathTests
         public async Task Returns400_ForUnparseableTypedRouteValue()
         {
             await using var fx = await IntegrationTestFixture.CreateAsync();
-            var res = await fx.Client.GetAsync(new Uri("/customers/19811218bad9", UriKind.Relative));
+            var res = await fx.Client.GetAsync(new Uri($"/customers/{OfficialNumbers.Modern.WithLettersInSerial}", UriKind.Relative));
             await Assert.That(res.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         }
 
@@ -30,7 +30,7 @@ public class ErrorPathTests
         public async Task ExceptionHandler_Returns_ProblemDetailsContentType()
         {
             await using var fx = await IntegrationTestFixture.CreateAsync();
-            var res = await fx.Client.GetAsync(new Uri("/customers-strict/19811218bad9", UriKind.Relative));
+            var res = await fx.Client.GetAsync(new Uri($"/customers-strict/{OfficialNumbers.Modern.WithLettersInSerial}", UriKind.Relative));
 
             await Assert.That(res.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
             await Assert.That(res.Content.Headers.ContentType?.MediaType)
@@ -41,7 +41,7 @@ public class ErrorPathTests
         public async Task ExceptionHandler_BodyContainsReasonAndRedactedInput()
         {
             await using var fx = await IntegrationTestFixture.CreateAsync();
-            var res = await fx.Client.GetAsync(new Uri("/customers-strict/19811218bad9", UriKind.Relative));
+            var res = await fx.Client.GetAsync(new Uri($"/customers-strict/{OfficialNumbers.Modern.WithLettersInSerial}", UriKind.Relative));
 
             await Assert.That(res.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
 
@@ -61,7 +61,7 @@ public class ErrorPathTests
         {
             await using var fx = await IntegrationTestFixture.CreateAsync();
             using var content = new StringContent(
-                "\"19811218bad9\"",
+                $"\"{OfficialNumbers.Modern.WithLettersInSerial}\"",
                 System.Text.Encoding.UTF8,
                 "application/json");
             var res = await fx.Client.PostAsync(new Uri("/customers", UriKind.Relative), content);

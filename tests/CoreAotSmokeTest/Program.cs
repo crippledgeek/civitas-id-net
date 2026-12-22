@@ -1,14 +1,16 @@
 using Civitas.Id.Sweden.Core;
+using Civitas.Id.Sweden.Fakers;
 using Civitas.Id.Sweden.Format;
 
 // Minimum viable exercise of the public API. TrimmerRootAssembly in the csproj
 // forces full ILC analysis of Civitas.Id.Sweden regardless of what is called
 // here, so this is a smoke check rather than a coverage check.
 
-// Person numbers from Skatteverket's published test sets, and an aktiebolag from the organisationsnummer/meta test data.
-const string personnummer = "189001019802";
-const string samordningsnummer = "191401682396";
-const string organisationsnummer = "5560160680";
+// Generated numbers, so the smoke test holds none written by hand; the organisation number is a legal person's.
+const int seed = 1;
+var personnummer = PersonalIdFaker.WithSeed(seed).Generate().LongFormat();
+var samordningsnummer = CoordinationIdFaker.WithSeed(seed).Generate().LongFormat();
+var organisationsnummer = OrganisationIdFaker.WithSeed(seed).GenerateOrganisationNumber().LongFormat();
 
 if (!PersonalId.TryParse(personnummer, out var pid) || pid.Format(PnrFormat.LongFormat) != personnummer)
 {

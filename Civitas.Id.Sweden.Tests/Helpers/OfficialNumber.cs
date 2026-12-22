@@ -14,6 +14,9 @@ internal abstract record OfficialNumber
     private const int CenturyLength = 2;
     private const int SerialLength = 4;
 
+    /// <summary>Letters and one digit, as many as the serial has: they keep the length and break the digits.</summary>
+    private const string LettersForSerial = "bad9";
+
     private protected OfficialNumber(string digits)
     {
         if (digits.Length != LongLength || !digits.All(char.IsAsciiDigit))
@@ -47,6 +50,9 @@ internal abstract record OfficialNumber
 
     /// <summary>The published form with another check digit, so a number that is not valid.</summary>
     public string WithWrongCheckDigit => CheckDigits.Replaced(Long);
+
+    /// <summary>The published form with letters for most of its serial, so text that no reader takes for a number.</summary>
+    public string WithLettersInSerial => Long[..^SerialLength] + LettersForSerial;
 
     /// <summary>The last four digits, NNNN.</summary>
     public string Serial => Long[^SerialLength..];

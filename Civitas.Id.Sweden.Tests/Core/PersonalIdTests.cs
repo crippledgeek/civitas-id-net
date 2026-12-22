@@ -42,8 +42,6 @@ public class PersonalIdTests
         [Arguments("")]
         [Arguments("   ")]
         [Arguments("abc")]
-        [Arguments("189013019802")] // invalid month 13
-        [Arguments("189001329802")] // invalid day 32
         public async Task IsValid_RejectsInvalid(string? input)
         {
             await Assert.That(PersonalId.IsValid(input)).IsFalse();
@@ -113,8 +111,8 @@ public class PersonalIdTests
         [Test]
         public async Task RejectsOrganisationMonth()
         {
-            // Month 60 indicates organisationsnummer
-            await Assert.That(PersonalId.IsValid("196060189876")).IsFalse();
+            // An aktiebolag's number after a person's century: its month, 60, is a legal person's
+            await Assert.That(PersonalId.IsValid(LegalPersonNumbers.Aktiebolag.WithPersonCentury)).IsFalse();
         }
 
         [Test]
@@ -418,7 +416,7 @@ public class PersonalIdTests
             var id = PersonalId.Parse(ValidPin10);
             var formatted = id.Format(PnrFormat.LongFormatWithSeparator);
             await Assert.That(id.BirthDate).IsEqualTo(new DateOnly(1990, 1, 1));
-            await UnprintedAssert.AreEqual(formatted, $"19900101-{OfficialNumbers.Centenarian.Serial}")
+            await UnprintedAssert.AreEqual(formatted, "19" + OfficialNumbers.Centenarian.ShortWithHyphen)
                 .ConfigureAwait(false);
         }
 

@@ -40,7 +40,6 @@ public class CoordinationIdTests
         [Arguments(null)]
         [Arguments("")]
         [Arguments("abc")]
-        [Arguments("196060019802")] // month=60 — orgnummer territory
         public async Task IsValid_RejectsInvalid(string? input)
         {
             await Assert.That(CoordinationId.IsValid(input)).IsFalse();
@@ -77,8 +76,8 @@ public class CoordinationIdTests
         [Test]
         public async Task RejectsOrganisationMonth()
         {
-            // Month 60 — orgnummer territory
-            await Assert.That(CoordinationId.IsValid("196060682396")).IsFalse();
+            // An aktiebolag's number after a person's century: its month, 60, is a legal person's
+            await Assert.That(CoordinationId.IsValid(LegalPersonNumbers.Aktiebolag.WithPersonCentury)).IsFalse();
         }
 
         [Test]
