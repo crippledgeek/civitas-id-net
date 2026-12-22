@@ -7,11 +7,17 @@ using JetBrains.Annotations;
 namespace Civitas.Id.Sweden.Benchmarks;
 
 /// <summary>
-///     Parse-throughput benchmark for the three sealed ID records.
-///     Establishes a baseline before/after the CRTP dedup refactor.
-///     Acceptance: Allocated must remain 0 across all three TryParse paths;
-///     ns/op delta within ±20% (halt threshold per spec Section 7.3 given
-///     dotnet/runtime#79927).
+///     Time and managed allocation of <c>TryParse</c> on the three ID types, for generated personnummer in four forms.
+///     Each method returns the parsed ID, so the figures are what a caller that keeps the ID pays.
+///     <para>
+///         The inputs are personnummer, so <c>CoordinationId</c> measures a rejection on every input, and
+///         <c>OrganisationId</c> one on every short form; it accepts the long form as a sole trader's number.
+///     </para>
+///     <para>
+///         Measured 2026-12-22 (ShortRun, BenchmarkDotNet 0.15.8, .NET SDK 10.0.402, runtime 10.0.13, Linux x64):
+///         <c>PersonalId</c> allocates 24 B for the long form and 72 B for each short form, <c>OrganisationId</c>
+///         80 B for the long form, and every rejection 0 B.
+///     </para>
 /// </summary>
 [PublicAPI]
 [MemoryDiagnoser]
@@ -46,11 +52,11 @@ public class PersonIdParseBenchmarks
     public BenchmarkInput Input { get; set; } = null!;
 
     [Benchmark(Baseline = true)]
-    public bool PersonalId_TryParse() => PersonalId.TryParse(Input.Text, out _);
+    public PersonalId? PersonalId_TryParse() => PersonalId.TryParse(Input.Text, out var id) ? id : null;
 
     [Benchmark]
-    public bool CoordinationId_TryParse() => CoordinationId.TryParse(Input.Text, out _);
+    public CoordinationId? CoordinationId_TryParse() => CoordinationId.TryParse(Input.Text, out var id) ? id : null;
 
     [Benchmark]
-    public bool OrganisationId_TryParse() => OrganisationId.TryParse(Input.Text, out _);
+    public OrganisationId? OrganisationId_TryParse() => OrganisationId.TryParse(Input.Text, out var id) ? id : null;
 }

@@ -108,8 +108,6 @@ Numbers of the Skatteverket sets, except where an aktiebolag is named, are also 
 - the OpenAPI examples in `Civitas.Id.Sweden.AspNetCore/OpenApi/SwedishIdSchemaTransformer.cs`, which an application
   that adds the schemas shows in its OpenAPI document; the `OrganisationId` example is an aktiebolag from
   organisationsnummer/meta
-- `Civitas.Id.Sweden.Benchmarks/PersonIdParseBenchmarks.cs`
-- the AOT smoke tests in `tests/`, with the same aktiebolag
 
 ## Files of unknown origin
 
