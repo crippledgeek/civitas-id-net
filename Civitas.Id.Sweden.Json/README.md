@@ -48,7 +48,13 @@ Both cover `PersonalId`, `CoordinationId`, `PhysicalPersonId`, `OrganisationId` 
 - Text that is not a valid number throws `InvalidIdNumberException`, not `JsonException`. ASP.NET Core then answers 500
   in a minimal API, unless you use the package below together with `app.UseExceptionHandler()`, or handle the exception
   yourself.
-- An ID cannot be the key of a dictionary: the serializer throws `NotSupportedException`.
+- An ID can be the key of a dictionary. A key is written and read like a value, in the same format, and an invalid
+  key throws the same `InvalidIdNumberException`. Two things to know:
+  - When anything in the entry of a valid key fails to read, the `JsonException` has the key in its `Path` and its
+    message, so the number reaches your logs, and in MVC the keys of `errors`.
+  - Two keys that read as one ID, such as two spellings of a number or a sole trader and the bearer in a dictionary
+    keyed by `SwedishOfficialId`, keep the last entry read. Set `AllowDuplicateProperties = false` to throw instead;
+    that `JsonException` names the key too.
 
 For an `HttpClient` that talks to a web API, start from `new JsonSerializerOptions(JsonSerializerDefaults.Web)`.
 With plain options, a property sent as `id` does not match `Id` and stays `null`, with no error.

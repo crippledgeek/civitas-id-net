@@ -63,7 +63,7 @@ Row 5 does not repeat the rejected value. Its message is ASP.NET Core's "The sup
 Two ways an ID can still reach an MVC 400 response:
 
 - **Json.NET bodies.** With `AddNewtonsoftJson()`, Json.NET writes the message for row 4 itself and quotes the rejected value. Set `AllowInputFormatterExceptionMessages = false` in the options of `AddNewtonsoftJson` to get a generic message. The default System.Text.Json formatter does not quote it.
-- **Dictionary keys and collection indexes.** MVC puts them in the keys of `errors`, so do not use an ID as one. A dictionary key that is not a valid ID gives a message of its own, without the value.
+- **Dictionary keys and collection indexes.** MVC puts them in the keys of `errors`, so do not use an ID as one. A dictionary key that is not a valid ID gives a message of its own, without the value. In a System.Text.Json body, an invalid ID key is reported as an invalid ID value is (row 4); a valid ID key becomes a key of `errors`, and is logged, when anything in its entry fails to read.
 
 Row 1 surfaces through ASP.NET Core's status-code 400 path, which the library customizes via `CustomizeProblemDetails` to set the `type` URI to `{ProblemDetailsTypeBaseUri}bad-request`. Although [`aspnetcore#62066`](https://github.com/dotnet/aspnetcore/pull/62066) added `HttpValidationProblemDetails` for minimal-API endpoint-filter validation in .NET 10 GA, typed-route-parameter parse failures for `IParsable<T>` bindings do not go through that filter — they short-circuit to a 400 from the binding layer with no field-level `errors` dictionary.
 
