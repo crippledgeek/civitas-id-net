@@ -18,13 +18,19 @@ namespace Civitas.Id.Sweden.Dapper;
 ///         for custom types, only for <see cref="string" /> properties (Dapper issue #2141).
 ///     </para>
 ///     <para>
+///         The parameter is typed for SQL NULL too. Dapper hands a null ID to a handler as <see cref="DBNull" />, which
+///         <see cref="SqlMapper.TypeHandler{T}" /> writes to the parameter without typing it, so this class implements
+///         <see cref="SqlMapper.ITypeHandler" /> itself and sends <see cref="DBNull" /> through
+///         <see cref="SetValue(IDbDataParameter, TId)" />.
+///     </para>
+///     <para>
 ///         Stateless and thread-safe: register each handler's <c>Default</c> instance via
 ///         <see cref="CivitasIdSwedenDapperSetup.Register" />.
 ///     </para>
 /// </remarks>
 /// <typeparam name="TId">The ID type handled.</typeparam>
 [PublicAPI]
-public abstract class SwedishIdTypeHandler<TId> : SqlMapper.TypeHandler<TId>
+public abstract class SwedishIdTypeHandler<TId> : SqlMapper.TypeHandler<TId>, SqlMapper.ITypeHandler
     where TId : SwedishOfficialId
 {
     /// <summary>
@@ -75,4 +81,8 @@ public abstract class SwedishIdTypeHandler<TId> : SqlMapper.TypeHandler<TId>
             ? _parse(text)
             : throw new DataException($"Cannot convert {value.GetType().FullName} to {typeof(TId).Name}.");
     }
+
+    /// <inheritdoc />
+    void SqlMapper.ITypeHandler.SetValue(IDbDataParameter parameter, object value) =>
+        SetValue(parameter, value is DBNull ? null : (TId)value);
 }

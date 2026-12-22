@@ -132,6 +132,30 @@ public class SwedishIdTypeHandlerTests
         await Assert.That(parameter.Size).IsEqualTo(12);
     }
 
+    // Dapper passes a null ID to the handler as DBNull.
+    [Test]
+    [MethodDataSource(nameof(IdsOfEveryKind))]
+    public async Task SetValue_DbNull_WritesDbNullToATypedParameter(GivenId given)
+    {
+        ArgumentNullException.ThrowIfNull(given);
+        var parameter = new SqliteParameter();
+        given.Handler.SetValue(parameter, DBNull.Value);
+
+        await Assert.That(parameter.Value).IsEqualTo(DBNull.Value);
+        await Assert.That(parameter.DbType).IsEqualTo(DbType.AnsiString);
+        await Assert.That(parameter.Size).IsEqualTo(12);
+    }
+
+    // A value of another type must fail, not be written as NULL.
+    [Test]
+    [MethodDataSource(nameof(IdsOfEveryKind))]
+    public async Task SetValue_AValueOfAnotherType_Throws(GivenId given)
+    {
+        ArgumentNullException.ThrowIfNull(given);
+        await Assert.That(() => given.Handler.SetValue(new SqliteParameter(), string.Empty))
+            .Throws<InvalidCastException>();
+    }
+
     [Test]
     [MethodDataSource(nameof(IdsOfEveryKind))]
     public async Task SetValue_WithoutAParameter_Throws(GivenId given)

@@ -104,7 +104,7 @@ CREATE TABLE Customer (
 );
 ```
 
-The handler sets `DbType.AnsiString` + `Size = 12` on every parameter. This produces `@p varchar(12)` parameter declarations that index-seek correctly against `varchar` columns. Without this, Dapper's default `nvarchar(MAX)` parameter type causes `CONVERT_IMPLICIT` that defeats the seek (143× more logical reads measured in published benchmarks).
+The handler sets `DbType.AnsiString` + `Size = 12` on every parameter it writes, a null ID's included. Any null passed to `DynamicParameters.Add`, even one cast to an ID type, reaches no handler and goes untyped; pass `dbType: DbType.AnsiString, size: 12` there. A null ID property of an object passed as parameters, including through `AddDynamicParams`, is typed by the handler. This produces `@p varchar(12)` parameter declarations that index-seek correctly against `varchar` columns. Without this, Dapper's default `nvarchar(MAX)` parameter type causes `CONVERT_IMPLICIT` that defeats the seek (143× more logical reads measured in published benchmarks).
 
 ### PostgreSQL
 
