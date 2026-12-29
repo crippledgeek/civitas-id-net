@@ -18,6 +18,8 @@
     <PackageReference Include="JetBrains.Annotations.Sources">
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" VersionOverride="6.0.2" />
+    <PackageReference Include="Microsoft.Extensions.Options" VersionOverride="6.0.1" />
   </ItemGroup>
 
   <ItemGroup>
